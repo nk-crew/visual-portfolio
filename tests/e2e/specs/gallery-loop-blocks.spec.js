@@ -16,6 +16,14 @@ const PER_PAGE = 3;
 const POSTS_COUNT = 7;
 const CATEGORIES = ['Loop Nature', 'Loop City'];
 
+function isLoopItemsUrl(value) {
+	const url = new URL(value);
+	const route = url.searchParams.get('rest_route') ?? url.pathname;
+	return route
+		.replace(/\/$/, '')
+		.endsWith('/visual-portfolio/v1/get_loop_items');
+}
+
 /**
  * Build a Gallery Loop block with the given pagination children.
  *
@@ -144,10 +152,7 @@ test.describe('Gallery Loop blocks', () => {
 		const pageSizes = [2, 3];
 		const requestedPageSizes = [];
 		page.on('request', (request) => {
-			if (
-				request.method() === 'POST' &&
-				request.url().includes('/visual-portfolio/v1/get_loop_items')
-			) {
+			if (request.method() === 'POST' && isLoopItemsUrl(request.url())) {
 				requestedPageSizes.push(
 					request.postDataJSON().baseQuery.perPage
 				);
@@ -213,27 +218,24 @@ test.describe('Gallery Loop blocks', () => {
 
 		const first = Promise.withResolvers();
 		let freshPosts = 0;
-		await page.route(
-			'**/visual-portfolio/v1/get_loop_items/**',
-			async (route) => {
-				const { fresh } = route.request().postDataJSON();
-				if (!fresh) {
-					return route.continue();
-				}
-
-				const count = ++freshPosts;
-				if (count === 1) {
-					await first.promise;
-				}
-
-				return route.fulfill({
-					json: {
-						success: true,
-						response: { items: [], found_items: count },
-					},
-				});
+		await page.route(isLoopItemsUrl, async (route) => {
+			const { fresh } = route.request().postDataJSON();
+			if (!fresh) {
+				return route.continue();
 			}
-		);
+
+			const count = ++freshPosts;
+			if (count === 1) {
+				await first.promise;
+			}
+
+			return route.fulfill({
+				json: {
+					success: true,
+					response: { items: [], found_items: count },
+				},
+			});
+		});
 
 		await editor.insertBlock({
 			name: 'visual-portfolio/loop',
