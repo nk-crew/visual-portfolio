@@ -83,9 +83,8 @@ only thing that would collide, so linked worktrees automatically get their own p
 ## CI
 
 `npm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHPUnit, the PHP coding standards, and the E2E suite. Pull requests and
-pushes to `master` run nothing on GitHub, so nothing else repeats these checks
-before a merge.
+linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
+the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk
