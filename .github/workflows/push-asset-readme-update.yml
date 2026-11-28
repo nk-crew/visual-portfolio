@@ -14,7 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changelog:
+    uses: ./.github/workflows/changelog.yml
+
   trunk:
+    needs: changelog
     name: Push to trunk
     runs-on: ubuntu-latest
     timeout-minutes: 15
