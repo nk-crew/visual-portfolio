@@ -130,6 +130,76 @@ test.describe('Gallery Loop blocks', () => {
 			.toEqual(expect.arrayContaining(['All', ...CATEGORIES]));
 	});
 
+	test('editor previews share pending POSTs for the same query', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		const pageSizes = [2, 3];
+		const requestedPageSizes = [];
+		page.on('request', (request) => {
+			if (
+				request.method() === 'POST' &&
+				request.url().includes('/visual-portfolio/v1/get_loop_items')
+			) {
+				requestedPageSizes.push(
+					request.postDataJSON().baseQuery.perPage
+				);
+			}
+		});
+
+		await page.evaluate((sizes) => {
+			const { blocks, data } = window.wp;
+			data.dispatch('core/block-editor').insertBlocks(
+				sizes.map((perPage) =>
+					blocks.createBlock(
+						'visual-portfolio/loop',
+						{
+							queryType: 'posts',
+							baseQuery: { perPage },
+							postsQuery: { source: 'post' },
+						},
+						[
+							blocks.createBlock(
+								'visual-portfolio/loop-query-total',
+								{
+									displayType: 'range-display',
+								}
+							),
+							blocks.createBlock(
+								'visual-portfolio/item-template',
+								{},
+								[
+									blocks.createBlock(
+										'visual-portfolio/item-title'
+									),
+								]
+							),
+						]
+					)
+				)
+			);
+		}, pageSizes);
+
+		await expect(
+			editor.canvas.locator('.vp-block-loop-query-total')
+		).toHaveText(
+			pageSizes.map((size) => `Displaying 1 – ${size} of ${totalPosts}`)
+		);
+		await expect(
+			editor.canvas.locator(
+				'.wp-block-visual-portfolio-item-template__item:visible'
+			)
+		).toHaveCount(5);
+		expect(requestedPageSizes.sort()).toEqual(pageSizes);
+	});
+
 	test('Twenty Twenty shares gallery defaults between the editor and the page', async ({
 		admin,
 		editor,
