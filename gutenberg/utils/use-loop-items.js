@@ -6,6 +6,32 @@ import { useInstanceId } from '@wordpress/compose';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { addAction, removeAction } from '@wordpress/hooks';
 
+const pendingLoopItems = new Map();
+
+function fetchLoopItems(data) {
+	const options = {
+		path: '/visual-portfolio/v1/get_loop_items/',
+		method: 'POST',
+		data,
+	};
+
+	if (data.fresh) {
+		return apiFetch(options);
+	}
+
+	const body = JSON.stringify(data);
+	let request = pendingLoopItems.get(body);
+
+	if (!request) {
+		request = apiFetch(options).finally(() =>
+			pendingLoopItems.delete(body)
+		);
+		pendingLoopItems.set(body, request);
+	}
+
+	return request;
+}
+
 /**
  * The items of a loop, as the page would draw them.
  *
@@ -49,11 +75,7 @@ export function useLoopItems(query) {
 
 		// Settings are usually changed in bursts - only ask once they settle.
 		const timeout = setTimeout(() => {
-			apiFetch({
-				path: '/visual-portfolio/v1/get_loop_items/',
-				method: 'POST',
-				data: fresh ? { ...query, fresh: true } : query,
-			})
+			fetchLoopItems(fresh ? { ...query, fresh: true } : query)
 				.then((response) => {
 					if (cancelled) {
 						return;
