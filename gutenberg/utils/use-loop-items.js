@@ -9,15 +9,23 @@ import { addAction, removeAction } from '@wordpress/hooks';
 const pendingLoopItems = new Map();
 
 function fetchLoopItems(data) {
+	const options = {
+		path: '/visual-portfolio/v1/get_loop_items/',
+		method: 'POST',
+		data,
+	};
+
+	if (data.fresh) {
+		return apiFetch(options);
+	}
+
 	const body = JSON.stringify(data);
 	let request = pendingLoopItems.get(body);
 
 	if (!request) {
-		request = apiFetch({
-			path: '/visual-portfolio/v1/get_loop_items/',
-			method: 'POST',
-			data,
-		}).finally(() => pendingLoopItems.delete(body));
+		request = apiFetch(options).finally(() =>
+			pendingLoopItems.delete(body)
+		);
 		pendingLoopItems.set(body, request);
 	}
 

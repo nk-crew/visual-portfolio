@@ -200,6 +200,69 @@ test.describe('Gallery Loop blocks', () => {
 		expect(requestedPageSizes.sort()).toEqual(pageSizes);
 	});
 
+	test('a later refresh starts a fresh POST while the first refresh is pending', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		const first = Promise.withResolvers();
+		let freshPosts = 0;
+		await page.route(
+			'**/visual-portfolio/v1/get_loop_items/**',
+			async (route) => {
+				const { fresh } = route.request().postDataJSON();
+				if (!fresh) {
+					return route.continue();
+				}
+
+				const count = ++freshPosts;
+				if (count === 1) {
+					await first.promise;
+				}
+
+				return route.fulfill({
+					json: {
+						success: true,
+						response: { items: [], found_items: count },
+					},
+				});
+			}
+		);
+
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'posts',
+				baseQuery: { perPage: 3 },
+				postsQuery: { source: 'post' },
+			},
+			innerBlocks: [{ name: 'visual-portfolio/loop-query-total' }],
+		});
+
+		const total = editor.canvas.locator('.vp-block-loop-query-total');
+		await expect(total).toHaveText(`${totalPosts} items`);
+
+		try {
+			await page.evaluate(() =>
+				window.wp.hooks.doAction('vpf.loopItems.refresh')
+			);
+			await expect.poll(() => freshPosts).toBe(1);
+			await page.evaluate(() =>
+				window.wp.hooks.doAction('vpf.loopItems.refresh')
+			);
+			await expect.poll(() => freshPosts).toBe(2);
+			await expect(total).toHaveText('2 items');
+		} finally {
+			first.resolve();
+		}
+	});
+
 	test('Twenty Twenty shares gallery defaults between the editor and the page', async ({
 		admin,
 		editor,
