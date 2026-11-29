@@ -2,15 +2,12 @@
 	z-index: var(--vp-popup__z-index, 1500);
 
 	.re-lightbox-stage {
+		--re-lightbox-bottom-room: var(--vp-loop-lightbox-caption-room, 0);
 		top: var(--wp-admin--admin-bar--height, 0);
 	}
 
 	p.re-lightbox-caption {
 		display: none;
-	}
-
-	.re-lightbox-stage:has(> .re-lightbox-footer > .vp-loop-lightbox-caption:not([hidden])) {
-		--re-lightbox-bottom-room: var(--vp-loop-lightbox-caption-room, 0);
 	}
 
 	@media (min-height: 480px) {

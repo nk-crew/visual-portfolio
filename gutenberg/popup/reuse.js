@@ -5,6 +5,7 @@ import { iframe } from '@reuse-sh/lightbox/iframe';
 import { video } from '@reuse-sh/lightbox/video';
 import '@reuse-sh/lightbox/unlayered/base.css';
 import '@reuse-sh/lightbox/unlayered/theme.css';
+import '@reuse-sh/lightbox/unlayered/themes/dark.css';
 import './reuse.scss';
 
 const { __, settingsPopupGallery: settings } = window.VPData;
@@ -129,7 +130,7 @@ function captionSlot({ document: doc, lightbox }) {
 				return;
 			}
 			layoutPending = false;
-			// Reuse 0.2 reads new bottom room on window resize. Remove this when it observes slot geometry.
+			// Reuse reads new bottom room on window resize. Remove this when it observes slot geometry.
 			win.dispatchEvent(new win.Event('resize'));
 		});
 	};
