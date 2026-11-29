@@ -98,9 +98,9 @@
 		"@emotion/cache": "11.14.0",
 		"@emotion/react": "11.14.0",
 		"@fancyapps/fancybox": "^3.5.7",
-		"@reuse-sh/carousel": "0.2.1",
-		"@reuse-sh/gallery": "^0.0.7",
-		"@reuse-sh/lightbox": "0.2.0",
+		"@reuse-sh/carousel": "0.2.3",
+		"@reuse-sh/gallery": "^0.0.8",
+		"@reuse-sh/lightbox": "0.3.1",
 		"@wordpress/base-styles": "^6.13.0",
 		"@wordpress/icons": "^11.4.0",
 		"ace-builds": "^1.22.0",
@@ -130,7 +130,7 @@
 		"@reuse-sh/carousel": {
 			"react": "18.3.1"
 		},
-		"@reuse-sh/lightbox@0.2.0": {
+		"@reuse-sh/lightbox@0.3.1": {
 			"react": "18.3.1"
 		},
 		"@wordpress/scripts": {

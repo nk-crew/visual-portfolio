@@ -1307,6 +1307,101 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(() => centred(1), { timeout: 10000 }).toBeLessThan(2);
 	});
 
+	test('a repeating saved carousel stays still while its images load @webkit', async ({
+		page,
+		requestUtils,
+	}) => {
+		const title = 'Layouts - repeating saved carousel with slow images';
+		const saved = await requestUtils.rest({
+			path: '/wp/v2/vp_lists',
+			method: 'POST',
+			data: {
+				title,
+				status: 'publish',
+				content: getLoopMarkup({
+					blockId: 'e2e-carousel-slow-images',
+					images: images.slice(0, 5),
+					layout: {
+						layoutType: 'carousel',
+						layoutColumnsMode: 'manual',
+						layoutColumnCount: 4,
+						carouselSnapAlign: 'center',
+						carouselRepeat: true,
+						carouselAutoplay: false,
+					},
+				}),
+			},
+		});
+
+		try {
+			const published = await requestUtils.rest({
+				path: '/wp/v2/pages',
+				method: 'POST',
+				data: {
+					title,
+					status: 'publish',
+					content: `<div style="width:645px">[visual_portfolio id="${saved.id}"]</div>`,
+				},
+			});
+			pageIds.push(published.id);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.emulateMedia({ reducedMotion: 'no-preference' });
+			let delayedImages = 0;
+			await page.route(
+				(url) => url.pathname.includes('/wp-content/uploads/'),
+				async (route) => {
+					if (route.request().resourceType() === 'image') {
+						delayedImages += 1;
+						await new Promise((resolve) =>
+							setTimeout(resolve, 1000)
+						);
+					}
+					await route.continue();
+				}
+			);
+			await page.goto(published.link, { waitUntil: 'commit' });
+			const list = page.locator(LIST);
+			await expect(list.locator(ITEM)).toHaveCount(5);
+			const centeredSlides = await list.evaluate(
+				(node) =>
+					new Promise((resolve) => {
+						const until = performance.now() + 2000;
+						const items = Array.from(node.children);
+						const slides = new Set();
+						function sample(now) {
+							const viewport = node.getBoundingClientRect();
+							const center = viewport.left + viewport.width / 2;
+							const distances = items.map((item) => {
+								const { left, width } =
+									item.getBoundingClientRect();
+								return Math.abs(left + width / 2 - center);
+							});
+							slides.add(
+								distances.indexOf(Math.min(...distances))
+							);
+							if (now < until) requestAnimationFrame(sample);
+							else resolve([...slides]);
+						}
+						requestAnimationFrame(sample);
+					})
+			);
+
+			await expect(list).toHaveAttribute(
+				'data-vp-carousel-repeat',
+				'true'
+			);
+			expect(delayedImages).toBeGreaterThan(0);
+			expect(centeredSlides).toHaveLength(1);
+			await expect(list).toHaveClass(/\bre-carousel\b/);
+		} finally {
+			await requestUtils.rest({
+				path: `/wp/v2/vp_lists/${saved.id}`,
+				method: 'DELETE',
+				params: { force: true },
+			});
+		}
+	});
+
 	test('a repeating carousel keeps the gap at its seam', async ({
 		page,
 		requestUtils,
