@@ -38,6 +38,11 @@ class Visual_Portfolio_Block_Item_Template {
 	const CAROUSEL_STYLE = 'visual-portfolio-reuse-carousel';
 
 	/**
+	 * Version of the vendored carousel assets.
+	 */
+	private const CAROUSEL_VERSION = '0.2.3';
+
+	/**
 	 * Handle of the script that keeps the timelines of an effect where the
 	 * browser has none - Firefox, Safari before 26.
 	 */
@@ -239,7 +244,7 @@ class Visual_Portfolio_Block_Item_Template {
 			self::CAROUSEL_STYLE,
 			visual_portfolio()->plugin_url . 'assets/vendor/reuse-carousel/styles.css',
 			array(),
-			'0.2.1'
+			self::CAROUSEL_VERSION
 		);
 
 		// A classic script rather than a part of the view module, so it runs
@@ -1403,7 +1408,7 @@ class Visual_Portfolio_Block_Item_Template {
 				$extra['tabindex']   = '0';
 				$extra['aria-label'] = __( 'Gallery carousel', 'visual-portfolio' );
 
-				$extra['data-vp-carousel-src'] = visual_portfolio()->plugin_url . 'assets/vendor/reuse-carousel/carousel.js?ver=0.2.1';
+				$extra['data-vp-carousel-src'] = visual_portfolio()->plugin_url . 'assets/vendor/reuse-carousel/carousel.js?ver=' . self::CAROUSEL_VERSION;
 
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
 

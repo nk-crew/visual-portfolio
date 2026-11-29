@@ -267,6 +267,19 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Cache keys change with the vendored carousel version.
+	 *
+	 * @return void
+	 */
+	public function test_carousel_assets_use_the_vendored_version() {
+		$script = file_get_contents( visual_portfolio()->plugin_path . 'assets/vendor/reuse-carousel/carousel.js' );
+		$this->assertSame( 1, preg_match( '/^\/\*! @reuse-sh\/carousel ([^ ]+)/', $script, $banner ) );
+		$output = $this->render_loop( '<!-- wp:visual-portfolio/item-image /-->', array( 'layoutType' => 'carousel' ) );
+		$this->assertStringContainsString( 'carousel.js?ver=' . $banner[1] . '"', $output );
+		$this->assertSame( $banner[1], wp_styles()->registered[ Visual_Portfolio_Block_Item_Template::CAROUSEL_STYLE ]->ver );
+	}
+
+	/**
 	 * An effect wraps every item in the two boxes it is drawn on, and numbers
 	 * them - a stacking effect deals the items into a pile, and the pile has to
 	 * know which card is which.
