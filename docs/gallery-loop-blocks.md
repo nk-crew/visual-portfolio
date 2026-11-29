@@ -385,10 +385,9 @@ select leads with a prompt. Without JavaScript a Filter or Sort button submits
 the select. With it, changing the select swaps the gallery and the focus stays
 on the select.
 
-Sort renders nothing on a Taxonomies loop, and Filter nothing on a Social one,
-since those sources have nothing to sort or filter by. The settings of the block
-say so in the editor. A Taxonomies or Social loop on a site without Pro shows
-its No Results.
+The Taxonomies source has no Filter, Sort or Search. The Social source has no
+Filter or Search. The editor identifies controls that the source does not
+support. Without Pro, both sources show the No Results block.
 
 **Query Total.** The Gallery Query Total block says how many items the loop
 found, as *12 items*, or which of them are on screen, as *Displaying 1 – 6 of
