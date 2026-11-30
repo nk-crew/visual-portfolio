@@ -117,4 +117,4 @@ This project is licensed under the GPL-2.0-or-later License - see the [LICENSE](
 
 ## Changelog notes
 
-See [Changelog notes](.changeset/README.md) for adding and previewing notes for future releases.
+See [Changelog notes](https://github.com/nk-crew/visual-portfolio/blob/master/.changeset/README.md) for adding and previewing notes for future releases.
