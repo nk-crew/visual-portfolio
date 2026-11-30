@@ -669,6 +669,7 @@ $caption: ":is(.wp-block-visual-portfolio-item-title, .wp-block-visual-portfolio
 // the gallery instead of stretching inside it.
 .wp-block-visual-portfolio-item-template__carousel-frame {
 	position: relative;
+	isolation: isolate;
 	overflow: clip;
 
 	// The width a slide is measured against. The list cannot answer for it: the
