@@ -182,6 +182,65 @@ test.describe('Carousel effects', () => {
 		).toEqual(['none', true]);
 	});
 
+	test.describe('a cover flow', () => {
+		test.use({
+			contextOptions: {
+				reducedMotion: 'no-preference',
+				strictSelectors: true,
+			},
+		});
+
+		test('stays under what the page lays over it', async ({
+			page,
+			requestUtils,
+		}) => {
+			await publishLoop(requestUtils, page, {
+				title: 'Carousel effects - coverflow under a header',
+				blockId: 'e2e-coverflow-under-header',
+				layout: {
+					layoutType: 'carousel',
+					layoutColumnsMode: 'manual',
+					layoutColumnCount: 3,
+					carouselEffect: 'coverflow',
+				},
+			});
+
+			const item = page
+				.locator(
+					`${LIST} > .wp-block-visual-portfolio-item-template__item`
+				)
+				.first();
+
+			// The card in the middle is raised over the ones it overhangs.
+			await expect
+				.poll(() =>
+					item.evaluate(
+						(node) => window.getComputedStyle(node).zIndex
+					)
+				)
+				.toBe('100');
+
+			// A sticky header's open menu, at core's z-index, across the
+			// middle of the card.
+			const covered = await item.evaluate((node) => {
+				const box = node.getBoundingClientRect();
+				const panel = document.createElement('div');
+
+				panel.style.cssText = `position:fixed;z-index:10;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;`;
+				document.body.append(panel);
+
+				return (
+					document.elementFromPoint(
+						box.left + box.width / 2,
+						box.top + box.height / 2
+					) === panel
+				);
+			});
+
+			expect(covered).toBe(true);
+		});
+	});
+
 	// Chromium measures an RTL list's view timelines from the wrong end, so
 	// the module keeps them there too, and the cards are turned the other
 	// way.
