@@ -362,8 +362,6 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
  */
 function getImagesLine(count) {
 	if (count > PREVIEW_MAX_ITEMS) {
-		// The previews follow the gallery's order, which may not be the order
-		// the images were added in, so the line does not say which ones.
 		return sprintf(
 			// translators: %1$d - images a preview shows, %2$d - number of images.
 			_n(
