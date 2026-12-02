@@ -269,9 +269,6 @@ export default function SetupWizard(props) {
 									if (step === 0) {
 										setAttributes({
 											setup_wizard: '',
-											content_source:
-												attributes.contentSource ||
-												'images',
 										});
 
 										// Previous Step
