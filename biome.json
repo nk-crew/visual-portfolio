@@ -1,6 +1,9 @@
 {
 	"extends": ["@nk-crew/plugin-toolkit/biome"],
-	"plugins": ["./tests/e2e/pro-skip.grit"],
+	"plugins": [
+		"./tests/e2e/pro-skip.grit",
+		"./tests/lint/tools-panel-notice.grit"
+	],
 	"linter": {
 		"rules": {
 			"a11y": {

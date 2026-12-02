@@ -1,0 +1,24 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern renders_notice() {
+	or {
+		JsxElement(opening_element=JsxOpeningElement(name=r"^Notice$")),
+		JsxSelfClosingElement(name=r"^Notice$"),
+		JsxExpressionChild(expression=renders_notice()),
+		JsxTagExpression(tag=renders_notice()),
+		JsxFragment(children=some renders_notice()),
+		JsParenthesizedExpression(expression=renders_notice()),
+		JsLogicalExpression(right=renders_notice()),
+		JsConditionalExpression(consequent=renders_notice()),
+		JsConditionalExpression(alternate=renders_notice())
+	}
+}
+
+JsxElement(opening_element=JsxOpeningElement(name=$panel), children=$children) where {
+	$panel <: r"^ToolsPanel(?:Item)?$",
+	$children <: some $notice where {
+		$notice <: renders_notice(),
+		register_diagnostic(span=$notice, message="Wrap a Notice in a VStack inside ToolsPanelItem or a full-width container inside ToolsPanel.")
+	}
+}
