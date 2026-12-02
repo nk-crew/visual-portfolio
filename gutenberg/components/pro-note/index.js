@@ -1,7 +1,7 @@
 import './style.scss';
 
 import { ExternalLink } from '@wordpress/components';
-import { __, _n } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { getProUrl } from '../pro-teaser';
 
@@ -35,11 +35,15 @@ export default function ProNote({ features = [], campaign }) {
 				</div>
 			))}
 			<p className="vpf-pro-features__footer">
-				{_n(
-					'This comes with Visual Portfolio Pro.',
-					'These come with Visual Portfolio Pro.',
-					features.length,
-					'visual-portfolio'
+				{sprintf(
+					// translators: %s: Pro plugin name.
+					_n(
+						'This comes with %s.',
+						'These come with %s.',
+						features.length,
+						'visual-portfolio'
+					),
+					window.VPGutenbergVariables.pro_plugin_name
 				)}{' '}
 				<ExternalLink href={getProUrl(campaign)}>
 					{__('Go Pro', 'visual-portfolio')}

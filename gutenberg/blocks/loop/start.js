@@ -115,9 +115,10 @@ function ProSource({ source, onBack }) {
 			icon={source.icon}
 			label={source.title}
 			instructions={sprintf(
-				// translators: %s - what the source shows.
-				__('%s Comes with Visual Portfolio Pro.', 'visual-portfolio'),
-				SOURCE_LINES[source.name] || ''
+				// translators: %1$s: What the source shows, %2$s: Pro plugin name.
+				__('%1$s Comes with %2$s.', 'visual-portfolio'),
+				SOURCE_LINES[source.name] || '',
+				window.VPGutenbergVariables.pro_plugin_name
 			).trim()}
 		>
 			<div className="vpf-loop-start__actions">

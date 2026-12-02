@@ -1154,7 +1154,15 @@ class Visual_Portfolio_Custom_Post_Type {
 			?>
 			<div class="vpf-admin-page__content">
 				<div class="vpf-admin-page__upsell">
-					<h2><?php echo esc_html__( 'Proofing comes with Visual Portfolio Pro', 'visual-portfolio' ); ?></h2>
+					<h2>
+						<?php
+						printf(
+							/* translators: %s: Pro plugin name. */
+							esc_html__( 'Proofing comes with %s', 'visual-portfolio' ),
+							esc_html( visual_portfolio()->get_pro_plugin_name() )
+						);
+						?>
+					</h2>
 					<p><?php echo esc_html__( 'Collaborate with clients on image selections and benefit from self-healing proofing permalinks.', 'visual-portfolio' ); ?></p>
 					<a class="components-button is-primary is-next-40px-default-size" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( $pro_url ); ?>">
 						<?php echo esc_html__( 'Go Pro', 'visual-portfolio' ); ?>

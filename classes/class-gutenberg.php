@@ -26,6 +26,44 @@ class Visual_Portfolio_Gutenberg {
 	public function __construct() {
 		add_action( 'enqueue_block_assets', array( $this, 'enqueue_block_editor_assets' ) );
 		add_action( 'init', array( $this, 'register_block_patterns' ) );
+		add_filter( 'register_block_type_args', array( $this, 'set_legacy_block_labels' ), 10, 2 );
+	}
+
+	/**
+	 * Use the current plugin name in the legacy block labels sent to the editor.
+	 *
+	 * @param array  $args Block registration arguments.
+	 * @param string $name Block name.
+	 * @return array
+	 */
+	public function set_legacy_block_labels( $args, $name ) {
+		if ( ! str_starts_with( $name, 'visual-portfolio/' ) && 'nk/visual-portfolio' !== $name ) {
+			return $args;
+		}
+
+		$plugin_name = wp_specialchars_decode( visual_portfolio()->plugin_name, ENT_QUOTES );
+
+		switch ( $name ) {
+			case 'visual-portfolio/block':
+				/* translators: %s: Plugin name. */
+				$args['title'] = sprintf( __( '%s (Legacy)', 'visual-portfolio' ), $plugin_name );
+				break;
+			case 'visual-portfolio/saved':
+			case 'nk/visual-portfolio':
+				/* translators: %s: Plugin name. */
+				$args['title'] = sprintf( __( '%s Saved Layout (Legacy)', 'visual-portfolio' ), $plugin_name );
+				/* translators: %s: Plugin name. */
+				$args['description'] = sprintf( __( 'Display saved %s layouts.', 'visual-portfolio' ), $plugin_name );
+				break;
+			case 'visual-portfolio/saved-editor':
+				/* translators: %s: Plugin name. */
+				$args['title'] = sprintf( __( '%s Editor', 'visual-portfolio' ), $plugin_name );
+				/* translators: %s: Plugin name. */
+				$args['description'] = sprintf( __( 'Edit saved %s layouts.', 'visual-portfolio' ), $plugin_name );
+				break;
+		}
+
+		return $args;
 	}
 
 	/**
@@ -368,6 +406,7 @@ class Visual_Portfolio_Gutenberg {
 				'debug'                    => defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG,
 				'plugin_version'           => VISUAL_PORTFOLIO_VERSION,
 				'plugin_name'              => visual_portfolio()->plugin_name,
+				'pro_plugin_name'          => esc_html( visual_portfolio()->get_pro_plugin_name() ),
 				'plugin_url'               => visual_portfolio()->plugin_url,
 				'pro'                      => visual_portfolio()->is_pro(),
 				'loop_blocks'              => $loop_blocks,

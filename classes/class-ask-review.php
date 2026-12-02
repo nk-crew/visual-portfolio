@@ -72,11 +72,19 @@ class Visual_Portfolio_Ask_Review_Notice {
 				<i class="dashicons-visual-portfolio"></i>
 			</div>
 			<div class="vpf-admin-notice-content">
-				<h3><?php esc_html_e( 'Satisfied using Visual Portfolio?', 'visual-portfolio' ); ?></h3>
+				<h3>
+					<?php
+					printf(
+						/* translators: %s: Plugin name. */
+						esc_html__( 'Satisfied using %s?', 'visual-portfolio' ),
+						visual_portfolio()->plugin_name
+					);
+					?>
+				</h3>
 				<p>
 					<?php
 						// translators: %s - Plugin name.
-						echo wp_kses_post( sprintf( __( 'Hey, we noticed you\'ve been using %s for more than two weeks now – that\'s awesome!', 'visual-portfolio' ), '<strong>' . _x( 'Visual Portfolio', 'plugin name inside the review notice', 'visual-portfolio' ) . '</strong>' ) );
+						echo wp_kses_post( sprintf( __( 'Hey, we noticed you\'ve been using %s for more than two weeks now – that\'s awesome!', 'visual-portfolio' ), '<strong>' . visual_portfolio()->plugin_name . '</strong>' ) );
 					?>
 					<br>
 					<?php esc_html_e( 'Could you please do us a BIG favor and give it a rating on WordPress.org to help us spread the word and boost our motivation?', 'visual-portfolio' ); ?>

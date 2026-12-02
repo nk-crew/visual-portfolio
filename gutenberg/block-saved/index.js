@@ -9,7 +9,7 @@ import edit from './edit';
 import save from './save';
 import transforms from './transforms';
 
-const { name, title } = metadata;
+const { name } = metadata;
 const legacyBlockName = 'nk/visual-portfolio';
 
 const settings = {
@@ -29,9 +29,7 @@ registerBlockType(legacyBlockName, {
 	...settings,
 	apiVersion: metadata.apiVersion,
 	category: metadata.category,
-	description: metadata.description,
 	keywords: metadata.keywords,
-	title,
 	attributes: {
 		id: {
 			type: 'string',
