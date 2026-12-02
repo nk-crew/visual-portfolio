@@ -925,22 +925,41 @@ posts are in the sitemap already, with the same featured images.
 
 ## Content sources
 
-A source is registered on both sides: JavaScript owns the inspector panel and
-the mapping used for the editor preview, PHP owns the same mapping for the front
-end.
+A source is registered on both sides. JavaScript owns the inspector panel and
+the mapping used for the editor preview. PHP maps the options for the front end
+and registers the mapped source as an option of the `content_source` control.
+An unregistered source renders no items.
 
 ```js
-import { registerLoopSource } from 'visual-portfolio/loop-sources';
-
-registerLoopSource( {
+// Load this script after visual-portfolio-gutenberg.
+wp.data.dispatch( 'visual-portfolio/loop-sources' ).registerSource( {
 	name: 'acme/instagram',
 	title: 'Instagram',
 	SettingsPanel,             // React component, edits `sourceQuery`
-	mapToLegacy: ( sourceQuery ) => ( { … } ),
+	mapToLegacy: ( sourceQuery ) => ( {
+		content_source: 'acme-instagram',
+		acme_account: sourceQuery.account,
+	} ),
 } );
 ```
 
 ```php
+add_filter(
+	'vpf_register_control',
+	function ( $control, $name ) {
+		if ( 'content_source' === $name ) {
+			$control['options']['acme-instagram'] = array(
+				'value' => 'acme-instagram',
+				'title' => 'Instagram',
+			);
+		}
+
+		return $control;
+	},
+	10,
+	2
+);
+
 add_filter(
 	'vpf_convert_loop_source_attributes',
 	function ( $legacy, $query_type, $source_query ) {
@@ -948,9 +967,8 @@ add_filter(
 			return $legacy;
 		}
 
-		$legacy['content_source'] = 'social-stream';
-		// …map `$source_query` into the options your `vpf_extend_query_args`
-		// callbacks read.
+		$legacy['content_source'] = 'acme-instagram';
+		$legacy['acme_account']   = $source_query['account'] ?? '';
 
 		return $legacy;
 	},
@@ -959,8 +977,11 @@ add_filter(
 );
 ```
 
-Anything a source writes into legacy options and later needs for counting pages
-must also be registered through `vpf_allowed_max_pages_params`.
+Register `acme_account` with `vpf_loop_only_options` for the front-end query
+and with `vpf_rest_loop_items_source_configs` for the editor preview. If the
+source uses the max-pages REST endpoint, add any options it requires to
+`vpf_allowed_max_pages_params` as well. Supply the source's data through the
+query and item hooks described above.
 
 The sources a loop offers to switch to pass through the `vpf.loopSources`
 JavaScript filter (the registered sources, and `{ value }` with the loop's
