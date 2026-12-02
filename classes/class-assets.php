@@ -1022,7 +1022,7 @@ class Visual_Portfolio_Assets {
 				continue;
 			}
 
-			self::enqueue( $gallery['attrs'] );
+			self::enqueue( Visual_Portfolio_Block::resolve_fade_colors( $gallery['attrs'] ) );
 		}
 	}
 
@@ -1044,7 +1044,7 @@ class Visual_Portfolio_Assets {
 				isset( $block['attrs']['content_source'] ) &&
 				isset( $block['attrs']['block_id'] )
 			) {
-				self::enqueue( $block['attrs'] );
+				self::enqueue( Visual_Portfolio_Block::resolve_fade_colors( $block['attrs'] ) );
 
 				// Gallery Loop block.
 			} elseif (
