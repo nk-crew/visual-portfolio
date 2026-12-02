@@ -26,5 +26,5 @@
 		'wp-rich-text',
 		'wp-url'
 	),
-	'version' => '7d90607dfc68078cabfa'
+	'version' => '442e7cc57685d4c0fc73'
 );

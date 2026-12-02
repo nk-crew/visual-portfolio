@@ -946,6 +946,34 @@ test.describe('Saved Layouts synced with Gallery Loops', () => {
 			});
 	});
 
+	test('the Insert panel shows the whole shortcode', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.visitAdminPage('post.php', `post=${layoutId}&action=edit`);
+		if (!page.url().includes('post.php')) {
+			await admin.visitAdminPage(
+				'post.php',
+				`post=${layoutId}&action=edit`
+			);
+		}
+		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+		await editor.openDocumentSettingsSidebar();
+		const insert = page.locator('.vpf-saved-layout-insert');
+		const toggle = insert.getByRole('button', { name: 'Insert' });
+		if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+			await toggle.click();
+		}
+
+		const code = insert.locator('code');
+		await expect(code).toHaveText(`[visual_portfolio id="${layoutId}"]`);
+		await expect(code).toBeVisible();
+		expect(
+			await code.evaluate((node) => node.scrollWidth <= node.clientWidth)
+		).toBe(true);
+	});
+
 	test('the lock is saved with the layout', async ({
 		admin,
 		editor,
