@@ -204,13 +204,16 @@ export function LayoutList({ layouts, context, onChoose }) {
  * @param {Object}   props            - component props.
  * @param {Object}   props.attributes - loop attributes.
  * @param {string}   props.clientId   - loop client id.
- * @param {Function} props.onChoose   - called with the chosen layout.
+ * @param {string}   [props.help]     - a line on what choosing does.
+ * @param {Function} props.onChoose   - called with the chosen layout, and
+ *                                    every layout the chooser offers.
  * @param {Function} props.onCancel   - closes the chooser without choosing.
  * @return {Element} component.
  */
 export default function PatternSetup({
 	attributes,
 	clientId,
+	help,
 	onChoose,
 	onCancel,
 }) {
@@ -239,12 +242,17 @@ export default function PatternSetup({
 			<div className="vpf-loop-setup__search">
 				<SearchControl
 					label={__('Search for a layout', 'visual-portfolio')}
+					help={help}
 					value={search}
 					onChange={setSearch}
 				/>
 			</div>
 
-			<LayoutList layouts={found} context={context} onChoose={onChoose} />
+			<LayoutList
+				layouts={found}
+				context={context}
+				onChoose={(layout) => onChoose(layout, layouts)}
+			/>
 		</Modal>
 	);
 }

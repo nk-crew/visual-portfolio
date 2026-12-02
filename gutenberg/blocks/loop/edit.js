@@ -15,7 +15,7 @@ import {
 	ToolbarButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { ProTeaserPanel } from '../../components/pro-teaser';
@@ -27,7 +27,11 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../../utils/tools-panel';
 import { useIsPreview } from '../../utils/use-is-preview';
-import { applyLayoutDefaults, getLayoutAttributes } from './layout-defaults';
+import {
+	applyLayoutDefaults,
+	getLayoutAttributes,
+	keepGallerySettings,
+} from './layout-defaults';
 import LightboxPanel from './lightbox-panel';
 import PatternSetup, { useLayouts } from './pattern-setup';
 import { LayoutStart, SourceStart } from './start';
@@ -605,7 +609,35 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
  */
 function ChangeLayout({ attributes, setAttributes, clientId }) {
 	const [isOpen, setIsOpen] = useState(false);
+	const registry = useRegistry();
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
+
+	const choose = (layout, layouts) => {
+		const current = registry.select(blockEditorStore).getBlocks(clientId);
+		const name = attributes.metadata?.name;
+		const getName = ({ blocks, title }) =>
+			blocks[0].attributes.metadata?.name || title;
+		// A name a layout gave goes with it; a name the user gave stays.
+		const isLayoutName =
+			!name || layouts.some((other) => name === getName(other));
+
+		setIsOpen(false);
+		setAttributes({
+			metadata: withoutPatternName(
+				isLayoutName
+					? layout.blocks[0].attributes.metadata
+					: attributes.metadata
+			),
+		});
+		replaceInnerBlocks(
+			clientId,
+			keepGallerySettings(
+				layout.innerBlocks,
+				current,
+				attributes.queryType
+			)
+		);
+	};
 
 	return (
 		<>
@@ -618,13 +650,11 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 				<PatternSetup
 					attributes={attributes}
 					clientId={clientId}
-					onChoose={(layout) => {
-						const made = buildLayout(layout, attributes);
-
-						setIsOpen(false);
-						setAttributes(made.attributes);
-						replaceInnerBlocks(clientId, made.blocks);
-					}}
+					help={__(
+						'Only the design changes. Items per page, pagination and what a click opens stay as they are.',
+						'visual-portfolio'
+					)}
+					onChoose={choose}
 					onCancel={() => setIsOpen(false)}
 				/>
 			) : null}

@@ -401,6 +401,7 @@ class Visual_Portfolio_Loop_Gallery {
 		}
 
 		$click_action = null;
+		$pagination   = null;
 
 		if ( isset( $input['layout'] ) ) {
 			$saved_layout = self::get_saved_layout_id( $loop );
@@ -431,9 +432,18 @@ class Visual_Portfolio_Loop_Gallery {
 
 				$input['settings'] = array_merge( $carried, $input['settings'] ?? array() );
 				$click_action      = self::has_lightbox( $loop['innerBlocks'] ) ? 'popup' : self::get_click_action( $loop['innerBlocks'] );
+				$pagination        = self::filter_pagination( $loop['innerBlocks'], true );
 			}
 
-			$loop = self::set_inner_blocks( $loop, $layouts[ $input['layout'] ]['loop']['innerBlocks'] );
+			$inner = $layouts[ $input['layout'] ]['loop']['innerBlocks'];
+
+			// The gallery keeps its pagination, or stays without one, as the
+			// editor's Change layout does.
+			if ( null !== $pagination ) {
+				$inner = array_merge( self::filter_pagination( $inner, false ), $pagination );
+			}
+
+			$loop = self::set_inner_blocks( $loop, $inner );
 		}
 
 		if ( isset( $input['add_images'] ) || isset( $input['remove_images'] ) || isset( $input['order'] ) ) {
@@ -533,7 +543,9 @@ class Visual_Portfolio_Loop_Gallery {
 			}
 		}
 
-		if ( 'create' === $action || isset( $input['layout'] ) || ( $loop['attrs']['queryType'] ?? 'posts' ) !== $previous ) {
+		// A layout taken by a gallery with pictures keeps what they open and
+		// the pagination it has; only a new or empty gallery takes the defaults.
+		if ( 'create' === $action || ( isset( $input['layout'] ) && ! $click_action ) || ( $loop['attrs']['queryType'] ?? 'posts' ) !== $previous ) {
 			$loop = self::apply_layout_defaults( $loop );
 		}
 
@@ -1001,6 +1013,26 @@ class Visual_Portfolio_Loop_Gallery {
 		);
 
 		return $loop;
+	}
+
+	/**
+	 * The pagination blocks among the top-level blocks of a loop, or the other
+	 * blocks.
+	 *
+	 * @param array $blocks     - inner blocks of a loop.
+	 * @param bool  $pagination - true for the pagination, false for the rest.
+	 *
+	 * @return array
+	 */
+	private static function filter_pagination( $blocks, $pagination ) {
+		return array_values(
+			array_filter(
+				$blocks,
+				function ( $block ) use ( $pagination ) {
+					return ( self::PAGINATION === $block['blockName'] ) === $pagination;
+				}
+			)
+		);
 	}
 
 	/**

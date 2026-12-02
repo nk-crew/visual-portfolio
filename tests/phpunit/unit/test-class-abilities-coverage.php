@@ -190,7 +190,7 @@ class Test_Class_Abilities_Coverage extends WP_UnitTestCase {
 		$script = $this->read( 'gutenberg/blocks/loop/layout-defaults.js' );
 
 		$this->assertSame(
-			'f2740c09987dfc2070ec8fb65b10cd6e06196b0f',
+			'e35d0cf3df86e1d5fd24bc86c04c9a202e49d80b',
 			sha1( $script ),
 			'gutenberg/blocks/loop/layout-defaults.js changed: make Visual_Portfolio_Loop_Gallery::apply_layout_defaults() do the same, then put the new sha1 of the file here.'
 		);

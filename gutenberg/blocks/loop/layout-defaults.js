@@ -7,6 +7,8 @@
  * picture opens its item rather than a lightbox.
  */
 
+import { cloneBlock } from '@wordpress/blocks';
+
 const PAGINATION_NAME = 'visual-portfolio/loop-pagination';
 
 // Blocks whose click action follows the source.
@@ -57,6 +59,51 @@ export function applyLayoutDefaults(blocks, queryType) {
 	return setClickAction(blocks, (current) =>
 		'popup' === current ? 'url' : current
 	);
+}
+
+/**
+ * The click actions of every item picture in a tree.
+ *
+ * @param {Array} blocks - blocks to walk.
+ * @return {string[]} click actions.
+ */
+function getClickActions(blocks) {
+	return blocks.flatMap((block) => [
+		...(CLICKABLE_NAMES.includes(block.name)
+			? [block.attributes.clickAction || 'none']
+			: []),
+		...getClickActions(block.innerBlocks || []),
+	]);
+}
+
+/**
+ * The blocks of a layout, for a gallery that already has its own.
+ *
+ * Only the design changes. The gallery keeps its pagination, or stays
+ * without one, and its pictures keep opening what they opened: the lightbox
+ * when any of them did. A gallery with no pictures yet takes the defaults of
+ * its source. `Visual_Portfolio_Loop_Gallery::update()` does the same.
+ *
+ * @param {Array}  blocks    - inner blocks of the layout's loop.
+ * @param {Array}  current   - inner blocks the gallery has now.
+ * @param {string} queryType - content source of the loop.
+ * @return {Array} blocks to insert.
+ */
+export function keepGallerySettings(blocks, current, queryType) {
+	const isPagination = ({ name }) => PAGINATION_NAME === name;
+	const kept = [
+		...blocks.filter((block) => !isPagination(block)),
+		...current.filter(isPagination).map((block) => cloneBlock(block)),
+	];
+	const actions = getClickActions(current);
+
+	if (!actions.length) {
+		return applyLayoutDefaults(kept, queryType);
+	}
+
+	const action = actions.includes('popup') ? 'popup' : actions[0];
+
+	return setClickAction(kept, () => action);
 }
 
 /**

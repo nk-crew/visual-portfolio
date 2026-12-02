@@ -221,7 +221,63 @@ test.describe('Gallery Loop setup', () => {
 		expect(loop.attributes.metadata).toMatchObject({
 			name: 'Posts Cards',
 		});
-		expect(getNames(loop.innerBlocks)).not.toContain('loop-pagination');
+		// The gallery keeps the pagination it has.
+		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+	});
+
+	test('a new layout keeps what the gallery was set to', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'images',
+				baseQuery: { perPage: 8, maxPages: 1, maxPagesLimit: 0 },
+				metadata: { name: 'Summer trip' },
+			},
+			innerBlocks: [
+				{
+					name: 'visual-portfolio/item-template',
+					attributes: { layoutType: 'grid' },
+					innerBlocks: [
+						{
+							name: 'visual-portfolio/item-image',
+							attributes: { clickAction: 'url' },
+						},
+					],
+				},
+				{ name: 'visual-portfolio/loop-pagination' },
+			],
+		});
+		await editor.selectBlocks(
+			editor.canvas.locator('.vp-block-loop').first()
+		);
+
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Change layout' })
+			.click();
+
+		const chooser = page.getByRole('dialog', { name: 'Choose a layout' });
+
+		await expect(chooser).toContainText(
+			'Only the design changes. Items per page, pagination and what a click opens stay as they are.'
+		);
+		await chooser
+			.getByRole('option', { name: 'Tiles Mosaic', exact: true })
+			.click();
+
+		const [loop] = await editor.getBlocks();
+
+		expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
+		expect(loop.attributes.baseQuery.perPage).toBe(8);
+		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+		expect(getClickActions(loop.innerBlocks)).toEqual(['url']);
+		expect(loop.attributes.metadata).toMatchObject({ name: 'Summer trip' });
 	});
 
 	test('a layout picked in the chooser is not locked', async ({
