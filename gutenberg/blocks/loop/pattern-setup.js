@@ -11,6 +11,11 @@ import { useSelect } from '@wordpress/data';
 import { useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
+/**
+ * Internal dependencies
+ */
+import { getLayoutAttributes } from './layout-defaults';
+
 const BLOCK_NAME = 'visual-portfolio/loop';
 
 // The layouts a gallery is shown first, by source; the rest follow in the
@@ -42,6 +47,9 @@ const POSTS_ONLY = [
 	'gallery-posts-paged',
 	'gallery-grid-filtered',
 ];
+
+// Items a preview draws at most: more than fill any card, at its scale.
+const PREVIEW_MAX_ITEMS = 12;
 
 const getSlug = ({ name }) => name.replace('visual-portfolio/', '');
 
@@ -107,20 +115,31 @@ export function useLayouts(clientId, attributes) {
 		[clientId]
 	);
 
-	const { queryType, baseQuery, postsQuery, imagesQuery, sourceQuery } =
-		attributes;
+	const { queryType, postsQuery, imagesQuery, sourceQuery } = attributes;
+
+	// Previewed with the count the gallery has once a layout is picked: a
+	// gallery of images shows every image then, not the six it starts with.
+	const { perPage } = {
+		...attributes.baseQuery,
+		...getLayoutAttributes(attributes).baseQuery,
+	};
 
 	const context = useMemo(
 		() => ({
 			'vp/previewQuery': {
 				queryType,
-				baseQuery: { perPage: baseQuery?.perPage },
+				baseQuery: {
+					perPage:
+						perPage > 0
+							? Math.min(perPage, PREVIEW_MAX_ITEMS)
+							: PREVIEW_MAX_ITEMS,
+				},
 				postsQuery,
 				imagesQuery,
 				sourceQuery,
 			},
 		}),
-		[queryType, baseQuery?.perPage, postsQuery, imagesQuery, sourceQuery]
+		[queryType, perPage, postsQuery, imagesQuery, sourceQuery]
 	);
 
 	// A pattern is written as a whole loop block; what is inserted is its inner
