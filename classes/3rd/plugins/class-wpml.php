@@ -87,7 +87,7 @@ class Visual_Portfolio_3rd_WPML {
 	 * @return int|string
 	 */
 	public static function get_layout_id( $id ) {
-		return apply_filters( 'wpml_object_id', $id, 'vp_lists', true );
+		return $id ? apply_filters( 'wpml_object_id', $id, 'vp_lists', true ) : $id;
 	}
 
 	/**

@@ -39,9 +39,7 @@ class Visual_Portfolio_Shortcode {
 			$atts
 		);
 
-		if ( $atts['id'] ) {
-			$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
-		}
+		$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
 
 		return Visual_Portfolio_Get::get( $atts );
 	}
@@ -65,6 +63,8 @@ class Visual_Portfolio_Shortcode {
 			$atts
 		);
 
+		$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
+
 		return Visual_Portfolio_Get::get_filter( $atts );
 	}
 
@@ -84,6 +84,8 @@ class Visual_Portfolio_Shortcode {
 			),
 			$atts
 		);
+
+		$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
 
 		return Visual_Portfolio_Get::get_sort( $atts );
 	}

@@ -971,7 +971,7 @@ class Visual_Portfolio_Assets {
 
 		if ( ! empty( $layout_ids ) ) {
 			foreach ( $layout_ids as $id ) {
-				self::enqueue( array( 'id' => $id ) );
+				self::enqueue( array( 'id' => Visual_Portfolio_3rd_WPML::get_layout_id( $id ) ) );
 			}
 		}
 	}
