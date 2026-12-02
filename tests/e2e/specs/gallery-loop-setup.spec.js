@@ -351,8 +351,17 @@ test.describe('Gallery Loop setup', () => {
 		);
 		await editor.insertBlock({
 			name: 'visual-portfolio/loop',
-			attributes: { queryType: 'images' },
-			innerBlocks: [{ name: 'visual-portfolio/item-template' }],
+			attributes: {
+				queryType: 'images',
+				baseQuery: { perPage: 8, maxPages: 1, maxPagesLimit: 0 },
+				// A posts-only layout's name, which the chooser of an images
+				// gallery does not offer.
+				metadata: { name: 'Blog Roll' },
+			},
+			innerBlocks: [
+				{ name: 'visual-portfolio/item-template' },
+				{ name: 'visual-portfolio/loop-pagination' },
+			],
 		});
 		await editor.selectBlocks(
 			editor.canvas.locator('.vp-block-loop').first()
@@ -370,6 +379,71 @@ test.describe('Gallery Loop setup', () => {
 		const [loop] = await editor.getBlocks();
 
 		expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
+		// With no pictures to read, the pictures open as the source has them;
+		// the pages stay reachable.
+		expect(getClickActions(loop.innerBlocks)).toEqual(['popup']);
+		expect(loop.attributes.baseQuery.perPage).toBe(8);
+		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+		expect(loop.attributes.metadata).toMatchObject({
+			name: 'Tiles Mosaic',
+		});
+	});
+
+	test('the chooser of a gallery previews its own page of items', async ({
+		editor,
+		page,
+	}) => {
+		const { canvas } = editor;
+
+		await canvas
+			.locator('.vpf-loop-start input[type="file"]')
+			.setInputFiles([
+				getFixturePath('image-1600x1200.jpeg'),
+				getFixturePath('image-2000x2000.jpeg'),
+				getFixturePath('image-600x600.png'),
+			]);
+		await expect
+			.poll(
+				async () =>
+					(await editor.getBlocks())[0].attributes.imagesQuery.images
+						.length,
+				{ timeout: 20000 }
+			)
+			.toBe(3);
+		await canvas
+			.getByRole('option', { name: 'Masonry Clean', exact: true })
+			.click();
+
+		const [{ attributes }] = await editor.getBlocks();
+
+		uploaded.push(...attributes.imagesQuery.images.map(({ id }) => id));
+
+		await page.evaluate(() => {
+			const [loop] = window.wp.data
+				.select('core/block-editor')
+				.getBlocks();
+
+			window.wp.data
+				.dispatch('core/block-editor')
+				.updateBlockAttributes(loop.clientId, {
+					baseQuery: { ...loop.attributes.baseQuery, perPage: 2 },
+				});
+		});
+		await editor.selectBlocks(canvas.locator('.vp-block-loop').first());
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Change layout' })
+			.click();
+
+		const preview = page
+			.getByRole('dialog', { name: 'Choose a layout' })
+			.getByRole('option', { name: 'Grid Classic', exact: true })
+			.locator('iframe')
+			.contentFrame();
+
+		await expect(
+			preview.locator('.wp-block-visual-portfolio-item-template__item')
+		).toHaveCount(2, { timeout: 20000 });
 	});
 
 	test('the chooser previews the items, without the No Results text', async ({

@@ -184,7 +184,7 @@ keeps its items per page, its pagination or the lack of one, what its pictures
 open and in which tab (the lightbox when any of them opened it), and a name the
 user gave it. A loop with no pictures yet takes its source's click action.
 `update-gallery` with a `layout` keeps the items per page, the click action and
-the pagination too. A preview
+the pagination of a gallery that has pictures, but not yet the link target. A preview
 of a pattern draws the shapes of its layout when it has no items to show. Every
 pattern, and the blank start, comes with a **No Results** block that says so
 when the query finds nothing, and which a preview leaves out. The wizard's Load
