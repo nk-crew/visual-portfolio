@@ -380,6 +380,33 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A new layout keeps the pagination a gallery has, or stays without one,
+	 * as the editor's Change layout does.
+	 */
+	public function test_layout_change_keeps_the_pagination() {
+		$names = function ( $loop ) {
+			return array_column( $loop['innerBlocks'], 'blockName' );
+		};
+
+		$paged = Visual_Portfolio_Loop_Gallery::create( 'visual-portfolio/gallery-posts-paged', array( 'source' => array( 'type' => 'posts' ) ), array() );
+		$cards = Visual_Portfolio_Loop_Gallery::update( $paged, array( 'layout' => 'visual-portfolio/gallery-posts-classic' ), array( $paged ) );
+
+		$this->assertContains( 'visual-portfolio/loop-pagination', $names( $cards ) );
+
+		$unpaged = Visual_Portfolio_Loop_Gallery::create( 'visual-portfolio/gallery-posts-classic', array( 'source' => array( 'type' => 'posts' ) ), array() );
+		$relaid  = Visual_Portfolio_Loop_Gallery::update( $unpaged, array( 'layout' => 'visual-portfolio/gallery-posts-paged' ), array( $unpaged ) );
+
+		$this->assertNotContains( 'visual-portfolio/loop-pagination', $names( $relaid ) );
+
+		$blocks = parse_blocks( '<!-- wp:visual-portfolio/loop {"queryType":"images","baseQuery":{"perPage":4}} --><div class="vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-image {"clickAction":"url"} /--><!-- /wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/loop-pagination /--></div><!-- /wp:visual-portfolio/loop -->' );
+		$images = Visual_Portfolio_Loop_Gallery::update( $blocks[0], array( 'layout' => 'visual-portfolio/gallery-tiles-mosaic' ), $blocks );
+
+		$this->assertContains( 'visual-portfolio/loop-pagination', $names( $images ) );
+		$this->assertSame( 4, $images['attrs']['baseQuery']['perPage'] );
+		$this->assertSame( 'url', $images['innerBlocks'][0]['innerBlocks'][0]['attrs']['clickAction'] );
+	}
+
+	/**
 	 * A loop saved with no inner blocks takes a layout's blocks inside its
 	 * wrapper, not after it.
 	 */

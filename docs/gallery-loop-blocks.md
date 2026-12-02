@@ -179,7 +179,12 @@ thing the blocks can do: Grid Rounded, Masonry Reveal, Filtered Portfolio Grid,
 Paged Posts Grid, Carousel Coverflow and Blog Roll. A pattern is a starting
 point and nothing more: everything in it is ordinary blocks, and it is inserted
 unlocked, from the chooser and from the inserter alike. *Change layout* in the
-toolbar of any loop opens the chooser again and replaces its blocks. A preview
+toolbar of any loop opens the chooser again and replaces its blocks. The loop
+keeps its items per page, its pagination or the lack of one, what its pictures
+open and in which tab (the lightbox when any of them opened it), and a name the
+user gave it. A loop with no pictures yet takes its source's click action.
+`update-gallery` with a `layout` keeps the items per page, the click action and
+the pagination of a gallery that has pictures, but not yet the link target. A preview
 of a pattern draws the shapes of its layout when it has no items to show. Every
 pattern, and the blank start, comes with a **No Results** block that says so
 when the query finds nothing, and which a preview leaves out. The wizard's Load
