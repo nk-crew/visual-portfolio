@@ -34,10 +34,8 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 
 		$_GET = $params;
 
-		$seo = new Visual_Portfolio_SEO_Optimization();
-
 		ob_start();
-		$seo->add_robots_meta();
+		wp_robots();
 		$output = ob_get_clean();
 
 		return false !== strpos( $output, 'noindex' );
@@ -107,6 +105,37 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 	 */
 	public function test_random_seed_is_noindexed() {
 		$this->assertTrue( $this->has_noindex( 'vpf_random_seed=1234' ) );
+	}
+
+	/**
+	 * A consumer of the WordPress filter can change a gallery directive.
+	 */
+	public function test_gallery_noindex_can_be_removed_through_wp_robots() {
+		add_filter(
+			'wp_robots',
+			static function ( $robots ) {
+				unset( $robots['noindex'] );
+
+				return $robots;
+			},
+			20
+		);
+
+		$this->assertFalse( $this->has_noindex( 'vp-1-page=2' ) );
+	}
+
+	/**
+	 * A filtered gallery respects the site's nofollow directive.
+	 */
+	public function test_gallery_robots_preserve_site_nofollow() {
+		update_option( 'blog_public', '0' );
+		$_GET = array( 'vp-1-page' => '2' );
+
+		$robots = apply_filters( 'wp_robots', array() );
+
+		$this->assertTrue( $robots['noindex'] );
+		$this->assertTrue( $robots['nofollow'] );
+		$this->assertArrayNotHasKey( 'follow', $robots );
 	}
 
 	/**

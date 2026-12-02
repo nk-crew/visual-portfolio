@@ -37,23 +37,31 @@ class Visual_Portfolio_SEO_Optimization {
 	 * Sets up robots meta tag management for filtered/paginated pages.
 	 */
 	public function init() {
-		// Add robots meta for filtered/paginated pages.
-		// Priority 1 ensures robots meta is added early in wp_head, before SEO plugins.
-		add_action( 'wp_head', array( $this, 'add_robots_meta' ), 1 );
+		add_filter( 'wp_robots', array( $this, 'filter_robots' ) );
 		add_action( 'wp_head', array( $this, 'add_pagination_links' ), 1 );
 	}
 
 	/**
-	 * Add robots meta for filtered/paginated pages.
+	 * Add robots directives for filtered/paginated pages.
 	 *
 	 * Adds "noindex, follow" meta tag for filtered, sorted, searched, or
 	 * paginated portfolio pages to prevent duplicate content indexing
 	 * while allowing crawlers to follow links.
+	 *
+	 * @param array $robots Robots directives from WordPress.
+	 * @return array
 	 */
-	public function add_robots_meta() {
+	public function filter_robots( $robots ) {
 		if ( $this->is_not_vp_archive( get_queried_object_id() ) && $this->is_narrowed_request() ) {
-			echo '<meta name="robots" content="noindex, follow" />' . "\n";
+			unset( $robots['index'] );
+			$robots['noindex'] = true;
+
+			if ( empty( $robots['nofollow'] ) ) {
+				$robots['follow'] = true;
+			}
 		}
+
+		return $robots;
 	}
 
 	/**
