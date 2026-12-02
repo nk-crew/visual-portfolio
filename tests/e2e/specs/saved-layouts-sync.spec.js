@@ -1022,6 +1022,35 @@ test.describe('Saved Layouts synced with Gallery Loops', () => {
 		).not.toBeChecked();
 	});
 
+	test('a blank PHP canvas loads a Saved Layout rendered after the head', async ({
+		page,
+		requestUtils,
+	}) => {
+		await requestUtils.rest({
+			method: 'POST',
+			path: '/wp/v2/portfolio',
+			data: { title: 'Canvas gallery item', status: 'publish' },
+		});
+		const post = await requestUtils.createPage({
+			title: 'Blank gallery canvas',
+			status: 'publish',
+			template: 'blank.php',
+			content: `[visual_portfolio id="${layoutId}"]`,
+		});
+		const errors = [];
+		page.on('pageerror', (error) => errors.push(error.message));
+		await page.goto(post.link);
+		const list = page.locator('[data-vp-layout="masonry"]');
+		await expect(list).toBeVisible();
+		await expect(list).toHaveCSS('display', /grid/);
+		expect(errors).toEqual([]);
+		if (
+			!(await list.evaluate(() => CSS.supports('display', 'grid-lanes')))
+		) {
+			await expect(list).toHaveAttribute('data-re-masonry', '');
+		}
+	});
+
 	test('the page renders the layout and a layout change reaches it', async ({
 		page,
 		requestUtils,

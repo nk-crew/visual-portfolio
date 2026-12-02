@@ -43,6 +43,9 @@ class Visual_Portfolio_Block_Loop {
 	public function __construct() {
 		add_action( 'init', array( $this, 'register_block' ), 11 );
 
+		add_filter( 'template_include', array( $this, 'prepare_canvas_imports' ), PHP_INT_MAX );
+		add_action( 'vpf_preview_template', array( $this, 'prepare_canvas_imports' ) );
+
 		// front-end behaviour, see `gutenberg/blocks/loop/view.js`.
 		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'add_directives' ), 10, 2 );
 	}
@@ -73,6 +76,35 @@ class Visual_Portfolio_Block_Loop {
 		register_block_type_from_metadata(
 			visual_portfolio()->plugin_path . 'gutenberg/blocks/loop'
 		);
+	}
+
+	/**
+	 * Include the gallery modules in the import map when a PHP canvas renders blocks after wp_head().
+	 *
+	 * @param string $template Selected template path, empty for the plugin preview.
+	 * @return string
+	 */
+	public function prepare_canvas_imports( $template = '' ) {
+		if ( wp_is_block_theme() && ABSPATH . WPINC . '/template-canvas.php' !== $template ) {
+			// A source-less handle declares imports without loading a gallery on pages that have none.
+			wp_register_script(
+				'visual-portfolio-loop-imports',
+				false,
+				array(),
+				null,
+				array(
+					'in_footer'           => true,
+					'module_dependencies' => array(
+						'visual-portfolio-block-loop-view',
+						Visual_Portfolio_Block_Item_Template::VIEW_MODULE,
+						Visual_Portfolio_Block_Item_Cover::VIEW_MODULE,
+					),
+				)
+			);
+			wp_enqueue_script( 'visual-portfolio-loop-imports' );
+		}
+
+		return $template;
 	}
 
 	/**
