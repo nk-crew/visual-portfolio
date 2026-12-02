@@ -919,7 +919,7 @@ class Visual_Portfolio_Archive_Mapping {
 			$query->set( 'original_archive_id', $post_type );
 			$query->set( 'term_tax', '' );
 			$query->is_archive           = false;
-			$query->is_single            = true;
+			$query->is_single            = false;
 			$query->is_singular          = true;
 			$query->is_page              = true;
 			$query->is_post_type_archive = false;
