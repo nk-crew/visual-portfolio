@@ -4,7 +4,7 @@
 	"name": "visual-portfolio/loop",
 	"category": "media",
 	"title": "Gallery Loop",
-	"description": "Display gallery loop.",
+	"description": "Displays images, posts or other content as a gallery in a grid, masonry, tiles, justified or carousel layout.",
 	"keywords": [
 		"gallery",
 		"images",
