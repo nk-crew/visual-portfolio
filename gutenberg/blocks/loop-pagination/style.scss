@@ -43,13 +43,13 @@
 
 		position: relative;
 		display: block;
-		width: var(--vp-spinner__size);
-		height: var(--vp-spinner__size);
+		width: var(--vp-spinner__size, 20px);
+		height: var(--vp-spinner__size, 20px);
 		text-indent: -9999em;
-		border: var(--vp-spinner__border-size) solid transparent;
-		border-left: var(--vp-spinner__border-size) solid var(--vp-spinner__color);
+		border: var(--vp-spinner__border-size, 2px) solid transparent;
+		border-left: var(--vp-spinner__border-size, 2px) solid var(--vp-spinner__color, currentcolor);
 		border-radius: 50%;
-		animation: vp-block-loop-spinner var(--vp-spinner__speed) infinite linear;
+		animation: vp-block-loop-spinner var(--vp-spinner__speed, 0.3s) infinite linear;
 
 		@media (prefers-reduced-motion: reduce) {
 			animation: none;
@@ -57,13 +57,13 @@
 
 		&::after {
 			position: absolute;
-			top: calc(-1 * var(--vp-spinner__border-size));
-			right: calc(-1 * var(--vp-spinner__border-size));
-			bottom: calc(-1 * var(--vp-spinner__border-size));
-			left: calc(-1 * var(--vp-spinner__border-size));
+			top: calc(-1 * var(--vp-spinner__border-size, 2px));
+			right: calc(-1 * var(--vp-spinner__border-size, 2px));
+			bottom: calc(-1 * var(--vp-spinner__border-size, 2px));
+			left: calc(-1 * var(--vp-spinner__border-size, 2px));
 			display: block;
 			content: "";
-			border: var(--vp-spinner__border-size) solid var(--vp-spinner__color);
+			border: var(--vp-spinner__border-size, 2px) solid var(--vp-spinner__color, currentcolor);
 			border-radius: 50%;
 			opacity: 0.3;
 		}
