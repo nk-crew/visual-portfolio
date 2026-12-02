@@ -107,6 +107,93 @@ test.describe('Saved Layouts library', () => {
 		await expect(legacy).toContainText('Not used yet');
 	});
 
+	test('carousel previews use the full gallery width', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const images = [];
+		for (const fixture of [
+			'image-800x600.png',
+			'image-1200x600.png',
+			'image-600x600.png',
+		]) {
+			const { id } = await requestUtils.uploadMedia(
+				getFixturePath(fixture)
+			);
+			images.push({ id });
+		}
+
+		const carousels = [
+			['Centered Carousel', { carouselSnapAlign: 'center' }],
+			[
+				'Carousel with Container',
+				{
+					carouselContainer: 'custom',
+					carouselContainerWidth: '650px',
+				},
+			],
+		];
+		for (const [title, options] of carousels) {
+			await requestUtils.rest({
+				method: 'POST',
+				path: '/wp/v2/vp_lists',
+				data: {
+					title,
+					status: 'publish',
+					content: loopMarkup(
+						{ queryType: 'images', imagesQuery: { images } },
+						{
+							layoutType: 'carousel',
+							layoutColumnsMode: 'manual',
+							layoutColumnCount: 3,
+							...options,
+						}
+					).replace(
+						'<!-- wp:visual-portfolio/item-title /-->',
+						'<!-- wp:visual-portfolio/item-image {"aspectRatio":"4/3"} /-->'
+					),
+				},
+			});
+		}
+
+		await page.evaluate(() =>
+			window.localStorage.setItem(
+				'vpf-saved-layouts-view-v1',
+				JSON.stringify({ type: 'grid' })
+			)
+		);
+		await admin.visitAdminPage(...LIBRARY);
+
+		for (const [title] of carousels) {
+			const card = page
+				.locator('.dataviews-view-grid__card')
+				.filter({ has: page.getByText(title, { exact: true }) });
+			await card.scrollIntoViewIfNeeded();
+			await expect(
+				card.locator('.vpf-library-preview.is-ready')
+			).toBeVisible();
+			const carousel = card
+				.frameLocator('.vpf-library-preview__frame')
+				.locator('.vp-layout-carousel');
+			await expect(carousel.locator('li')).toHaveCount(images.length);
+			const edges = await carousel.evaluate((list) => {
+				const { left, right } = list.getBoundingClientRect();
+				return [
+					Math.round(
+						list.firstElementChild.getBoundingClientRect().left -
+							left
+					),
+					Math.round(
+						right -
+							list.lastElementChild.getBoundingClientRect().right
+					),
+				];
+			});
+			expect.soft(edges, title).toEqual([0, 0]);
+		}
+	});
+
 	test('previews a layout as a page renders it', async ({
 		admin,
 		page,
