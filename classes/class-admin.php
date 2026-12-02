@@ -21,6 +21,7 @@ class Visual_Portfolio_Admin {
 		add_action( 'enqueue_block_assets', array( $this, 'saved_layouts_editor_enqueue_scripts' ) );
 		add_filter( 'admin_body_class', array( $this, 'admin_body_class' ) );
 		add_action( 'in_admin_header', array( $this, 'print_list_header' ) );
+		add_action( 'admin_notices', array( $this, 'show_loop_version_notice' ) );
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ) );
 
 		// Pro link.
@@ -149,6 +150,43 @@ class Visual_Portfolio_Admin {
 	 * Pages the plugin draws in its own frame, by `page` slug.
 	 */
 	const FRAMED_PAGES = array( 'visual-portfolio-settings', 'vpf_proofing_page', 'vpf-saved-layouts', 'visual-portfolio-welcome' );
+
+	/**
+	 * Warn editors where Gallery Loop blocks are unavailable on this version of WordPress.
+	 */
+	public function show_loop_version_notice() {
+		if ( visual_portfolio()->supports_loop_blocks() || ! is_wp_version_compatible( '6.6' ) ) {
+			return;
+		}
+
+		global $plugin_page;
+
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		$is_plugin_screen = in_array( $plugin_page, self::FRAMED_PAGES, true ) ||
+			in_array( $screen->post_type, array( 'portfolio', 'vp_lists', 'vp_proofing' ), true ) ||
+			self::get_list_screen();
+		$post             = 'post' === $screen->base ? get_post() : null;
+
+		if ( $is_plugin_screen ) {
+			if ( ! Visual_Portfolio_Security::current_user_can_edit_content() ) {
+				return;
+			}
+		} elseif ( ! $post || ! current_user_can( 'edit_post', $post->ID ) || ! has_block( 'visual-portfolio/loop', $post ) ) {
+			return;
+		}
+
+		wp_admin_notice(
+			esc_html__( 'Gallery Loop blocks require WordPress 7.1 or later.', 'visual-portfolio' ),
+			array(
+				'type'        => 'warning',
+				'dismissible' => true,
+			)
+		);
+	}
 
 	/**
 	 * Mark the plugin's framed pages, so they share one look.
