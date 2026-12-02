@@ -11,6 +11,8 @@ import { getFixturePath } from '../utils/fixture-path';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const PREFIX = 'visual-portfolio/';
+const CAROUSEL = '.wp-block-visual-portfolio-item-template.vp-layout-carousel';
+const SLIDE = '.wp-block-visual-portfolio-item-template__item';
 
 /**
  * The names of a block tree, without the namespace and without the blocks
@@ -335,6 +337,67 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			preview.locator('.wp-block-visual-portfolio-item-template__item')
 		).toHaveCount(files.length, { timeout: 20000 });
+	});
+
+	test('Carousel Showcase fits its preview and starts at the first slide', async ({
+		editor,
+		page,
+	}) => {
+		const fixtures = [
+			'image-800x600.png',
+			'image-1200x600.png',
+			'image-600x600.png',
+		];
+
+		await editor.canvas
+			.locator('.vpf-loop-start input[type="file"]')
+			.setInputFiles(fixtures.map((fixture) => getFixturePath(fixture)));
+
+		const option = editor.canvas.getByRole('option', {
+			name: 'Carousel Showcase',
+			exact: true,
+		});
+		const frame = option.locator('iframe');
+		const card = option.locator('.block-editor-block-preview__container');
+		const preview = frame.contentFrame().locator(CAROUSEL);
+
+		await option.scrollIntoViewIfNeeded();
+		await expect(preview.locator(SLIDE)).toHaveCount(fixtures.length, {
+			timeout: 20000,
+		});
+		const [{ attributes }] = await editor.getBlocks();
+		uploaded.push(...attributes.imagesQuery.images.map(({ id }) => id));
+		await expect
+			.configure({ soft: true })
+			.poll(async () => {
+				const cardBox = await card.boundingBox();
+				const frameBox = await frame.boundingBox();
+				return Math.abs(cardBox.height - frameBox.height);
+			})
+			.toBeLessThan(2);
+
+		await option.click();
+		await editor.publishPost();
+		await page.goto(
+			await page.evaluate(() =>
+				window.wp.data.select('core/editor').getPermalink()
+			)
+		);
+
+		const carousel = page.locator(CAROUSEL);
+		await expect(carousel.locator(SLIDE)).toHaveCount(fixtures.length);
+		await expect
+			.poll(() =>
+				carousel.evaluate((list, slide) => {
+					const first = list
+						.querySelector(slide)
+						.getBoundingClientRect();
+					return Math.abs(
+						first.left - list.getBoundingClientRect().left
+					);
+				}, SLIDE)
+			)
+			.toBeLessThan(2);
 	});
 
 	test('the inserter previews a pattern by the shapes of its layout', async ({

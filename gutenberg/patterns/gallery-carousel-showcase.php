@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <!-- wp:visual-portfolio/loop {"align":"wide","block_id":"vppatcarouselshowcase","queryType":"images","baseQuery":{"perPage":9}} -->
 <div class="vp-block-loop alignwide">
-	<!-- wp:visual-portfolio/item-template {"layoutType":"carousel","layoutColumnsMode":"manual","layoutColumnCount":3,"carouselSnapAlign":"center"} -->
+	<!-- wp:visual-portfolio/item-template {"layoutType":"carousel","layoutColumnsMode":"manual","layoutColumnCount":3} -->
 		<!-- wp:visual-portfolio/item-image {"aspectRatio":"4/3","clickAction":"popup"} /-->
 		<!-- wp:visual-portfolio/item-title {"style":{"typography":{"textAlign":"center"}}} /-->
 		<!-- wp:visual-portfolio/loop-carousel-nav {"showOnHover":true} -->

@@ -196,12 +196,12 @@
 
 	// The editor's preview styles belong to the editor around the canvas and
 	// are not loaded inside it, where this step is drawn. These are the rules a
-	// preview needs to scale its page into the card, cut to one height so a
+	// preview needs to scale its page into the card, with a height limit so a
 	// tall masonry does not stretch its row.
 	.block-editor-block-preview__container {
 		position: relative;
 		width: 100%;
-		height: 200px;
+		max-height: 200px;
 		overflow: hidden;
 		border-radius: 2px;
 		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
