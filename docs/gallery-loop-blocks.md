@@ -167,6 +167,11 @@ sit the three choices a gallery is usually made with: a filter, what the
 pagination is, and whether an item opens in the lightbox. They are applied to
 whichever pattern is chosen.
 
+The block inserter also offers Grid, Masonry, Tiles, Justified and Carousel
+Gallery. Each inserts a loop whose `startLayout` names its pattern: the loop
+still asks for its source, then applies that pattern instead of opening the
+chooser, and drops `startLayout`.
+
 Fourteen patterns ship. Eight are one per shape rather than one per skin: Grid
 Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one

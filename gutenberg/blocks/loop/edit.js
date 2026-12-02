@@ -544,10 +544,12 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 	const { layouts } = useLayouts(clientId, attributes);
 
-	// An inserter entry names its layout; the chooser is for the others.
+	// An inserter entry names its layout; the chooser is for the others. Read
+	// once, so an undo that brings the attribute back does not apply it again.
+	const [entryLayout] = useState(attributes.startLayout);
 	const startLayout =
-		'layout' === step && attributes.startLayout
-			? layouts.find(({ name }) => attributes.startLayout === name)
+		'layout' === step && entryLayout
+			? layouts.find(({ name }) => entryLayout === name)
 			: null;
 
 	const choose = (layout) => {

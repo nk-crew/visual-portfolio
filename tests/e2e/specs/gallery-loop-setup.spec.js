@@ -522,4 +522,57 @@ test.describe('Gallery Loop setup', () => {
 		expect(loop.attributes.baseQuery.perPage).toBe(-1);
 		expect(getClickActions(loop.innerBlocks)).toEqual(['popup']);
 	});
+
+	test('undo walks back past the layout an inserter entry applied', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		// A post of its own, so the history holds only this loop.
+		await admin.createNewPost({
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				startLayout: 'visual-portfolio/gallery-tiles-mosaic',
+			},
+		});
+		await editor.canvas
+			.locator('.vpf-loop-start input[type="file"]')
+			.setInputFiles([getFixturePath('image-1600x1200.jpeg')]);
+		await expect
+			.poll(
+				async () => (await editor.getBlocks())[0].innerBlocks.length,
+				{
+					timeout: 20000,
+				}
+			)
+			.toBeGreaterThan(0);
+
+		const [{ attributes }] = await editor.getBlocks();
+
+		uploaded.push(...attributes.imagesQuery.images.map(({ id }) => id));
+
+		// Back, one step at a time, to the loop that names its layout and has
+		// no blocks yet; the upload adds steps of its own on the way.
+		const undoUntil = (read) =>
+			expect.poll(async () => {
+				await page.evaluate(() =>
+					window.wp.data.dispatch('core/editor').undo()
+				);
+
+				return read((await editor.getBlocks())[0]);
+			});
+
+		await undoUntil(({ innerBlocks }) => innerBlocks.length).toBe(0);
+		await undoUntil(({ attributes: { startLayout } }) => startLayout).toBe(
+			'visual-portfolio/gallery-tiles-mosaic'
+		);
+		// The layout is not applied again over the undo.
+		await page.waitForTimeout(1000);
+		expect((await editor.getBlocks())[0].innerBlocks).toHaveLength(0);
+	});
 });

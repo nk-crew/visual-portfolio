@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import layouts from '../item-template/variations';
+import metadata from './block.json';
 
 // The layout each entry starts with, from `gutenberg/patterns/`.
 const PATTERNS = {
@@ -52,6 +53,8 @@ const ENTRIES = [
 	},
 	{
 		name: 'carousel',
+		keywords: ['slider'],
+		example: 'slider',
 		title: __('Carousel Gallery', 'visual-portfolio'),
 		description: __(
 			'A row of slides the visitor scrolls through.',
@@ -66,16 +69,24 @@ const ENTRIES = [
  * The loop starts as any new loop does, with its images or another source,
  * and then takes the layout of its entry rather than asking for one.
  */
-export default ENTRIES.map(({ name, title, description }) => ({
-	name,
-	title,
-	description,
-	scope: ['inserter'],
-	keywords: [name, 'gallery'],
-	icon: {
-		foreground: '#2540CC',
-		src: layouts.find((layout) => name === layout.name).icon,
-	},
-	attributes: { startLayout: PATTERNS[name] },
-	isActive: ['startLayout'],
-}));
+export default ENTRIES.map(
+	({ name, title, description, keywords = [], example = name }) => ({
+		name,
+		title,
+		description,
+		scope: ['inserter'],
+		keywords: [name, ...keywords, ...metadata.keywords],
+		icon: {
+			foreground: '#2540CC',
+			src: layouts.find((layout) => name === layout.name).icon,
+		},
+		attributes: { startLayout: PATTERNS[name] },
+		isActive: ['startLayout'],
+		example: {
+			attributes: {
+				preview_image_example: 'true',
+				previewLayout: example,
+			},
+		},
+	})
+);
