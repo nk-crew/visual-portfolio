@@ -191,6 +191,19 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 		}
 
 		/**
+		 * Get the Pro product name for plain text and editor settings.
+		 *
+		 * @return string
+		 */
+		public function get_pro_plugin_name() {
+			if ( $this->is_pro() && Visual_Portfolio_Settings::get_option( 'enable', 'vp_white_label' ) ) {
+				return wp_specialchars_decode( $this->plugin_name, ENT_QUOTES );
+			}
+
+			return __( 'Visual Portfolio Pro', 'visual-portfolio' );
+		}
+
+		/**
 		 * Check if the Gallery Loop block family can be registered.
 		 *
 		 * The family is written against the current editor rather than the oldest

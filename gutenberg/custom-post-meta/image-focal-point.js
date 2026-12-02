@@ -1,7 +1,7 @@
 import { compose, withInstanceId } from '@wordpress/compose';
 import { withDispatch, withSelect } from '@wordpress/data';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 import FocalPointControl, {
 	hasCustomFocalPointValue,
@@ -27,9 +27,13 @@ function VpImageFocalPointComponent(props) {
 		<FocalPointControl
 			value={focalPoint}
 			defaultExpanded={hasCustomFocalPointValue(focalPoint)}
-			description={__(
-				'Focal point will be used in Visual Portfolio layouts only:',
-				'visual-portfolio'
+			description={sprintf(
+				// translators: %s: Plugin name.
+				__(
+					'Focal point will be used in %s layouts only:',
+					'visual-portfolio'
+				),
+				window.VPGutenbergMetaVariables.plugin_name
 			)}
 			onChange={(nextValue) => {
 				updateMeta('_vp_image_focal_point', nextValue);

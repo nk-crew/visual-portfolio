@@ -550,7 +550,15 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		$file = $request['file'];
 
 		if ( self::EXPORT_TYPE !== ( $file['type'] ?? '' ) || (int) ( $file['version'] ?? 0 ) > self::EXPORT_VERSION || ! is_array( $file['layouts'] ?? null ) ) {
-			return new WP_Error( 'vpf_import_invalid', __( 'This file is not a Visual Portfolio Saved Layouts export.', 'visual-portfolio' ), array( 'status' => 400 ) );
+			return new WP_Error(
+				'vpf_import_invalid',
+				sprintf(
+					/* translators: %s: Plugin name. */
+					__( 'This file is not a %s Saved Layouts export.', 'visual-portfolio' ),
+					wp_specialchars_decode( visual_portfolio()->plugin_name, ENT_QUOTES )
+				),
+				array( 'status' => 400 )
+			);
 		}
 
 		$created = array();

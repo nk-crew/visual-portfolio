@@ -185,7 +185,6 @@ function LayoutsEditorBlock(props) {
 }
 
 registerBlockType('visual-portfolio/saved-editor', {
-	title: __('Saved Layout', 'visual-portfolio'),
 	icon: {
 		foreground: '#2540CC',
 		src: <BlockIcon width="20" height="20" />,

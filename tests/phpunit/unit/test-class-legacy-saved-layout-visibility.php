@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the visibility of legacy Saved Layouts.
+ * Tests for the visibility and editor labels of legacy Saved Layouts.
  *
  * @package visual-portfolio
  */
@@ -49,5 +49,53 @@ class Test_Visual_Portfolio_Legacy_Saved_Layout_Visibility extends WP_UnitTestCa
 		wp_set_current_user( 0 );
 		$this->assertSame( '', do_shortcode( $shortcode ) );
 		$this->assertSame( '', do_blocks( $block ) );
+	}
+
+	/**
+	 * The server passes branded block labels as plain text to the editor.
+	 */
+	public function test_editor_block_labels_follow_the_plugin_name() {
+		$original_name = visual_portfolio()->plugin_name;
+		$rename        = static function ( $translation, $text ) {
+			return 'Visual Portfolio' === $text ? 'Acme & Galleries' : $translation;
+		};
+		$registry      = WP_Block_Type_Registry::get_instance();
+		$blocks        = array(
+			'visual-portfolio/block'        => 'gutenberg/block',
+			'visual-portfolio/saved'        => 'gutenberg/block-saved',
+			'visual-portfolio/saved-editor' => 'gutenberg/layouts-editor/block',
+		);
+		$originals     = array();
+
+		add_filter( 'gettext_visual-portfolio', $rename, 10, 2 );
+		visual_portfolio()->earlier_init_hook();
+		remove_filter( 'gettext_visual-portfolio', $rename, 10 );
+
+		try {
+			foreach ( $blocks as $name => $path ) {
+				$originals[ $name ] = $registry->get_registered( $name );
+				if ( $originals[ $name ] ) {
+					$registry->unregister( $name );
+				}
+				register_block_type_from_metadata( visual_portfolio()->plugin_path . $path );
+			}
+
+			$settings = get_block_editor_server_block_settings();
+
+			$this->assertSame( 'Acme & Galleries (Legacy)', $settings['visual-portfolio/block']['title'] );
+			$this->assertSame( 'Acme & Galleries Saved Layout (Legacy)', $settings['visual-portfolio/saved']['title'] );
+			$this->assertSame( 'Display saved Acme & Galleries layouts.', $settings['visual-portfolio/saved']['description'] );
+			$this->assertSame( 'Acme & Galleries Editor', $settings['visual-portfolio/saved-editor']['title'] );
+			$this->assertSame( 'Edit saved Acme & Galleries layouts.', $settings['visual-portfolio/saved-editor']['description'] );
+		} finally {
+			foreach ( $originals as $name => $original ) {
+				$registry->unregister( $name );
+				if ( $original ) {
+					$registry->register( $original );
+				}
+			}
+
+			visual_portfolio()->plugin_name = $original_name;
+		}
 	}
 }

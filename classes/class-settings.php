@@ -404,9 +404,10 @@ class Visual_Portfolio_Settings {
 			<p>
 				<?php
 				printf(
-					/* translators: %s: name of a settings tab, such as "White Label". */
-					esc_html__( '%s comes with Visual Portfolio Pro.', 'visual-portfolio' ),
-					'<strong>' . esc_html( $section['title'] ) . '</strong>'
+					/* translators: %1$s: Settings tab name, %2$s: Pro plugin name. */
+					esc_html__( '%1$s comes with %2$s.', 'visual-portfolio' ),
+					'<strong>' . esc_html( $section['title'] ) . '</strong>',
+					esc_html( visual_portfolio()->get_pro_plugin_name() )
 				);
 				echo ' ' . esc_html( $preview['line'] );
 				?>

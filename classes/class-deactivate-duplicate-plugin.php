@@ -107,9 +107,10 @@ class Visual_Portfolio_Deactivate_Duplicate_Plugin {
 		<div class="notice notice-warning">
 			<p>
 				<?php
-				esc_html_e(
-					"This version of Visual Portfolio is too old to run next to Visual Portfolio Pro. We've automatically deactivated Visual Portfolio.",
-					'visual-portfolio'
+				printf(
+					/* translators: %s: Pro plugin name. */
+					esc_html__( "The free version is too old to run alongside %s. We've automatically deactivated the free version.", 'visual-portfolio' ),
+					esc_html( visual_portfolio()->get_pro_plugin_name() )
 				);
 				?>
 			</p>

@@ -632,9 +632,10 @@ class Visual_Portfolio_Loop_Gallery {
 				return new WP_Error(
 					'vpf_requires_pro',
 					sprintf(
-						// translators: %1$s - source label, %2$s - URL.
-						__( 'The %1$s source requires Visual Portfolio Pro: %2$s', 'visual-portfolio' ),
+						// translators: %1$s: Source label, %2$s: Pro plugin name, %3$s: URL.
+						__( 'The %1$s source requires %2$s: %3$s', 'visual-portfolio' ),
 						$sources[ $type ]['label'],
+						visual_portfolio()->get_pro_plugin_name(),
 						self::get_pro_url()
 					)
 				);
