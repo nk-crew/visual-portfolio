@@ -293,6 +293,50 @@ test.describe('Gallery Loop setup', () => {
 		uploaded.push(...attributes.imagesQuery.images.map(({ id }) => id));
 	});
 
+	test('the chooser previews every image the gallery will show', async ({
+		editor,
+	}) => {
+		const files = [
+			'image-1600x1200.jpeg',
+			'image-2000x2000.jpeg',
+			'image-600x900.png',
+			'image-800x600.png',
+			'image-600x600.png',
+			'image-1200x600.png',
+			'image-300x200.jpeg',
+			'image-1920x1080.jpeg',
+		];
+		const { canvas } = editor;
+
+		await canvas
+			.locator('.vpf-loop-start input[type="file"]')
+			.setInputFiles(files.map((name) => getFixturePath(name)));
+
+		await expect
+			.poll(
+				async () =>
+					(await editor.getBlocks())[0].attributes.imagesQuery.images
+						.length,
+				{ timeout: 30000 }
+			)
+			.toBe(files.length);
+
+		const [{ attributes }] = await editor.getBlocks();
+
+		uploaded.push(...attributes.imagesQuery.images.map(({ id }) => id));
+
+		// A gallery of images shows all of them once its layout is picked, so
+		// the preview does too, not the six a new loop starts with.
+		const preview = canvas
+			.getByRole('option', { name: 'Justified Photo Wall', exact: true })
+			.locator('iframe')
+			.contentFrame();
+
+		await expect(
+			preview.locator('.wp-block-visual-portfolio-item-template__item')
+		).toHaveCount(files.length, { timeout: 20000 });
+	});
+
 	test('the inserter previews a pattern by the shapes of its layout', async ({
 		page,
 	}) => {
