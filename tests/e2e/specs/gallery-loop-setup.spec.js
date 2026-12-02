@@ -229,15 +229,15 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
-		await page.evaluate(() =>
-			window.wp.data.dispatch('core/block-editor').resetBlocks([])
-		);
-		await editor.insertBlock({
+		const gallery = {
 			name: 'visual-portfolio/loop',
 			attributes: {
 				queryType: 'images',
 				baseQuery: { perPage: 8, maxPages: 1, maxPagesLimit: 0 },
-				metadata: { name: 'Summer trip' },
+				metadata: {
+					name: 'Summer trip',
+					blockVisibility: { viewport: { mobile: false } },
+				},
 			},
 			innerBlocks: [
 				{
@@ -246,38 +246,69 @@ test.describe('Gallery Loop setup', () => {
 					innerBlocks: [
 						{
 							name: 'visual-portfolio/item-image',
-							attributes: { clickAction: 'url' },
+							attributes: {
+								clickAction: 'url',
+								linkTarget: '_blank',
+								rel: 'noopener',
+							},
 						},
 					],
 				},
 				{ name: 'visual-portfolio/loop-pagination' },
 			],
-		});
-		await editor.selectBlocks(
-			editor.canvas.locator('.vp-block-loop').first()
-		);
+		};
 
-		await page
-			.getByRole('toolbar', { name: 'Block tools' })
-			.getByRole('button', { name: 'Change layout' })
-			.click();
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+		await editor.insertBlock(gallery);
+		await editor.insertBlock(gallery);
 
 		const chooser = page.getByRole('dialog', { name: 'Choose a layout' });
 
-		await expect(chooser).toContainText(
-			'Only the design changes. Items per page, pagination and what a click opens stay as they are.'
+		for (const index of [0, 1]) {
+			await editor.selectBlocks(
+				editor.canvas.locator('.vp-block-loop').nth(index)
+			);
+			await page
+				.getByRole('toolbar', { name: 'Block tools' })
+				.getByRole('button', { name: 'Change layout' })
+				.click();
+			await expect(chooser).toContainText(
+				'Items per page, pagination and what a click opens stay as they are.'
+			);
+			await chooser
+				.getByRole('option', { name: 'Tiles Mosaic', exact: true })
+				.click();
+		}
+
+		const loops = await editor.getBlocks();
+
+		for (const loop of loops) {
+			expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
+			expect(loop.attributes.baseQuery.perPage).toBe(8);
+			expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+			expect(loop.innerBlocks[0].innerBlocks[0].attributes).toMatchObject(
+				{
+					clickAction: 'url',
+					linkTarget: '_blank',
+					rel: 'noopener',
+				}
+			);
+			expect(loop.attributes.metadata).toEqual(
+				gallery.attributes.metadata
+			);
+		}
+
+		// Two galleries of one layout have blocks of their own.
+		const ids = await page.evaluate(() =>
+			window.wp.data
+				.select('core/block-editor')
+				.getBlocks()
+				.map(({ innerBlocks }) => innerBlocks[0].clientId)
 		);
-		await chooser
-			.getByRole('option', { name: 'Tiles Mosaic', exact: true })
-			.click();
 
-		const [loop] = await editor.getBlocks();
-
-		expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
-		expect(loop.attributes.baseQuery.perPage).toBe(8);
-		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
-		expect(getClickActions(loop.innerBlocks)).toEqual(['url']);
-		expect(loop.attributes.metadata).toMatchObject({ name: 'Summer trip' });
+		expect(ids[0]).not.toBe(ids[1]);
 	});
 
 	test('a layout picked in the chooser is not locked', async ({

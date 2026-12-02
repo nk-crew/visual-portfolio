@@ -18,6 +18,27 @@ const CLICKABLE_NAMES = [
 ];
 
 /**
+ * Set attributes of every item picture in a tree.
+ *
+ * @param {Array}    blocks    - blocks to walk.
+ * @param {Function} getValues - takes a picture's attributes, returns the ones to set.
+ * @return {Array} blocks.
+ */
+function setPictures(blocks, getValues) {
+	return blocks.map((block) => {
+		const attributes = CLICKABLE_NAMES.includes(block.name)
+			? { ...block.attributes, ...getValues(block.attributes) }
+			: block.attributes;
+
+		return {
+			...block,
+			attributes,
+			innerBlocks: setPictures(block.innerBlocks || [], getValues),
+		};
+	});
+}
+
+/**
  * Set the click action of every item picture in a tree.
  *
  * @param {Array}    blocks    - blocks to walk.
@@ -25,20 +46,22 @@ const CLICKABLE_NAMES = [
  * @return {Array} blocks.
  */
 function setClickAction(blocks, getAction) {
-	return blocks.map((block) => {
-		const attributes = CLICKABLE_NAMES.includes(block.name)
-			? {
-					...block.attributes,
-					clickAction: getAction(block.attributes.clickAction),
-				}
-			: block.attributes;
+	return setPictures(blocks, ({ clickAction }) => ({
+		clickAction: getAction(clickAction),
+	}));
+}
 
-		return {
-			...block,
-			attributes,
-			innerBlocks: setClickAction(block.innerBlocks || [], getAction),
-		};
-	});
+/**
+ * A layout's blocks of its own, for one gallery.
+ *
+ * The editor parses a pattern once and hands out the same blocks on every
+ * pick, so two galleries of one layout would share their block ids.
+ *
+ * @param {Array} blocks - inner blocks of the layout's loop.
+ * @return {Array} blocks.
+ */
+function cloneBlocks(blocks) {
+	return blocks.map((block) => cloneBlock(block));
 }
 
 /**
@@ -51,28 +74,26 @@ function setClickAction(blocks, getAction) {
 export function applyLayoutDefaults(blocks, queryType) {
 	if ('images' === queryType) {
 		return setClickAction(
-			blocks.filter(({ name }) => PAGINATION_NAME !== name),
+			cloneBlocks(blocks).filter(({ name }) => PAGINATION_NAME !== name),
 			() => 'popup'
 		);
 	}
 
-	return setClickAction(blocks, (current) =>
+	return setClickAction(cloneBlocks(blocks), (current) =>
 		'popup' === current ? 'url' : current
 	);
 }
 
 /**
- * The click actions of every item picture in a tree.
+ * The item pictures of a tree.
  *
  * @param {Array} blocks - blocks to walk.
- * @return {string[]} click actions.
+ * @return {Object[]} attributes of each picture.
  */
-function getClickActions(blocks) {
+function getPictures(blocks) {
 	return blocks.flatMap((block) => [
-		...(CLICKABLE_NAMES.includes(block.name)
-			? [block.attributes.clickAction || 'none']
-			: []),
-		...getClickActions(block.innerBlocks || []),
+		...(CLICKABLE_NAMES.includes(block.name) ? [block.attributes] : []),
+		...getPictures(block.innerBlocks || []),
 	]);
 }
 
@@ -80,9 +101,9 @@ function getClickActions(blocks) {
  * The blocks of a layout, for a gallery that already has its own.
  *
  * Only the design changes. The gallery keeps its pagination, or stays
- * without one, and its pictures keep opening what they opened: the lightbox
- * when any of them did. A gallery with no pictures yet takes the defaults of
- * its source. `Visual_Portfolio_Loop_Gallery::update()` does the same.
+ * without one, and its pictures keep opening what they opened, in the same
+ * tab or a new one: the lightbox when any of them did. A gallery with no
+ * pictures yet takes the click action of its source.
  *
  * @param {Array}  blocks    - inner blocks of the layout's loop.
  * @param {Array}  current   - inner blocks the gallery has now.
@@ -91,19 +112,30 @@ function getClickActions(blocks) {
  */
 export function keepGallerySettings(blocks, current, queryType) {
 	const isPagination = ({ name }) => PAGINATION_NAME === name;
-	const kept = [
+	const kept = cloneBlocks([
 		...blocks.filter((block) => !isPagination(block)),
-		...current.filter(isPagination).map((block) => cloneBlock(block)),
-	];
-	const actions = getClickActions(current);
+		...current.filter(isPagination),
+	]);
+	const pictures = getPictures(current);
 
-	if (!actions.length) {
-		return applyLayoutDefaults(kept, queryType);
+	if (!pictures.length) {
+		return setClickAction(kept, (action) => {
+			if ('images' === queryType) {
+				return 'popup';
+			}
+
+			return 'popup' === action ? 'url' : action;
+		});
 	}
 
-	const action = actions.includes('popup') ? 'popup' : actions[0];
+	const {
+		clickAction = 'none',
+		linkTarget,
+		rel,
+	} = pictures.find((picture) => 'popup' === picture.clickAction) ||
+	pictures[0];
 
-	return setClickAction(kept, () => action);
+	return setPictures(kept, () => ({ clickAction, linkTarget, rel }));
 }
 
 /**

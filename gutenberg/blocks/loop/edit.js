@@ -612,28 +612,32 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 	const registry = useRegistry();
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 
-	const choose = (layout, layouts) => {
-		const current = registry.select(blockEditorStore).getBlocks(clientId);
+	const choose = (layout) => {
+		const { getBlocks, getBlockRootClientId, getPatternsByBlockTypes } =
+			registry.select(blockEditorStore);
 		const name = attributes.metadata?.name;
-		const getName = ({ blocks, title }) =>
-			blocks[0].attributes.metadata?.name || title;
 		// A name a layout gave goes with it; a name the user gave stays.
 		const isLayoutName =
-			!name || layouts.some((other) => name === getName(other));
+			!name ||
+			getPatternsByBlockTypes(
+				'visual-portfolio/loop',
+				getBlockRootClientId(clientId)
+			).some(({ title }) => name === title);
 
 		setIsOpen(false);
 		setAttributes({
-			metadata: withoutPatternName(
-				isLayoutName
-					? layout.blocks[0].attributes.metadata
-					: attributes.metadata
-			),
+			metadata: withoutPatternName({
+				...attributes.metadata,
+				name: isLayoutName
+					? layout.blocks[0].attributes.metadata?.name
+					: name,
+			}),
 		});
 		replaceInnerBlocks(
 			clientId,
 			keepGallerySettings(
 				layout.innerBlocks,
-				current,
+				getBlocks(clientId),
 				attributes.queryType
 			)
 		);
@@ -651,7 +655,7 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 					attributes={attributes}
 					clientId={clientId}
 					help={__(
-						'Only the design changes. Items per page, pagination and what a click opens stay as they are.',
+						'Items per page, pagination and what a click opens stay as they are.',
 						'visual-portfolio'
 					)}
 					onChoose={choose}
