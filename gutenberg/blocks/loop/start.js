@@ -362,10 +362,14 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
  */
 function getImagesLine(count) {
 	if (count > PREVIEW_MAX_ITEMS) {
+		// The previews follow the gallery's order, which may not be the order
+		// the images were added in, so the line does not say which ones.
 		return sprintf(
 			// translators: %1$d - images a preview shows, %2$d - number of images.
-			__(
-				'The first %1$d of your %2$d images in each layout. You can change it later.',
+			_n(
+				'%1$d of your %2$d image in each layout. You can change it later.',
+				'%1$d of your %2$d images in each layout. You can change it later.',
+				count,
 				'visual-portfolio'
 			),
 			PREVIEW_MAX_ITEMS,

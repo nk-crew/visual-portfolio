@@ -446,7 +446,7 @@ test.describe('Gallery Loop setup', () => {
 		// A preview draws twelve items at most.
 		await insertGallery(40);
 		await expect(shown()).toHaveText(
-			'The first 12 of your 40 images in each layout. You can change it later.'
+			'12 of your 40 images in each layout. You can change it later.'
 		);
 
 		await insertGallery(1);
