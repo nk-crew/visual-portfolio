@@ -32,6 +32,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				margin-right: 0 !important;
 				margin-left: 0 !important;
 			}
+
+			.vp-layout-preview .wp-block-visual-portfolio-item-template__carousel-frame {
+				--vp-carousel-inset: 0px !important;
+			}
+
+			.vp-layout-preview .wp-block-visual-portfolio-item-template.vp-carousel-snap-center:not(.vp-carousel-effect) {
+				--vp-carousel-snap-align: start !important;
+				padding-inline: 0 var(--vp-carousel-peek, 0px);
+				scroll-padding-inline: var(--vp-carousel-peek, 0px);
+			}
 		</style>
 	</head>
 
