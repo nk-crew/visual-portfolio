@@ -1386,8 +1386,14 @@ class Visual_Portfolio_Get {
 	 * @return string
 	 */
 	public static function get( $atts = array() ) {
-		if ( ! empty( $atts['id'] ) && empty( $atts['block_id'] ) && Visual_Portfolio_Saved_Layouts::is_block_layout( (int) $atts['id'] ) ) {
-			self::$used_layouts[] = (int) $atts['id'];
+		$layout_id = empty( $atts['block_id'] ) ? (int) ( $atts['id'] ?? 0 ) : 0;
+
+		if ( $layout_id && ! Visual_Portfolio_Saved_Layouts::is_visible( $layout_id ) ) {
+			return '';
+		}
+
+		if ( $layout_id && Visual_Portfolio_Saved_Layouts::is_block_layout( $layout_id ) ) {
+			self::$used_layouts[] = $layout_id;
 
 			$class = $atts['class'] ?? '';
 
@@ -1395,7 +1401,7 @@ class Visual_Portfolio_Get {
 				$class .= ' ' . vc_shortcode_custom_css_class( $atts['vc_css'] );
 			}
 
-			return Visual_Portfolio_Saved_Layouts::render( $atts['id'], trim( $class ) );
+			return Visual_Portfolio_Saved_Layouts::render( $layout_id, trim( $class ) );
 		}
 
 		$config = self::get_output_config( $atts );

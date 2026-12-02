@@ -117,6 +117,12 @@ class Visual_Portfolio_Gutenberg_Saved_Block {
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		$attributes['id'] = apply_filters( 'wpml_object_id', $attributes['id'], 'vp_lists', true );
 
+		$output = Visual_Portfolio_Get::get( array( 'id' => $attributes['id'] ) );
+
+		if ( '' === $output ) {
+			return '';
+		}
+
 		$class_name = 'wp-block-visual-portfolio';
 
 		$wrapper_attributes = get_block_wrapper_attributes(
@@ -125,7 +131,7 @@ class Visual_Portfolio_Gutenberg_Saved_Block {
 			)
 		);
 
-		return sprintf( '<div %1$s>%2$s</div>', $wrapper_attributes, Visual_Portfolio_Get::get( array( 'id' => $attributes['id'] ) ) );
+		return sprintf( '<div %1$s>%2$s</div>', $wrapper_attributes, $output );
 	}
 }
 new Visual_Portfolio_Gutenberg_Saved_Block();
