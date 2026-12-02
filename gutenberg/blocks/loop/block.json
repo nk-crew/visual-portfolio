@@ -83,6 +83,9 @@
 			"type": "string",
 			"default": "default"
 		},
+		"startLayout": {
+			"type": "string"
+		},
 		"extensions": {
 			"type": "object",
 			"default": {}

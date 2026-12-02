@@ -29,7 +29,7 @@ import {
 import { useIsPreview } from '../../utils/use-is-preview';
 import { applyLayoutDefaults, getLayoutAttributes } from './layout-defaults';
 import LightboxPanel from './lightbox-panel';
-import PatternSetup from './pattern-setup';
+import PatternSetup, { useLayouts } from './pattern-setup';
 import { LayoutStart, SourceStart } from './start';
 
 // The protection Pro adds to a gallery, for an install without it.
@@ -542,6 +542,32 @@ function buildLayout(layout, attributes) {
 function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	const [step, setStep] = useState('source');
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
+	const { layouts } = useLayouts(clientId, attributes);
+
+	// An inserter entry names its layout; the chooser is for the others. Read
+	// once, so an undo that brings the attribute back does not apply it again.
+	const [entryLayout] = useState(attributes.startLayout);
+	const startLayout =
+		'layout' === step && entryLayout
+			? layouts.find(({ name }) => entryLayout === name)
+			: null;
+
+	const choose = (layout) => {
+		const made = buildLayout(layout, attributes);
+
+		setAttributes({ ...made.attributes, startLayout: undefined });
+		replaceInnerBlocks(clientId, made.blocks);
+	};
+
+	const chooseRef = useRef(choose);
+
+	chooseRef.current = choose;
+
+	useEffect(() => {
+		if (startLayout) {
+			chooseRef.current(startLayout);
+		}
+	}, [startLayout]);
 
 	if ('source' === step) {
 		return (
@@ -554,16 +580,15 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 		);
 	}
 
+	if (startLayout) {
+		return null;
+	}
+
 	return (
 		<LayoutStart
 			attributes={attributes}
 			clientId={clientId}
-			onChoose={(layout) => {
-				const made = buildLayout(layout, attributes);
-
-				setAttributes(made.attributes);
-				replaceInnerBlocks(clientId, made.blocks);
-			}}
+			onChoose={choose}
 		/>
 	);
 }
