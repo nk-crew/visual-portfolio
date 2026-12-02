@@ -100,3 +100,6 @@ target and preserves the archive link. The newest release can use the full
 5,000-word WordPress.org limit, including the link. `npm run lint:readme` checks
 the public section before publication. Keep patch release notes in the archive
 linked from the readme before trimming them.
+
+Users read release notes in the help center's Updates section. After the WordPress.org deploy,
+Visual Portfolio Pro's `release-notes` skill publishes each version there from this `CHANGELOG.md`.
