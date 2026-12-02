@@ -114,7 +114,7 @@ export default [
 					}
 					newAttributes[current] =
 						oldAttributes[current] ??
-						(oldAttributes[legacy] || attributes[current].default);
+						(oldAttributes[legacy] || attributes[current]?.default);
 					delete newAttributes[legacy];
 				}
 			);
