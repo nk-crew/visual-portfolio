@@ -466,13 +466,20 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_missing_content_source_is_an_error() {
-		$response = $this->dispatch( array( 'baseQuery' => array( 'perPage' => 3 ) ) );
+		foreach ( array( 'get_loop_items', 'get_filter_items' ) as $route ) {
+			$request = new WP_REST_Request( 'POST', '/visual-portfolio/v1/' . $route );
+			$request->set_param( 'baseQuery', array( 'perPage' => 3 ) );
 
-		$data = $response->get_data();
+			$response = rest_do_request( $request );
+			$data     = $response->get_data();
 
-		$this->assertSame( 401, $response->get_status() );
-		$this->assertFalse( $data['success'] );
-		$this->assertSame( 'missing_params', $data['error_code'] );
+			$this->assertSame( 400, $response->get_status(), $route );
+			$this->assertFalse( $data['success'] );
+			$this->assertSame( 'missing_params', $data['error_code'] );
+
+			$request->set_param( 'queryType', array( 'posts' ) );
+			$this->assertSame( 400, rest_do_request( $request )->get_status(), $route );
+		}
 	}
 
 	/**

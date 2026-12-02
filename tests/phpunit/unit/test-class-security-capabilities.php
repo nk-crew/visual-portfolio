@@ -112,6 +112,25 @@ class Test_Visual_Portfolio_Security_Capabilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A missing or malformed post ID is rejected before the permission check.
+	 */
+	public function test_update_routes_reject_invalid_post_ids() {
+		$this->login_as( 'administrator' );
+
+		foreach ( array( 'update_layout', 'update_gallery_items_count_notice_state' ) as $route ) {
+			foreach ( array( null, 0, -1, 'invalid' ) as $post_id ) {
+				$request = new WP_REST_Request( 'POST', '/visual-portfolio/v1/' . $route );
+				$request->set_param( 'post_id', $post_id );
+
+				$response = rest_do_request( $request );
+
+				$this->assertSame( 400, $response->get_status(), $route );
+				$this->assertSame( null === $post_id ? 'rest_missing_callback_param' : 'rest_invalid_param', $response->as_error()->get_error_code() );
+			}
+		}
+	}
+
+	/**
 	 * An administrator saves a Saved Layout.
 	 *
 	 * @return void
