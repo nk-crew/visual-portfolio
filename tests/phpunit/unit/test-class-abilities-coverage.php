@@ -36,6 +36,7 @@ class Test_Class_Abilities_Coverage extends WP_UnitTestCase {
 			'lightbox'              => 'lightbox look stays in the editor; settings.lightbox switches it on',
 			'preview_image_example' => 'editor preview only',
 			'previewLayout'         => 'editor preview only',
+			'startLayout'           => 'editor setup only, cleared once the layout of an inserter entry is applied',
 			'extensions'            => 'Pro and extensions, through vpf_gallery_ability_apply',
 			'savedLayout'           => 'saved_layout; overrides follow the settings a call changes',
 		),

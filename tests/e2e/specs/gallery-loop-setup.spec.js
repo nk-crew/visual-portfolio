@@ -56,6 +56,22 @@ async function openLayoutPatterns(page) {
 }
 
 /**
+ * Search the block inserter.
+ *
+ * @param {Object} page - Playwright page.
+ * @param {string} term - what to search for.
+ * @return {Promise<Object>} locator of the results.
+ */
+async function searchInserter(page, term) {
+	await page.evaluate(() =>
+		window.wp.data.dispatch('core/editor').setIsInserterOpened(true)
+	);
+	await page.getByRole('searchbox').first().fill(term);
+
+	return page.getByRole('listbox', { name: 'Blocks' });
+}
+
+/**
  * Check the first loop of the post can be edited as ordinary blocks.
  *
  * @param {Object} editor - editor utils.
@@ -420,5 +436,90 @@ test.describe('Gallery Loop setup', () => {
 		await expect(preview.locator('body')).not.toContainText(
 			'No items were found'
 		);
+	});
+
+	test('the inserter offers a gallery of each layout, not the legacy ones', async ({
+		page,
+	}) => {
+		const blocks = await searchInserter(page, 'gallery');
+
+		for (const name of [
+			'Gallery Loop',
+			'Grid Gallery',
+			'Masonry Gallery',
+			'Tiles Gallery',
+			'Justified Gallery',
+			'Carousel Gallery',
+			'Visual Portfolio (Legacy)',
+		]) {
+			await expect(
+				blocks.getByRole('option', { name, exact: true })
+			).toBeVisible();
+		}
+
+		// The legacy block's own layouts are left to the Gallery Loop's.
+		for (const name of [
+			'Tiles',
+			'Masonry',
+			'Grid',
+			'Justified',
+			'Slider',
+		]) {
+			await expect(
+				blocks.getByRole('option', { name, exact: true })
+			).toHaveCount(0);
+		}
+	});
+
+	test('a gallery from the inserter takes its layout without the chooser', async ({
+		editor,
+		page,
+	}) => {
+		const { canvas } = editor;
+
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		const blocks = await searchInserter(page, 'Tiles Gallery');
+
+		await blocks
+			.getByRole('option', { name: 'Tiles Gallery', exact: true })
+			.click();
+
+		await expect(
+			canvas.locator('.vpf-loop-start .components-placeholder')
+		).toContainText('Add images');
+
+		await canvas
+			.locator('.vpf-loop-start input[type="file"]')
+			.setInputFiles([getFixturePath('image-1600x1200.jpeg')]);
+
+		await expect
+			.poll(
+				async () =>
+					(await editor.getBlocks())[0].innerBlocks[0]?.attributes
+						.layoutType,
+				{ timeout: 20000 }
+			)
+			.toBe('tiles');
+		await expect(
+			canvas.getByRole('heading', { name: 'Choose a layout' })
+		).toHaveCount(0);
+
+		const [loop] = await editor.getBlocks();
+
+		uploaded.push(
+			...loop.attributes.imagesQuery.images.map(({ id }) => id)
+		);
+
+		expect(loop.attributes.queryType).toBe('images');
+		expect(loop.attributes.startLayout).toBeUndefined();
+		expect(loop.attributes.metadata).toMatchObject({
+			name: 'Tiles Mosaic',
+		});
+		// The same defaults as a layout picked in the chooser.
+		expect(loop.attributes.baseQuery.perPage).toBe(-1);
+		expect(getClickActions(loop.innerBlocks)).toEqual(['popup']);
 	});
 });
