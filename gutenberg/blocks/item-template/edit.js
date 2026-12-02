@@ -1094,7 +1094,7 @@ export default function BlockEdit({
 			</InspectorControls>
 		);
 
-	const layoutControls = (
+	const layoutControls = (hasColumns || 'tiles' === layoutType) && (
 		<ToolsPanel
 			label={__('Settings', 'visual-portfolio')}
 			dropdownMenuProps={dropdownMenuProps}

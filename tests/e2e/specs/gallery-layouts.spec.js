@@ -734,6 +734,63 @@ test.describe('Gallery Item Template layouts', () => {
 		);
 	});
 
+	test('a layout with no columns or pattern shows no Settings panel', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			title: 'Layouts - no empty Settings panel',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: { queryType: 'images', imagesQuery: { images } },
+			innerBlocks: [
+				{
+					name: 'visual-portfolio/item-template',
+					attributes: { layoutType: 'grid' },
+					innerBlocks: [{ name: 'visual-portfolio/item-image' }],
+				},
+			],
+		});
+
+		const canvas = getEditorCanvas(page, editor);
+		const settings = page.locator('.components-tools-panel', {
+			has: page.getByRole('heading', { name: 'Settings', exact: true }),
+		});
+
+		await editor.selectBlocks(
+			canvas.locator('[data-type="visual-portfolio/item-template"]')
+		);
+		await editor.openDocumentSettingsSidebar();
+
+		await expect(settings).toHaveCount(1);
+
+		await page.evaluate(() => {
+			const { getSelectedBlockClientId } =
+				window.wp.data.select('core/block-editor');
+
+			window.wp.data
+				.dispatch('core/block-editor')
+				.updateBlockAttributes(getSelectedBlockClientId(), {
+					layoutType: 'justified',
+				});
+		});
+
+		await expect(
+			page.locator('.components-tools-panel', {
+				has: page.getByRole('heading', {
+					name: 'Justified',
+					exact: true,
+				}),
+			})
+		).toBeVisible();
+		await expect(settings).toHaveCount(0);
+	});
+
 	test('masonry that fills the available space packs its columns', async ({
 		page,
 		requestUtils,
