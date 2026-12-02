@@ -49,9 +49,6 @@ class Visual_Portfolio_Assets {
 		add_action( 'template_redirect', array( $this, 'popup_custom_styles' ) );
 		add_action( 'template_redirect', array( $this, 'assets_for_default_wordpress_images' ) );
 
-		add_filter( 'template_include', array( $this, 'prepare_template_modules' ), PHP_INT_MAX );
-		add_action( 'vpf_preview_template', array( $this, 'defer_template_modules' ) );
-
 		add_action( 'wp_footer', array( $this, 'wp_enqueue_foot_assets' ) );
 
 		add_action( 'wp_head', array( $this, 'localize_global_data' ) );
@@ -66,39 +63,6 @@ class Visual_Portfolio_Assets {
 		// enqueue runtime.
 		add_action( 'enqueue_block_editor_assets', 'Visual_Portfolio_Assets::enqueue_runtime', 11 );
 		add_action( 'wp_enqueue_scripts', 'Visual_Portfolio_Assets::enqueue_runtime', 8 );
-	}
-
-	/**
-	 * Prepare script modules for a PHP template served by a block theme.
-	 *
-	 * @param string $template Selected template path.
-	 * @return string
-	 */
-	public function prepare_template_modules( $template ) {
-		if ( ABSPATH . WPINC . '/template-canvas.php' !== $template ) {
-			$this->defer_template_modules();
-		}
-
-		return $template;
-	}
-
-	/**
-	 * PHP canvases render blocks after wp_head(), so use the classic theme module order.
-	 */
-	public function defer_template_modules() {
-		$modules = wp_script_modules();
-		if ( ! remove_action( 'wp_head', array( $modules, 'print_import_map' ) ) ) {
-			return;
-		}
-
-		add_action( 'wp_footer', array( $modules, 'print_import_map' ), 9 );
-		remove_action( 'wp_head', array( $modules, 'print_head_enqueued_script_modules' ) );
-
-		foreach ( array( 'print_enqueued_script_modules', 'print_script_module_preloads' ) as $method ) {
-			if ( remove_action( 'wp_head', array( $modules, $method ) ) ) {
-				add_action( 'wp_footer', array( $modules, $method ) );
-			}
-		}
 	}
 
 	/**
