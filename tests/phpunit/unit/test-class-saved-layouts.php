@@ -214,15 +214,8 @@ class ClassSavedLayouts extends WP_UnitTestCase {
 
 		add_filter( 'wpml_object_id', $translate, 10, 3 );
 		try {
-			$page = self::factory()->post->create( array( 'post_content' => '[visual_portfolio id="' . $original . '"]' ) );
-			$this->go_to( get_permalink( $page ) );
-			$this->assertTrue( wp_style_is( 'vp-dynamic-styles-' . $translation, 'enqueued' ) );
 			$this->assertStringContainsString( 'vp-layout-justified', do_blocks( '<!-- wp:visual-portfolio/saved {"id":"' . $original . '"} /-->' ) );
 			$this->assertStringContainsString( 'vp-layout-justified', do_shortcode( '[visual_portfolio id="' . $original . '"]' ) );
-			foreach ( array( 'visual_portfolio_filter', 'visual_portfolio_sort' ) as $shortcode ) {
-				$control = new WP_HTML_Tag_Processor( do_shortcode( '[' . $shortcode . ' id="' . $original . '"]' ) );
-				$this->assertTrue( $control->next_tag( array( 'class_name' => 'vp-id-' . $translation ) ) );
-			}
 		} finally {
 			remove_filter( 'wpml_object_id', $translate );
 		}

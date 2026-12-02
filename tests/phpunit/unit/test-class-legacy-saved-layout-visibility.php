@@ -52,6 +52,55 @@ class Test_Visual_Portfolio_Legacy_Saved_Layout_Visibility extends WP_UnitTestCa
 	}
 
 	/**
+	 * The translated legacy gallery, its controls and its styles share a visible layout ID.
+	 */
+	public function test_translated_embeds_use_the_visible_layout() {
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists', array( 'map_meta_cap' => true ) );
+		}
+
+		$item        = self::factory()->post->create( array( 'post_title' => 'Translated project' ) );
+		$original    = self::factory()->post->create( array( 'post_type' => 'vp_lists' ) );
+		$translation = self::factory()->post->create(
+			array(
+				'post_type'   => 'vp_lists',
+				'post_status' => 'draft',
+				'meta_input'  => array(
+					'vp_content_source' => 'post-based',
+					'vp_posts_source'   => 'ids',
+					'vp_posts_ids'      => array( $item ),
+				),
+			)
+		);
+		$translate   = static function ( $id, $type ) use ( $original, $translation ) {
+			return 'vp_lists' === $type && $original === (int) $id ? $translation : $id;
+		};
+		$gallery     = '[visual_portfolio id="' . $original . '"]';
+		$filter      = '[visual_portfolio_filter id="' . $original . '"]';
+		$sort        = '[visual_portfolio_sort id="' . $original . '"]';
+		$page        = self::factory()->post->create( array( 'post_content' => $gallery . $filter . $sort ) );
+		$style       = 'vp-dynamic-styles-' . $translation;
+
+		wp_set_current_user( 0 );
+		add_filter( 'wpml_object_id', $translate, 10, 2 );
+		try {
+			$this->go_to( get_permalink( $page ) );
+			$this->assertFalse( wp_style_is( $style, 'enqueued' ) );
+			$this->assertSame( '', do_shortcode( $gallery . $filter . $sort ) );
+
+			wp_publish_post( $translation );
+			$this->go_to( get_permalink( $page ) );
+			$this->assertTrue( wp_style_is( $style, 'enqueued' ) );
+			foreach ( array( $gallery, $filter, $sort ) as $shortcode ) {
+				$tags = new WP_HTML_Tag_Processor( do_shortcode( $shortcode ) );
+				$this->assertTrue( $tags->next_tag( array( 'class_name' => 'vp-id-' . $translation ) ) );
+			}
+		} finally {
+			remove_filter( 'wpml_object_id', $translate );
+		}
+	}
+
+	/**
 	 * The server passes branded block labels as plain text to the editor.
 	 */
 	public function test_editor_block_labels_follow_the_plugin_name() {
