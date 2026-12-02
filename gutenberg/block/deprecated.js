@@ -2,6 +2,13 @@ import save from './save';
 
 const { attributes } = window.VPGutenbergVariables;
 
+export const FADE_COLOR_RESAVE = 'needsFadeColorResave';
+
+const FADE_COLOR_ATTRIBUTES = {
+	items_style_fade__bg_color: 'items_style_fade__overlay_bg_color',
+	items_style_fade__text_color: 'items_style_fade__overlay_text_color',
+};
+
 const V2_23_0_ATTRIBUTES = {
 	// Align.
 	items_style_default__align: 'items_style_default__caption_text_align',
@@ -20,8 +27,6 @@ const V2_23_0_ATTRIBUTES = {
 		'items_style_default__caption_links_color',
 	items_style_default__meta_links_hover_color:
 		'items_style_default__caption_links_hover_color',
-	items_style_fade__bg_color: 'items_style_fade__overlay_bg_color',
-	items_style_fade__text_color: 'items_style_fade__overlay_text_color',
 	items_style_fly__bg_color: 'items_style_fly__overlay_bg_color',
 	items_style_fly__text_color: 'items_style_fly__overlay_text_color',
 	items_style_emerge__bg_color: 'items_style_emerge__caption_bg_color',
@@ -70,12 +75,21 @@ export default [
 				Object.keys(V2_23_0_ATTRIBUTES).forEach((k) => {
 					attrs[k] = { type: 'string' };
 				});
+				Object.entries(FADE_COLOR_ATTRIBUTES).forEach(
+					([legacy, current]) => {
+						attrs[legacy] = { type: 'string' };
+						attrs[current] = {
+							...attributes[current],
+							default: undefined,
+						};
+					}
+				);
 				return attrs;
 			})(),
 			...(() => {
 				const attrs = {};
 				V2_23_0_BORDER_RADIUS.forEach((k) => {
-					attrs[k] = { type: 'number', default: 0 };
+					attrs[k] = { ...attributes[k], type: ['number', 'string'] };
 				});
 				return attrs;
 			})(),
@@ -93,6 +107,18 @@ export default [
 				}
 			});
 
+			Object.entries(FADE_COLOR_ATTRIBUTES).forEach(
+				([legacy, current]) => {
+					if (oldAttributes[legacy] !== undefined) {
+						newAttributes[FADE_COLOR_RESAVE] = true;
+					}
+					newAttributes[current] =
+						oldAttributes[current] ??
+						(oldAttributes[legacy] || attributes[current]?.default);
+					delete newAttributes[legacy];
+				}
+			);
+
 			V2_23_0_BORDER_RADIUS.forEach((k) => {
 				if (typeof newAttributes[k] === 'number') {
 					newAttributes[k] = `${newAttributes[k]}px`;
@@ -102,6 +128,12 @@ export default [
 			return [newAttributes, []];
 		},
 		isEligible(attrs) {
+			if (
+				Object.keys(FADE_COLOR_ATTRIBUTES).some((key) => key in attrs)
+			) {
+				return true;
+			}
+
 			const keys = Object.keys(V2_23_0_ATTRIBUTES);
 			let eligible = false;
 

@@ -4,6 +4,7 @@ import { useEffect } from '@wordpress/element';
 import ControlsRender from '../components/controls-render';
 import IframePreview from '../components/iframe-preview';
 import SetupWizard from '../components/setup-wizard';
+import { FADE_COLOR_RESAVE } from './deprecated';
 
 const {
 	plugin_url: pluginUrl,
@@ -57,8 +58,16 @@ export default function BlockEdit(props) {
 		content_source: contentSource,
 		setup_wizard: setupWizard,
 		preview_image_example: previewExample,
+		[FADE_COLOR_RESAVE]: needsFadeColorResave,
 		layout,
 	} = attributes;
+
+	useEffect(() => {
+		if (needsFadeColorResave) {
+			// Gutenberg parses migrations without marking the post as edited.
+			setAttributes({ [FADE_COLOR_RESAVE]: undefined });
+		}
+	}, [needsFadeColorResave, setAttributes]);
 
 	// Display setup wizard on mount.
 	useEffect(() => {
