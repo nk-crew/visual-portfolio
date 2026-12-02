@@ -18,7 +18,7 @@ import {
 import { useRegistry } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDown, gallery } from '@wordpress/icons';
 
 /**
@@ -38,7 +38,11 @@ import {
 } from '../../loop-sources/gallery-manager/prepare-images';
 import { useLoopSources } from '../../loop-sources/registry';
 import SourcePicker from '../../loop-sources/source-picker';
-import PatternSetup, { LayoutList, useLayouts } from './pattern-setup';
+import PatternSetup, {
+	LayoutList,
+	PREVIEW_MAX_ITEMS,
+	useLayouts,
+} from './pattern-setup';
 
 const { pro: isProPlugin } = window.VPGutenbergVariables;
 
@@ -351,6 +355,39 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 }
 
 /**
+ * What the previews of the layout step show of a gallery of images.
+ *
+ * @param {number} count - number of images.
+ * @return {string} the line.
+ */
+function getImagesLine(count) {
+	if (count > PREVIEW_MAX_ITEMS) {
+		return sprintf(
+			// translators: %1$d - images a preview shows, %2$d - number of images.
+			_n(
+				'%1$d of your %2$d image in each layout. You can change it later.',
+				'%1$d of your %2$d images in each layout. You can change it later.',
+				count,
+				'visual-portfolio'
+			),
+			PREVIEW_MAX_ITEMS,
+			count
+		);
+	}
+
+	return sprintf(
+		// translators: %d - number of images.
+		_n(
+			'Your %d image in each layout. You can change it later.',
+			'Your %d images in each layout. You can change it later.',
+			count,
+			'visual-portfolio'
+		),
+		count
+	);
+}
+
+/**
  * The second step: the gallery's layout, picked from its own content.
  *
  * @param {Object}   props            - component props.
@@ -373,14 +410,7 @@ export function LayoutStart({ attributes, clientId, onChoose }) {
 					<h2>{__('Choose a layout', 'visual-portfolio')}</h2>
 					<p>
 						{'images' === attributes.queryType
-							? sprintf(
-									// translators: %d - number of images.
-									__(
-										'Your %d images in each layout. You can change it later.',
-										'visual-portfolio'
-									),
-									count
-								)
+							? getImagesLine(count)
 							: __(
 									'Your items in each layout. You can change it later.',
 									'visual-portfolio'

@@ -416,6 +416,45 @@ test.describe('Gallery Loop setup', () => {
 			.toBeLessThan(2);
 	});
 
+	test('the layout step counts the images its previews show', async ({
+		editor,
+		page,
+	}) => {
+		const shown = () =>
+			editor.canvas.getByText(
+				/in each layout\. You can change it later\./
+			);
+		const insertGallery = async (count) => {
+			await page.evaluate(() =>
+				window.wp.data.dispatch('core/block-editor').resetBlocks([])
+			);
+			await editor.insertBlock({
+				name: 'visual-portfolio/loop',
+				attributes: {
+					queryType: 'images',
+					imagesQuery: {
+						images: Array.from({ length: count }, (value, i) => ({
+							id: 900000 + i,
+							imgUrl: `https://example.com/image-${i}.png`,
+							imgThumbnailUrl: `https://example.com/image-${i}.png`,
+						})),
+					},
+				},
+			});
+		};
+
+		// A preview draws twelve items at most.
+		await insertGallery(40);
+		await expect(shown()).toHaveText(
+			'12 of your 40 images in each layout. You can change it later.'
+		);
+
+		await insertGallery(1);
+		await expect(shown()).toHaveText(
+			'Your 1 image in each layout. You can change it later.'
+		);
+	});
+
 	test('the inserter previews a pattern by the shapes of its layout', async ({
 		page,
 	}) => {
