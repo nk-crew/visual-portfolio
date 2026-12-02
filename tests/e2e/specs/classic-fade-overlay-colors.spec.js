@@ -9,19 +9,24 @@ const legacyColors = {
 };
 const backgroundColor = 'items_style_fade__overlay_bg_color';
 const textColor = 'items_style_fade__overlay_text_color';
+const radius = 'items_style_fade__images_rounded_corners';
 const cases = [
 	{
-		currentColors: {},
+		savedSettings: { [radius]: 6 },
 		background: 'rgba(0, 0, 0, 0.25)',
 		text: 'rgb(164, 191, 65)',
 	},
 	{
-		currentColors: { [backgroundColor]: '#123456', [textColor]: '' },
+		savedSettings: {
+			[backgroundColor]: '#123456',
+			[textColor]: '',
+			[radius]: '12px',
+		},
 		background: 'rgb(18, 52, 86)',
 		text: 'rgb(255, 255, 255)',
 	},
 	{
-		currentColors: { [textColor]: '#abcdef' },
+		savedSettings: { [textColor]: '#abcdef' },
 		background: 'rgba(0, 0, 0, 0.25)',
 		text: 'rgb(171, 205, 239)',
 	},
@@ -62,14 +67,14 @@ for (const theme of ['empty-theme', 'empty-theme-php']) {
 				title: 'Legacy Classic Fade colors',
 				status: 'publish',
 				content: cases
-					.map(({ currentColors }, index) => {
+					.map(({ savedSettings }, index) => {
 						const attributes = {
 							...galleryAttributes(
 								image.id,
 								`fade-colors-${index}`
 							),
 							...legacyColors,
-							...currentColors,
+							...savedSettings,
 						};
 
 						return `<!-- wp:${blockName} ${JSON.stringify(attributes)} /-->`;
@@ -80,22 +85,24 @@ for (const theme of ['empty-theme', 'empty-theme-php']) {
 			await admin.editPost(published.id);
 			await expect(saveButton(page)).toBeEnabled();
 			await saveButton(page).click();
-			await expect(saveButton(page)).toBeDisabled();
 
-			const saved = await requestUtils.rest({
-				path: `/wp/v2/pages/${published.id}`,
-				params: { context: 'edit' },
-			});
-			expect(saved.content.raw).not.toContain(
-				'items_style_fade__bg_color'
-			);
-			expect(saved.content.raw).not.toContain(
-				'items_style_fade__text_color'
-			);
-			expect(saved.content.raw).toContain(
-				`"${backgroundColor}":"rgba(0,0,0,0.25)"`
-			);
-			expect(saved.content.raw).toContain(`"${textColor}":"#a4bf41"`);
+			let savedContent;
+			await expect
+				.poll(async () => {
+					const saved = await requestUtils.rest({
+						path: `/wp/v2/pages/${published.id}`,
+						params: { context: 'edit' },
+					});
+					savedContent = saved.content.raw;
+					return savedContent;
+				})
+				.toContain(`"${backgroundColor}":"rgba(0,0,0,0.25)"`);
+			expect(savedContent).not.toContain('items_style_fade__bg_color');
+			expect(savedContent).not.toContain('items_style_fade__text_color');
+			expect(savedContent).toContain(`"${textColor}":"#a4bf41"`);
+			expect(savedContent).toContain(`"${radius}":"6px"`);
+			expect(savedContent).toContain(`"${radius}":"12px"`);
+			await expect(saveButton(page)).toBeDisabled();
 
 			await admin.editPost(published.id);
 			await expect
@@ -176,6 +183,9 @@ test('a newly created Classic Fade gallery opens without changes after publishin
 		expect(published.content.raw).toContain(`"${textColor}":"#abcdef"`);
 
 		await admin.editPost(postId);
+		await expect(
+			editor.canvas.locator(`[data-type="${blockName}"]`)
+		).toBeVisible();
 		await expect(saveButton(page)).toBeDisabled();
 	} finally {
 		if (postId) {
