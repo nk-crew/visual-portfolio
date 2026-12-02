@@ -31,6 +31,7 @@ class Test_Visual_Portfolio_Gallery_Loop_Version_Notice extends WP_UnitTestCase 
 			$wp_version = '7.0';
 			wp_set_current_user( $editor );
 			set_current_screen( 'page' );
+			get_current_screen()->is_block_editor( false );
 
 			$post = self::factory()->post->create_and_get( array( 'post_type' => 'page' ) );
 			$this->assertSame( '', $this->get_notice() );
@@ -39,10 +40,22 @@ class Test_Visual_Portfolio_Gallery_Loop_Version_Notice extends WP_UnitTestCase 
 			$this->assertStringContainsString( 'Gallery Loop blocks require WordPress 7.1 or later.', $this->get_notice() );
 			$this->assertStringContainsString( 'is-dismissible', $this->get_notice() );
 
+			get_current_screen()->is_block_editor( true );
+			$this->assertSame( '', $this->get_notice() );
+			$this->assertStringContainsString( 'createWarningNotice("Gallery Loop blocks require WordPress 7.1 or later."', $this->get_editor_notice() );
+
 			wp_set_current_user( $subscriber );
+			$this->assertSame( '', $this->get_editor_notice() );
 			$this->assertSame( '', $this->get_notice() );
 
 			wp_set_current_user( $editor );
+			$wp_version = '7.1';
+			$this->assertSame( '', $this->get_editor_notice() );
+
+			$wp_version = '6.6';
+			$post       = self::factory()->post->create_and_get( array( 'post_type' => 'page' ) );
+			$this->assertSame( '', $this->get_editor_notice() );
+
 			set_current_screen( 'toplevel_page_visual-portfolio-settings' );
 			$plugin_page = 'visual-portfolio-settings';
 			$this->assertStringContainsString( 'Gallery Loop blocks require WordPress 7.1 or later.', $this->get_notice() );
@@ -55,6 +68,19 @@ class Test_Visual_Portfolio_Gallery_Loop_Version_Notice extends WP_UnitTestCase 
 			$wp_version  = $original_version;
 			set_current_screen( 'front' );
 		}
+	}
+
+	/**
+	 * Return the inline notices added while WordPress loads the editor.
+	 *
+	 * @return string
+	 */
+	private function get_editor_notice() {
+		$scripts = wp_scripts();
+		$before  = $scripts->get_data( 'wp-notices', 'after' ) ?: array();
+		do_action( 'enqueue_block_editor_assets' );
+		$after = $scripts->get_data( 'wp-notices', 'after' ) ?: array();
+		return implode( "\n", array_slice( $after, count( $before ) ) );
 	}
 
 	/**

@@ -22,6 +22,7 @@ class Visual_Portfolio_Admin {
 		add_filter( 'admin_body_class', array( $this, 'admin_body_class' ) );
 		add_action( 'in_admin_header', array( $this, 'print_list_header' ) );
 		add_action( 'admin_notices', array( $this, 'show_loop_version_notice' ) );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'show_loop_version_notice' ) );
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ) );
 
 		// Pro link.
@@ -161,8 +162,9 @@ class Visual_Portfolio_Admin {
 
 		global $plugin_page;
 
-		$screen = get_current_screen();
-		if ( ! $screen ) {
+		$block_editor = doing_action( 'enqueue_block_editor_assets' );
+		$screen       = get_current_screen();
+		if ( ! $screen || ( ! $block_editor && $screen->is_block_editor() ) ) {
 			return;
 		}
 
@@ -171,7 +173,7 @@ class Visual_Portfolio_Admin {
 			self::get_list_screen();
 		$post             = 'post' === $screen->base ? get_post() : null;
 
-		if ( $is_plugin_screen ) {
+		if ( ! $block_editor && $is_plugin_screen ) {
 			if ( ! Visual_Portfolio_Security::current_user_can_edit_content() ) {
 				return;
 			}
@@ -179,8 +181,18 @@ class Visual_Portfolio_Admin {
 			return;
 		}
 
+		$message = __( 'Gallery Loop blocks require WordPress 7.1 or later.', 'visual-portfolio' );
+		if ( $block_editor ) {
+			wp_enqueue_script( 'wp-notices' );
+			wp_add_inline_script(
+				'wp-notices',
+				"wp.data.dispatch('core/notices').createWarningNotice(" . wp_json_encode( $message, JSON_HEX_TAG ) . ", { id: 'vpf-loop-version', isDismissible: true });"
+			);
+			return;
+		}
+
 		wp_admin_notice(
-			esc_html__( 'Gallery Loop blocks require WordPress 7.1 or later.', 'visual-portfolio' ),
+			esc_html( $message ),
 			array(
 				'type'        => 'warning',
 				'dismissible' => true,
