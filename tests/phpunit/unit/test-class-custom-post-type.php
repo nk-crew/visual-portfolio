@@ -175,4 +175,26 @@ class Test_Visual_Portfolio_Custom_Post_Type extends WP_UnitTestCase {
 		$this->assertFalse( get_role( 'administrator' )->has_cap( 'edit_portfolios' ) );
 		$this->assertFalse( get_role( 'administrator' )->has_cap( 'edit_vp_lists' ) );
 	}
+
+	/**
+	 * Deleting the standalone copy preserves the roles and caps used by Pro.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @return void
+	 */
+	public function test_uninstall_preserves_roles_and_caps_when_pro_is_loaded() {
+		if ( ! defined( 'VISUAL_PORTFOLIO_PRO' ) ) {
+			define( 'VISUAL_PORTFOLIO_PRO', true );
+		}
+
+		Visual_Portfolio_Custom_Post_Type::sync_roles_and_caps( true );
+
+		define( 'WP_UNINSTALL_PLUGIN', 'visual-portfolio/class-visual-portfolio.php' );
+		require dirname( __DIR__, 3 ) . '/uninstall.php';
+
+		$this->assertTrue( get_role( 'editor' )->has_cap( 'edit_portfolios' ) );
+		$this->assertNotNull( get_role( 'portfolio_manager' ) );
+		$this->assertNotNull( get_role( 'portfolio_author' ) );
+	}
 }
