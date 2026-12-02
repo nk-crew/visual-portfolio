@@ -357,9 +357,15 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 			array( 'layout' => 'visual-portfolio/gallery-grid-classic' ),
 			array( $loop )
 		);
+		$linked['attrs']['metadata']['name']                               = 'Studio gallery';
 		$linked['innerBlocks'][0]['innerBlocks'][0]['attrs']['clickAction'] = 'url';
+		$linked['innerBlocks'][0]['innerBlocks'][0]['attrs']['linkTarget']  = '_blank';
+		$linked['innerBlocks'][0]['innerBlocks'][0]['attrs']['rel']         = 'nofollow';
 		$relaid = Visual_Portfolio_Loop_Gallery::update( $linked, array( 'layout' => 'visual-portfolio/gallery-masonry-classic' ), array( $linked ) );
 		$this->assertSame( 'url', $relaid['innerBlocks'][0]['innerBlocks'][0]['attrs']['clickAction'] );
+		$this->assertSame( '_blank', $relaid['innerBlocks'][0]['innerBlocks'][0]['attrs']['linkTarget'] ?? null );
+		$this->assertSame( 'nofollow', $relaid['innerBlocks'][0]['innerBlocks'][0]['attrs']['rel'] ?? null );
+		$this->assertSame( 'Studio gallery', $relaid['attrs']['metadata']['name'] );
 
 		$this->assertSame(
 			array(
@@ -404,6 +410,18 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 		$this->assertContains( 'visual-portfolio/loop-pagination', $names( $images ) );
 		$this->assertSame( 4, $images['attrs']['baseQuery']['perPage'] );
 		$this->assertSame( 'url', $images['innerBlocks'][0]['innerBlocks'][0]['attrs']['clickAction'] );
+	}
+
+	/**
+	 * A gallery without a picture block gets the source's click default and keeps its pagination.
+	 */
+	public function test_layout_change_keeps_pagination_without_a_picture_block() {
+		$blocks = parse_blocks( '<!-- wp:visual-portfolio/loop {"queryType":"images","baseQuery":{"perPage":4}} --><div class="vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-title /--><!-- /wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/loop-pagination /--></div><!-- /wp:visual-portfolio/loop -->' );
+		$images = Visual_Portfolio_Loop_Gallery::update( $blocks[0], array( 'layout' => 'visual-portfolio/gallery-tiles-mosaic' ), $blocks );
+
+		$this->assertContains( 'visual-portfolio/loop-pagination', array_column( $images['innerBlocks'], 'blockName' ) );
+		$this->assertSame( 4, $images['attrs']['baseQuery']['perPage'] );
+		$this->assertSame( 'popup', $this->attrs_of( $images, 'visual-portfolio/item-image' )['clickAction'] );
 	}
 
 	/**
