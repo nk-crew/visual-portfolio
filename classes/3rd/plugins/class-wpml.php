@@ -81,6 +81,16 @@ class Visual_Portfolio_3rd_WPML {
 	}
 
 	/**
+	 * Resolve an embedded Saved Layout for the current language.
+	 *
+	 * @param int|string $id Saved Layout ID.
+	 * @return int|string
+	 */
+	public static function get_layout_id( $id ) {
+		return $id ? apply_filters( 'wpml_object_id', $id, 'vp_lists', true ) : $id;
+	}
+
+	/**
 	 * Make Control Translatable.
 	 * https://wpml.org/forums/topic/unable-to-save-custom-field-translation-settings-when-acf-ml-is-installed/
 	 *
