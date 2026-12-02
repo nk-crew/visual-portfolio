@@ -362,8 +362,9 @@ test.describe('archive pages', () => {
 	 *
 	 * @param {Admin} admin End to end test utilities for WordPress admin’s user interface.
 	 * @param {Page}  page  Provides methods to interact with a single tab in a Browser, or an extension background page in Chromium.
+	 * @param {string} title Title of the page to map to the archive.
 	 */
-	async function setArchiveSettings(admin, page) {
+	async function setArchiveSettings(admin, page, title = 'Portfolio') {
 		await admin.visitAdminPage('edit.php?post_type=portfolio');
 
 		await page
@@ -373,9 +374,9 @@ test.describe('archive pages', () => {
 		await page
 			.locator('#vp_general .portfolio_archive_page .select2-selection')
 			.click();
-		await page.locator('.select2-search__field').fill('Portfolio');
+		await page.locator('.select2-search__field').fill(title);
 		await page
-			.getByRole('option', { name: 'Portfolio', exact: true })
+			.getByRole('option', { name: title, exact: true })
 			.first()
 			.click();
 		await page.getByLabel('Archive Page Items Per Page').fill('2');
@@ -1943,5 +1944,81 @@ test.describe('archive pages', () => {
 				itemCount: feedData.items.length,
 			});
 		}
+	});
+
+	test('converting a mapped archive saves portfolio terms in its Gallery Filter', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const title = 'Archive for transformed filter';
+		const term = await requestUtils.rest({
+			path: '/wp/v2/portfolio_category',
+			method: 'POST',
+			data: { name: 'Archive Projects' },
+		});
+		await requestUtils.rest({
+			path: '/wp/v2/portfolio',
+			method: 'POST',
+			data: {
+				title: 'Archive Project',
+				status: 'publish',
+				portfolio_category: [term.id],
+			},
+		});
+		await requestUtils.rest({
+			path: '/wp/v2/posts',
+			method: 'POST',
+			data: { title: 'Uncategorized blog post', status: 'publish' },
+		});
+		const archive = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title,
+				status: 'publish',
+				content:
+					'<!-- wp:visual-portfolio/block {"block_id":"archive-filter-transform","content_source":"post-based","posts_source":"current_query","layout_elements":{"top":{"elements":["filter"],"align":"center"},"items":{"elements":["items"]},"bottom":{"elements":["pagination"],"align":"center"}},"pagination":"paged"} /-->',
+			},
+		});
+		await setArchiveSettings(admin, page, title);
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${archive.id}&action=edit`
+		);
+		await page.waitForFunction(
+			() =>
+				window.wp?.data?.select('core/block-editor')?.getBlocks()[0]
+					?.name === 'visual-portfolio/block'
+		);
+		await page.evaluate(() => {
+			const [block] = window.wp.data
+				.select('core/block-editor')
+				.getBlocks();
+			const converted = window.wp.blocks.switchToBlockType(
+				block,
+				'visual-portfolio/loop'
+			);
+			window.wp.data
+				.dispatch('core/block-editor')
+				.replaceBlocks(block.clientId, converted);
+		});
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					window.wp.data.select('core/editor').getEditedPostContent()
+				)
+			)
+			.toContain('archive-projects');
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').savePost()
+		);
+		const saved = await requestUtils.rest({
+			path: `/wp/v2/pages/${archive.id}`,
+			params: { context: 'edit' },
+		});
+		expect(saved.content.raw).toContain('"source":"current_query"');
+		expect(saved.content.raw).toContain('archive-projects');
+		expect(saved.content.raw).not.toContain('uncategorized');
 	});
 });

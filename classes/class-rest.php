@@ -358,7 +358,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
-		$terms = Visual_Portfolio_Filter_Terms::get( $options );
+		$terms = Visual_Portfolio_Filter_Terms::get( $options, null, $post_id > 0 ? $post_id : null );
 
 		/**
 		 * Filters the terms the editor lists in a Gallery Filter block.

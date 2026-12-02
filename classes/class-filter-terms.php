@@ -57,11 +57,12 @@ class Visual_Portfolio_Filter_Terms {
 	 *
 	 * @param array           $atts     - gallery options in the legacy format.
 	 * @param int|string|null $query_id - id of the loop asking, or null for the legacy parameters.
+	 * @param int|null        $post_id  - page hosting the filter when rendering through REST.
 	 *
 	 * @return array Terms, each with `key`, `filter`, `label`, `description`,
 	 *               `count`, `taxonomy`, `id` and `parent`.
 	 */
-	public static function get( $atts, $query_id = null ) {
+	public static function get( $atts, $query_id = null, $post_id = null ) {
 		// Resolved the way the items of the gallery are, so both run one query.
 		$options = Visual_Portfolio_Get::get_options( $atts );
 
@@ -73,7 +74,11 @@ class Visual_Portfolio_Filter_Terms {
 		$options['is_loop'] = true;
 		$query_opts         = Visual_Portfolio_Get::get_query_params( $options, true, false, $query_id );
 
-		if ( Visual_Portfolio_Archive_Mapping::is_archive( $options ) ) {
+		if ( Visual_Portfolio_Archive_Mapping::is_archive( $options, $post_id ) ) {
+			if ( $post_id ) {
+				$query_opts['post_type'] = 'portfolio';
+			}
+
 			$query_opts = Visual_Portfolio_Archive_Mapping::without_address_terms( $query_opts );
 		}
 
