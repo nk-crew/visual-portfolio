@@ -62,16 +62,25 @@ test('Classic Fade galleries use legacy colors only for missing current colors',
 				})
 				.join('\n'),
 		});
-		await page.goto(published.link);
+		for (const theme of ['empty-theme', 'empty-theme-php']) {
+			await test.step(theme, async () => {
+				await requestUtils.activateTheme(theme);
+				await page.goto(published.link);
 
-		for (const [index, { background, text }] of cases.entries()) {
-			const overlay = page.locator(
-				`#fade-colors-${index} .vp-portfolio__item-overlay`
-			);
-			await expect(overlay).toHaveCSS('background-color', background);
-			await expect(overlay).toHaveCSS('color', text);
+				for (const [index, { background, text }] of cases.entries()) {
+					const overlay = page.locator(
+						`#fade-colors-${index} .vp-portfolio__item-overlay`
+					);
+					await expect(overlay).toHaveCSS(
+						'background-color',
+						background
+					);
+					await expect(overlay).toHaveCSS('color', text);
+				}
+			});
 		}
 	} finally {
+		await requestUtils.activateTheme('empty-theme');
 		if (published) {
 			await requestUtils.rest({
 				path: `/wp/v2/pages/${published.id}`,

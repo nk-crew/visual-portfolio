@@ -34,16 +34,15 @@ class Visual_Portfolio_Block {
 	}
 
 	/**
-	 * Block output
+	 * Use legacy Fade colors for unsaved current colors.
 	 *
-	 * @param array         $attributes Block attributes prepared by WordPress.
-	 * @param string        $content    Inner block content.
-	 * @param WP_Block|null $block      Block instance with the saved attributes.
+	 * @param array      $attributes       Block attributes.
+	 * @param array|null $saved_attributes Saved attributes before WordPress adds defaults.
 	 *
-	 * @return string
+	 * @return array
 	 */
-	public function block_render( $attributes, $content = '', $block = null ) {
-		$saved_attributes = $block->parsed_block['attrs'] ?? $attributes;
+	public static function resolve_fade_colors( $attributes, $saved_attributes = null ) {
+		$saved_attributes = $saved_attributes ?? $attributes;
 
 		foreach ( array( 'bg_color', 'text_color' ) as $color ) {
 			$legacy  = 'items_style_fade__' . $color;
@@ -53,6 +52,21 @@ class Visual_Portfolio_Block {
 				$attributes[ $current ] = $saved_attributes[ $legacy ];
 			}
 		}
+
+		return $attributes;
+	}
+
+	/**
+	 * Block output
+	 *
+	 * @param array         $attributes Block attributes prepared by WordPress.
+	 * @param string        $content    Inner block content.
+	 * @param WP_Block|null $block      Block instance with the saved attributes.
+	 *
+	 * @return string
+	 */
+	public function block_render( $attributes, $content = '', $block = null ) {
+		$attributes = self::resolve_fade_colors( $attributes, $block->parsed_block['attrs'] ?? null );
 
 		$attributes = array_merge(
 			array(
