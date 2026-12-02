@@ -1296,7 +1296,7 @@ class Visual_Portfolio_Get {
 
 		// No source is the same answer as no options: there is nothing to resolve,
 		// and every branch from here reads it.
-		if ( ! $options || ! isset( $options['content_source'] ) ) {
+		if ( empty( $options['content_source'] ) ) {
 			return false;
 		}
 

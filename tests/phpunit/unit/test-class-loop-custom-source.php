@@ -97,6 +97,26 @@ class ClassLoopCustomSource extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A loop using an unregistered source never runs the fallback post query.
+	 */
+	public function test_unregistered_source_does_not_run_the_post_query() {
+		if ( ! post_type_exists( 'portfolio' ) ) {
+			register_post_type( 'portfolio' );
+		}
+		self::factory()->post->create( array( 'post_type' => 'portfolio' ) );
+
+		$options = Visual_Portfolio_Convert_Attributes::modern_to_legacy(
+			array(
+				'blockId'    => 'acme-source',
+				'queryType'  => 'acme/unknown',
+			),
+			true
+		);
+
+		$this->assertFalse( Visual_Portfolio_Get::get_loop_items( $options, 1 ) );
+	}
+
+	/**
 	 * A custom query wins over the posts query, exactly as when items are built.
 	 *
 	 * @return void
