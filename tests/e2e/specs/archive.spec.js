@@ -1196,6 +1196,39 @@ test.describe('archive pages', () => {
 		expect(receivedCategories).toEqual(expectedArchiveCategoryPostName);
 	});
 
+	test('the mapped archive uses the page template in Twenty Twenty-Five', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const title = 'Mapped Portfolio for the page template';
+		await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title,
+				status: 'publish',
+				content: '<p>Mapped portfolio page content</p>',
+			},
+		});
+		await setArchiveSettings(admin, page, title);
+		await requestUtils.activateTheme('twentytwentyfive');
+		try {
+			await page.goto('/?post_type=portfolio');
+			await expect(
+				page.getByRole('heading', { name: title, level: 1 })
+			).toBeVisible();
+			await expect(
+				page.getByText('Mapped portfolio page content')
+			).toBeVisible();
+			await expect(
+				page.getByText('Written by', { exact: true })
+			).toHaveCount(0);
+		} finally {
+			await requestUtils.activateTheme('empty-theme');
+		}
+	});
+
 	test('a Gallery Loop on the archive page follows the archive addresses (post name permalinks)', async ({
 		page,
 		admin,
