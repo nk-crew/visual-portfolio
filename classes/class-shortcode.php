@@ -39,6 +39,10 @@ class Visual_Portfolio_Shortcode {
 			$atts
 		);
 
+		if ( $atts['id'] ) {
+			$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
+		}
+
 		return Visual_Portfolio_Get::get( $atts );
 	}
 

@@ -203,6 +203,25 @@ class ClassSavedLayouts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The shortcode and the block show the translated layout in the current language.
+	 */
+	public function test_embeds_render_the_translated_layout() {
+		$original    = $this->create_layout();
+		$translation = $this->create_layout( array( 'layoutType' => 'justified' ) );
+		$translate   = static function ( $id, $type, $fallback ) use ( $original, $translation ) {
+			return 'vp_lists' === $type && $fallback && $original === (int) $id ? $translation : $id;
+		};
+
+		add_filter( 'wpml_object_id', $translate, 10, 3 );
+		try {
+			$this->assertStringContainsString( 'vp-layout-justified', do_blocks( '<!-- wp:visual-portfolio/saved {"id":"' . $original . '"} /-->' ) );
+			$this->assertStringContainsString( 'vp-layout-justified', do_shortcode( '[visual_portfolio id="' . $original . '"]' ) );
+		} finally {
+			remove_filter( 'wpml_object_id', $translate );
+		}
+	}
+
+	/**
 	 * A layout that inserts itself renders its gallery once.
 	 */
 	public function test_self_inclusion_renders_once() {

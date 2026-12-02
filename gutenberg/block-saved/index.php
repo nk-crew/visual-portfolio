@@ -113,9 +113,7 @@ class Visual_Portfolio_Gutenberg_Saved_Block {
 			return '';
 		}
 
-		// WPML support.
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-		$attributes['id'] = apply_filters( 'wpml_object_id', $attributes['id'], 'vp_lists', true );
+		$attributes['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $attributes['id'] );
 
 		$output = Visual_Portfolio_Get::get( array( 'id' => $attributes['id'] ) );
 
