@@ -39,6 +39,13 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
+		$post_args = array(
+			'post_id' => array(
+				'required' => true,
+				'type'     => 'integer',
+				'minimum'  => 1,
+			),
+		);
 
 		// Get layouts list.
 		register_rest_route(
@@ -77,6 +84,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => array( $this, 'update_layout' ),
 				'permission_callback' => array( $this, 'update_layout_permission' ),
+				'args'                => $post_args,
 			)
 		);
 
@@ -88,12 +96,15 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => array( $this, 'update_gallery_items_count_notice_state' ),
 				'permission_callback' => array( $this, 'update_gallery_items_count_notice_state_permission' ),
+				'args'                => $post_args,
 			)
 		);
 
 		// Get the filter items and the gallery items for the editor preview of
 		// a Gallery Loop block.
 		if ( visual_portfolio()->supports_loop_blocks() ) {
+			$source_args = array( 'queryType' => array( 'type' => 'string' ) );
+
 			register_rest_route(
 				$namespace,
 				'/get_filter_items/',
@@ -101,6 +112,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'get_filter_items' ),
 					'permission_callback' => array( $this, 'get_filter_items_permission' ),
+					'args'                => $source_args,
 				)
 			);
 
@@ -111,6 +123,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'get_loop_items' ),
 					'permission_callback' => array( $this, 'get_loop_items_permission' ),
+					'args'                => $source_args,
 				)
 			);
 		}
@@ -717,11 +730,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * @return true|WP_Error
 	 */
 	public function update_layout_permission( $request ) {
-		$post_id = isset( $request['post_id'] ) ? intval( $request['post_id'] ) : 0;
-
-		if ( ! $post_id ) {
-			return $this->error( 'post_id_required', esc_html__( 'Post ID is required for this request.', 'visual-portfolio' ), true );
-		}
+		$post_id = (int) $request['post_id'];
 
 		// The endpoint writes the meta of a Saved Layout, so it takes no other post.
 		if ( 'vp_lists' !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
@@ -778,13 +787,9 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * @return true|WP_Error
 	 */
 	public function update_gallery_items_count_notice_state_permission( $request ) {
-		$post_id = isset( $request['post_id'] ) ? intval( $request['post_id'] ) : 0;
+		$post_id = (int) $request['post_id'];
 
-		if ( ! $post_id || ! current_user_can( 'manage_options' ) ) {
-			return $this->error( 'user_dont_have_permission', esc_html__( 'User don\'t have permissions to change options.', 'visual-portfolio' ), true );
-		}
-
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return $this->error( 'user_dont_have_permission', esc_html__( 'User don\'t have permissions to change options.', 'visual-portfolio' ), true );
 		}
 
@@ -909,7 +914,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'error_code' => $code,
 				'response'   => $response,
 			),
-			401
+			400
 		);
 	}
 }
