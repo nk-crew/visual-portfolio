@@ -600,7 +600,7 @@ it reads — no hook involved:
 | `vpf_after_loop_items` | action `( $options )` | Per-render teardown |
 | `vpf_loop_items` | filter `( $result, $options )` | Post-process `{ items, max_pages, found_items, per_page, start_page, options }`. `found_items` is the count over all pages, or null where the source does not say, and Query Total prints nothing then. A source that knows its count sets it here |
 | `vpf_loop_item_context` | filter `( $context, $item, $options )` | Add context keys to one item |
-| `vpf_loop_custom_output` | filter `( false\|string, $options, $block )` | Replace the whole item template output, before a single item is rendered. Content protection uses this. The legacy `vpf_custom_output` runs only for legacy galleries, never for a loop |
+| `vpf_loop_custom_output` | filter `( false\|string, $options, $block )` | A truthy string replaces the item template output before any item is rendered. Content protection uses this. The legacy `vpf_custom_output` runs only for legacy galleries |
 | `vpf_loop_sort_options` | filter `( $options, $loop_options )` | Sort options a loop offers, `slug => label` |
 | `vpf_loop_search` | filter `( false, $options )` | Whether an extension applies the visitor search of a loop. Until one returns true the term reaches no query. The search block renders nothing by itself either way, see below |
 | `vpf_loop_source_supports` | filter `( $supports )` | Which controls each source leaves out, `queryType => array( 'sort'\|'filter'\|'search' => bool )`. A control missing from the map is supported. The sort and filter blocks render nothing where it is false, the search block reads the loop's `content_source` instead, and the editor reads the same map for its note |
@@ -680,10 +680,10 @@ and `sort_items()`, which merge the saved items with the terms and sort them.
 Three of them need a word for sources that are neither posts nor images:
 
 - **`vpf_custom_query_result`** answers for the items *and* for the page count.
-  `Visual_Portfolio_Get::calculate_max_pages()` asks it in the same order the
-  item pipeline does, so a source that provides a query object reports its own
-  `max_num_pages` to the pagination blocks — on the front end as well as in the
-  editor.
+  The front-end pagination blocks use the page count from the item query.
+  The `get_max_pages` REST route calls
+  `Visual_Portfolio_Get::calculate_max_pages()` separately, which also reads
+  `max_num_pages` from the source's query object.
 - **`vpf_allowed_max_pages_params`** filters the allow-list of legacy options
   that survive on the way to the page count. Options a source maps its
   `sourceQuery` into are stripped unless they are registered here:
@@ -701,12 +701,12 @@ Three of them need a word for sources that are neither posts nor images:
   ```
 
   Entries are `option => type` or `option => array( type, default )`, where the
-  type is `string`, `number`, `boolean` or `array`. The options arrive in the
-  legacy format — `sourceQuery` has already been converted away.
-- **`vpf_loop_only_options`** registers a loop option that no legacy control
-  does. `Visual_Portfolio_Get::get_options()` keeps registered controls and
-  nothing else, so an option a source or a module adds is dropped before the
-  query is built unless it is listed here:
+  type is `string`, `number`, `boolean` or `array`. Send the modern query
+  attributes to `get_max_pages`. The allow-list applies to the options after
+  conversion to the legacy format.
+- **`vpf_loop_only_options`** registers options without a legacy control.
+  `Visual_Portfolio_Get::get_options()` resolves legacy controls and reads
+  supplied values for registered loop-only options:
 
   ```php
   add_filter(
@@ -924,9 +924,9 @@ events below.
 
 `vpf_parse_sitemap_images_from_blocks` filters the images a post contributes.
 The free sitemap integration walks `visual-portfolio/loop` blocks at any nesting
-depth and lists the pictures of **images** sources only, and only when the loop
-actually renders an `item-image` or `item-cover`. Posts sources add nothing: the
-posts are in the sitemap already, with the same featured images.
+depth and lists images from an **images** source when its item template
+contains an `item-image` or `item-cover` block. Posts sources contribute their
+featured images through the posts' own sitemap entries.
 
 ## Content sources
 
@@ -1208,11 +1208,10 @@ Compose onto a namespace with another `store()` call, and **add** actions rather
 than replace the ones already there. Pro adds `actions.search` to
 `visual-portfolio/loop`; free never defines it.
 
-Nothing in these modules is required for the gallery to work. Every control is a
-real link or a real form resolved by the server; the modules replace the page
-load with a region swap, and hand the navigation back to the browser whenever
-they cannot. `state.isEnhanced` is how a server-rendered fallback control — the
-submit button of a filter or sort form — knows to take itself away.
+Filter, sort and pagination navigation use links or forms the server can
+resolve. The loop module swaps regions when it can and falls back to browser
+navigation otherwise. A filter or sort form hides its submit button when
+`state.isEnhanced` is true. Carousel buttons use the item-template module.
 
 They are directives and actions and nothing else. Each is between 0.7 and 12.2 KB
 after gzip. `@wordpress/interactivity` from the WordPress bundle is the only
@@ -1428,27 +1427,29 @@ distinct combination below is a separate cacheable URL:
 
 | Variation | Cacheable | Notes |
 |---|---|---|
-| No parameters | yes | The canonical page. Indexed |
-| `vp-1-page=N` | yes | One entry per page. `noindex, follow`, with `rel="prev"`/`rel="next"` in the head |
+| No parameters | yes | The canonical page. Follows the site's indexing settings |
+| `vp-1-page=N` | yes | One entry per page. Valid pages after page one link to their available neighbors in the head |
 | `vp-1-filter=…` | yes | One entry per term shown by the filter |
 | `vp-1-sort=…` | yes | One entry per sort option |
 | `vp-1-search=…` | unbounded | One entry per term a visitor types |
-| `vp-1-{name}=…` | yes, or unbounded | An extension's own parameter, `noindex, follow` like the rest. Bounded for a set of choices, unbounded for a range a visitor types |
+| `vp-1-{name}=…` | yes, or unbounded | An extension's own parameter. Bounded for a set of choices, unbounded for a range a visitor types |
 | Combinations of the above | yes | The product of them, which is what to keep an eye on: three galleries with four filters and four sort options each is already a large surface |
 | `vpf_random_seed=…` | unbounded | See below |
 
-Nothing in the family sets `Cache-Control`, sends cookies or varies the response
-by anything but the query string, so a full-page cache can store every one of
-these safely. The Interactivity router fetches the same URLs with the same
-method, so a warmed cache serves the region swaps too.
+On pages outside the mapped portfolio archive, the WordPress `wp_robots`
+filter receives `noindex` for filters, sorts, searches, random seeds, and page
+numbers above one. It also receives `follow` unless `nofollow` is already
+set. SEO integrations can adjust these directives through the same filter.
+
+Gallery Loop navigation uses ordinary GET URLs. A public page cache can serve
+the same URLs to the browser and the Interactivity router. Follow the site's
+cache rules for authenticated visitors, who can see layouts they can edit.
 
 **Random order.** A gallery ordered randomly draws a new order on every request,
 so its pagination links carry `vpf_random_seed` to hold one order still. That
-seed is part of the URL, and a cache stores each one as a page of its own: the
-number of entries is unbounded. Either exclude the parameter from the cache key
-— the pages will then be shuffled between visits, which is what a random gallery
-is for — or do not page a random gallery at all. The editor says as much next to
-the setting.
+seed is part of the URL, so caching every seed can create an unbounded number
+of entries. Keep the seed in the cache key to preserve one order across pages,
+or bypass the page cache for seeded URLs.
 
 **Commercial cache plugins.** WP Rocket, LiteSpeed Cache and Cloudflare APO were
 not exercised: they are not installed in this repository's environment and a run
@@ -1477,13 +1478,11 @@ block is inserted from the columns of the layout around it: `vp_xl` up to two
 columns, `vp_lg` at three to five, `vp_md` beyond. It is a default, not a rule —
 the setting belongs to the user from then on.
 
-**Priority.** The first item of the first rendered page gets
-`fetchpriority="high"` and `loading="eager"`; the rest of the first row, as wide
-as the desktop column count, gets `loading="eager"`. Everything after that is
-left to `wp_get_loading_optimization_attributes()`, which counts the images
-before the gallery on the page as well, so a loop under a hero image does not
-steal its priority. `fetchpriority="high"` doubles as the marker that keeps the
-plugin's own lazy loading off the largest-paint candidate.
+**Priority.** The first item gets `fetchpriority="high"` if WordPress still has
+a high-priority image available for the request. The first row loads eagerly,
+as do the trailing slides shown up front by a repeating carousel. WordPress
+decides loading attributes for the other images. The plugin skips its own lazy
+loading on the high-priority image.
 
 ## Saved Layouts
 
@@ -1561,10 +1560,10 @@ indexed in batches, from WP-Cron and from every library request, until
 is a React page, `assets/admin/pages/saved-layouts/`, in the plugin's admin
 page frame (`assets/admin/pages/components/page.js`), built by the admin
 pages compilation of `webpack.config.js`, which bundles DataViews and uses
-WordPress's own components. It reads
-`wp/v2/vp_lists`, which carries a `vpf_layout` field (kind, source, preview
-settings and URL, usage, shortcode, edit
-link), and uses these routes of `visual-portfolio/v1`:
+WordPress's own components. It reads `wp/v2/vp_lists` in the edit context,
+which includes the `vpf_layout` field with the kind, source, preview settings
+and URL, usage, shortcode, and edit link. It also uses these routes of
+`visual-portfolio/v1`:
 
 | Route | Does |
 |---|---|
