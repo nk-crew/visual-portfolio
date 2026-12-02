@@ -6,7 +6,7 @@ import LayoutPreview from './preview';
 
 const SOURCES = [
 	{ value: 'posts', label: __('Posts', 'visual-portfolio') },
-	{ value: 'images', label: __('Images', 'visual-portfolio') },
+	{ value: 'images', label: __('Media', 'visual-portfolio') },
 	{ value: 'social', label: __('Social Feeds', 'visual-portfolio') },
 	{ value: 'taxonomies', label: __('Taxonomies', 'visual-portfolio') },
 ];

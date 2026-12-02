@@ -98,7 +98,9 @@ test.describe('Saved Layouts library', () => {
 		const masonry = page.getByRole('row', { name: /Library Masonry/ });
 		const legacy = page.getByRole('row', { name: /Library Legacy/ });
 
-		await expect(masonry).toContainText('Images');
+		await expect(
+			masonry.getByRole('cell', { name: 'Media' })
+		).toBeVisible();
 		await expect(masonry).toContainText('Masonry');
 		await expect(masonry).toContainText('1 page · 1 synced');
 		await expect(legacy).toContainText('Legacy');
