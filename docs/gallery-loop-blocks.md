@@ -1080,6 +1080,11 @@ editor's setup starts it (`gutenberg/blocks/loop/layout-defaults.js`), with a
 fresh `block_id` and the lowest `queryId` free in the post. Writes go through
 `wp_update_post()`, so revisions and the Custom Query guard apply.
 
+When `update-gallery` changes the layout alone, the gallery keeps its block
+name, items per page and pagination. Its clickable blocks keep the previous
+click action, link target and `rel`. If the gallery had no clickable block,
+the new layout takes its click action from the gallery's source.
+
 Over REST, `update-gallery` is annotated destructive and idempotent, so its
 `run` endpoint answers `DELETE` with the input in the query string, the method
 `executeAbility()` of `@wordpress/abilities` picks for it.
