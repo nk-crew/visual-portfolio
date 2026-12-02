@@ -49,7 +49,7 @@ const POSTS_ONLY = [
 ];
 
 // Items a preview draws at most: more than fill any card, at its scale.
-const PREVIEW_MAX_ITEMS = 12;
+export const PREVIEW_MAX_ITEMS = 12;
 
 const getSlug = ({ name }) => name.replace('visual-portfolio/', '');
 
