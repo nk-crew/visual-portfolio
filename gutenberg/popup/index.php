@@ -59,7 +59,6 @@ class Visual_Portfolio_Popup {
 			'build/gutenberg/popup/view',
 			array( 'visual-portfolio-popup-gallery-data' )
 		);
-		Visual_Portfolio_Assets::register_style( self::SCRIPT, 'build/gutenberg/popup/view' );
 	}
 
 	/**
@@ -221,9 +220,8 @@ class Visual_Portfolio_Popup {
 	/**
 	 * Attributes that turn an anchor into a popup trigger.
 	 *
-	 * Asking for them is what loads the lightbox - a trigger is the only thing
-	 * on a page that needs it, and an item block only knows whether it renders
-	 * one while it is rendering it.
+	 * Asking for them loads the lightbox trigger script. It fetches the
+	 * viewer and its styles on interaction.
 	 *
 	 * The `href` is not decoration: with no JavaScript - blocked, failed, turned
 	 * off - a click on a trigger opens the full size image, which is the whole
@@ -251,10 +249,6 @@ class Visual_Portfolio_Popup {
 	 * @return void
 	 */
 	public static function enqueue() {
-		if ( ! visual_portfolio()->is_pro() ) {
-			wp_enqueue_style( self::SCRIPT );
-		}
-
 		wp_enqueue_script( self::SCRIPT );
 
 		if ( self::$announced ) {
