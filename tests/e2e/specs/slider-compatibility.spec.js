@@ -129,3 +129,78 @@ test('short legacy slider keeps logical thumbnails and popup order', async ({
 		await requestUtils.deleteAllPosts();
 	}
 });
+
+for (const count of [2, 3]) {
+	for (const autoplay of [false, true]) {
+		test(`legacy fade with ${count} slides wraps and keeps ${autoplay ? 'autoplaying' : 'responding to arrows'}`, async ({
+			page,
+			requestUtils,
+		}) => {
+			await createRegularPosts({ requestUtils, count });
+			const attributes = {
+				block_id: 'fadeCompatibility',
+				content_source: 'post-based',
+				posts_source: 'post',
+				layout: 'slider',
+				items_count: count,
+				slider_effect: 'fade',
+				slider_loop: true,
+				slider_centered_slides: true,
+				slider_arrows: true,
+				slider_bullets: true,
+				slider_autoplay: autoplay ? 1 : 0,
+				slider_speed: 0.3,
+			};
+			const created = await requestUtils.rest({
+				path: '/wp/v2/pages',
+				method: 'POST',
+				data: {
+					title: 'Fade slider compatibility',
+					status: 'publish',
+					content: `<!-- wp:visual-portfolio/block ${JSON.stringify(attributes)} /-->`,
+				},
+			});
+			try {
+				await page.emulateMedia({ reducedMotion: 'no-preference' });
+				await page.goto(created.link, {
+					waitUntil: 'domcontentloaded',
+				});
+				const root = page.locator(
+					'.vp-portfolio__items-wrap.swiper-fade'
+				);
+				const bullets = page.locator(
+					'.vp-portfolio__items-bullets > .swiper-pagination-bullet'
+				);
+				const activeBullet = bullets.and(
+					page.locator('.swiper-pagination-bullet-active')
+				);
+				const next = page.locator('.vp-portfolio__items-arrow-next');
+
+				await expect(bullets).toHaveCount(count);
+				await expect(activeBullet).toHaveAttribute(
+					'data-bullet-index',
+					'0'
+				);
+				for (let step = 1; step <= count + 1; step += 1) {
+					if (!autoplay) {
+						await next.click();
+					}
+					await expect(activeBullet).toHaveAttribute(
+						'data-bullet-index',
+						String(step % count)
+					);
+					await expect
+						.poll(() => root.evaluate((el) => el.swiper.animating))
+						.toBe(false);
+				}
+			} finally {
+				await requestUtils.rest({
+					path: `/wp/v2/pages/${created.id}`,
+					method: 'DELETE',
+					params: { force: true },
+				});
+				await requestUtils.deleteAllPosts();
+			}
+		});
+	}
+}
