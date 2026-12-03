@@ -13,27 +13,31 @@ module.exports = (scopeClass) => ({
 				/keyframes$/.test(rule.parent.name)
 			)
 				return;
+			let ancestor = rule.parent;
+			while (ancestor.type === 'atrule') ancestor = ancestor.parent;
+			const nested = ancestor.type === 'rule';
 			const selectors = [];
 			selectorParser((parsed) => {
 				parsed.each((selector) => {
 					if (
-						selector.toString().trim() === ':root' ||
-						selector.toString().trim() === ':host'
+						!nested &&
+						[':root', ':host'].includes(selector.toString().trim())
 					) {
 						selectors.push(scope);
 						return;
 					}
-					for (const descendant of [false, true]) {
+					for (const descendant of nested ? [false] : [false, true]) {
 						const scoped = selector.clone();
 						if (descendant)
 							scoped.prepend(
 								selectorParser.combinator({ value: ' ' })
 							);
-						scoped.prepend(
-							selectorParser()
-								.astSync(`:where(.${scopeClass})`)
-								.first.first.clone()
-						);
+						if (!nested)
+							scoped.prepend(
+								selectorParser()
+									.astSync(`:where(.${scopeClass})`)
+									.first.first.clone()
+							);
 						const pseudo = scoped.nodes.find(
 							(node) =>
 								node.type === 'pseudo' &&
