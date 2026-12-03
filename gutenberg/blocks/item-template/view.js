@@ -129,7 +129,6 @@ const noop = () => {};
 const carousels = new WeakMap();
 const connectedThumbnails = new WeakSet();
 const travel = new WeakMap();
-const SNAP_TYPE_PROPERTY = 'scroll-snap-type';
 
 // The destination of an explicit step or a snap prediction, per carousel.
 const pending = new WeakMap();
@@ -1381,7 +1380,6 @@ function initScrub(list) {
 		return noop;
 	}
 
-	let snap = null;
 	let driver;
 	let base;
 	let dragging = null;
@@ -1406,9 +1404,6 @@ function initScrub(list) {
 					},
 				});
 			}, false);
-		} else {
-			snap = list.style.getPropertyValue(SNAP_TYPE_PROPERTY);
-			list.style.setProperty(SNAP_TYPE_PROPERTY, 'none');
 		}
 		list.classList.add(SCRUBBING_CLASS);
 		// The slide a press asked for a moment ago is not the current one any
@@ -1420,13 +1415,8 @@ function initScrub(list) {
 		if (driver) {
 			driver.release();
 			driver = undefined;
-		} else if (snap) {
-			list.style.setProperty(SNAP_TYPE_PROPERTY, snap);
-		} else if (null !== snap) {
-			list.style.removeProperty(SNAP_TYPE_PROPERTY);
 		}
 
-		snap = null;
 		list.classList.remove(SCRUBBING_CLASS);
 	};
 
@@ -1448,8 +1438,8 @@ function initScrub(list) {
 
 		if (driver) {
 			driver.setPosition(position - base);
-		} else if (null !== snap) {
-			// Reuse Carousel declines take() under reduced motion.
+		} else if (list.classList.contains(SCRUBBING_CLASS)) {
+			// Reuse Carousel declines take() under reduced motion and treats inline snap overrides as its own.
 			scrollListTo(list, position, 'instant');
 		}
 	};
