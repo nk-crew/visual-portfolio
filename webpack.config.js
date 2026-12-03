@@ -727,6 +727,7 @@ const newConfig = {
 	},
 	output: {
 		...defaultConfig.output,
+		cssChunkFilename: '[name].css?ver=[contenthash]',
 		clean: {
 			keep: shouldKeepOnClean,
 		},

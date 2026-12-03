@@ -27,6 +27,7 @@ const REUSE = '.vp-loop-lightbox';
 const POPUP = `${REUSE}, .fancybox-container`;
 const POPUP_CAPTION = `${REUSE} div.re-lightbox-caption, .fancybox-caption__body`;
 const POPUP_IMAGE = `${REUSE} .re-lightbox-slide[aria-hidden="false"] img.re-lightbox-image, .fancybox-slide--current img.fancybox-image`;
+const LIGHTBOX_SCRIPT = /\/build\/gutenberg\/popup\/lightbox\.js(?:\?|$)/;
 
 async function isPro(page) {
 	return page.evaluate(() => !!window.VPData?.pro);
@@ -461,6 +462,12 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await page.keyboard.press('ArrowRight');
 		await expectPosition(page, 2, IMAGES_COUNT);
 
+		await page.keyboard.press('ArrowLeft');
+		await expectPosition(page, 1, IMAGES_COUNT);
+
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+
 		await page.keyboard.press('Escape');
 		await expect(page.locator(POPUP)).toBeHidden();
 
@@ -476,6 +483,152 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 				)
 			)
 			.toBe(true);
+	});
+
+	test('the gallery paints while the lightbox loads and Enter opens the focused photo', async ({
+		page,
+		requestUtils,
+	}) => {
+		const { promise: viewerReady, resolve: releaseViewer } =
+			Promise.withResolvers();
+		const heldRequests = [];
+		await page.route(
+			/\/build\/gutenberg\/popup\/lightbox\.(js|css)(?:\?|$)/,
+			async (route) => {
+				heldRequests.push(route.request().resourceType());
+				await viewerReady;
+				await route.continue();
+			}
+		);
+
+		try {
+			const documentResponse = page.waitForResponse(
+				(response) =>
+					response.ok() && response.request().isNavigationRequest()
+			);
+			await publishLoop(requestUtils, page, {
+				pageTitle: 'Popup - non-blocking page load',
+				blockId: 'e2e-popup-non-blocking',
+				queryId: 1,
+				images,
+				clickAction: 'popup',
+			});
+			test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+
+			const html = await (await documentResponse).text();
+			const blockingAssets = await page.evaluate((source) => {
+				const initial = new DOMParser().parseFromString(
+					source,
+					'text/html'
+				);
+				return Array.from(
+					initial.head.querySelectorAll(
+						'script[src*="/gutenberg/popup/"], link[rel="stylesheet"][href*="/gutenberg/popup/"]'
+					)
+				)
+					.filter((asset) =>
+						asset.tagName === 'SCRIPT'
+							? !asset.defer &&
+								!asset.async &&
+								asset.type !== 'module'
+							: window.matchMedia(asset.media || 'all').matches
+					)
+					.map((asset) => asset.outerHTML);
+			}, html);
+			expect(blockingAssets).toEqual([]);
+
+			await expect
+				.poll(() => [...heldRequests].sort())
+				.toEqual(['script', 'stylesheet']);
+			await expect
+				.poll(() =>
+					page.evaluate(
+						() =>
+							performance.getEntriesByName(
+								'first-contentful-paint'
+							).length
+					)
+				)
+				.toBe(1);
+			const trigger = page.locator(TRIGGER).nth(1);
+			const image = trigger.locator('img');
+			await expect(image).toBeVisible();
+			await expect
+				.poll(() =>
+					image.evaluate(
+						(img) => img.complete && img.naturalWidth > 0
+					)
+				)
+				.toBe(true);
+			await trigger.focus();
+			await page.keyboard.press('Enter');
+			await expect(page.locator(REUSE)).toHaveCount(0);
+
+			releaseViewer();
+			await expect(page.locator(REUSE)).toHaveAttribute(
+				'data-phase',
+				'open'
+			);
+			await expectPosition(page, 2, IMAGES_COUNT);
+			await page.keyboard.press('Escape');
+			await expect(page.locator(REUSE)).toHaveCount(0);
+			await expect(trigger).toBeFocused();
+		} finally {
+			releaseViewer();
+		}
+	});
+
+	test('a direct photo link opens the requested slide in the second gallery', async ({
+		page,
+		requestUtils,
+	}) => {
+		test.skip(!process.env.CORE, 'Deep linking is provided by Pro.');
+		await requestUtils.activatePlugin('vpf-test-settings-helper');
+		const setDeepLinking = (value) =>
+			requestUtils.rest({
+				path: '/vpf-test/v1/set-option',
+				method: 'POST',
+				data: {
+					section: 'vp_popup_gallery',
+					option: 'deep_linking',
+					value,
+				},
+			});
+
+		await setDeepLinking('on');
+		try {
+			const created = await requestUtils.rest({
+				path: '/wp/v2/pages',
+				method: 'POST',
+				data: {
+					title: 'Popup - cold deep link',
+					status: 'publish',
+					content: [1, 2]
+						.map((queryId) =>
+							getLoopMarkup({
+								blockId: `e2e-popup-deep-link-${queryId}`,
+								queryId,
+								images:
+									queryId === 1 ? images.slice(0, 1) : images,
+								clickAction: 'popup',
+							})
+						)
+						.join(''),
+				},
+			});
+			pageIds.push(created.id);
+			const url = new URL(created.link);
+			url.hash = '&gid=e2e-popup-deep-link-2&pid=2';
+			const loadingViewer = page.waitForRequest(LIGHTBOX_SCRIPT);
+			await page.goto(url.href);
+			await loadingViewer;
+			await expect(page.locator(REUSE)).toBeVisible();
+			await expectPosition(page, 2, IMAGES_COUNT);
+			await page.keyboard.press('Escape');
+			await expect(page.locator(REUSE)).toHaveCount(0);
+		} finally {
+			await setDeepLinking('off');
+		}
 	});
 
 	for (const withJQuery of [false, true]) {
