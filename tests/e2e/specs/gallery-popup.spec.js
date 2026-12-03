@@ -1385,6 +1385,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 					`if (!is_dir('wp-content/mu-plugins')) mkdir('wp-content/mu-plugins'); file_put_contents('${loader}', base64_decode('${Buffer.from(proViewer).toString('base64')}'));`
 				);
 
+				let classicUrl;
 				for (const [name, content] of [
 					['legacy', legacy],
 					[
@@ -1403,6 +1404,9 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 						},
 					});
 					pageIds.push(created.id);
+					if (name === 'legacy') {
+						classicUrl = created.link;
+					}
 					await page.goto(created.link);
 					expect(await isPro(page)).toBe(true);
 
@@ -1443,7 +1447,8 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 									fancybox: '.fancybox-container',
 									photoswipe: PHOTOSWIPE,
 								}[vendor]
-							)
+							),
+							`Opens the classic gallery on the ${name} page`
 						).toBeVisible();
 
 						if (vendor === 'reuse') {
@@ -1457,22 +1462,20 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 									.locator('.vp-portfolio__item-img > a')
 									.nth(1)
 							).toBeFocused();
-
-							if (name === 'legacy') {
-								await page.route(LIGHTBOX_SCRIPT, (route) =>
-									route.abort()
-								);
-								await page.reload();
-								const link = page
-									.locator('.vp-portfolio__item-img > a')
-									.first();
-								const href = await link.getAttribute('href');
-								await link.click();
-								await page.waitForURL(href);
-								await page.unroute(LIGHTBOX_SCRIPT);
-							}
 						}
 					}
+				}
+				if (vendor === 'reuse') {
+					await page.route(LIGHTBOX_SCRIPT, (route) => route.abort());
+					await page.goto(classicUrl);
+					const link = page
+						.locator(
+							'.vp-portfolio__item a.vp-portfolio__item-meta'
+						)
+						.first();
+					const href = await link.getAttribute('href');
+					await link.click();
+					await page.waitForURL(href);
 				}
 			} finally {
 				runPHP(`if (is_file('${loader}')) unlink('${loader}');`);
