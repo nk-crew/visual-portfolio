@@ -1,19 +1,7 @@
 import { getElement, store } from '@wordpress/interactivity';
 
+import { connectLayout, LAYOUT_STORE } from './_connect-layout';
 import { syncColumns } from './auto-columns';
-import { getJustifiedOptions, startJustified, startMasonry } from './layouts';
-
-/**
- * The layouts of the Gallery Item Template that need a browser.
- *
- * Grid and tiles are stylesheet alone and never load this module. Justified,
- * masonry and carousel are owned here end to end.
- *
- * Nothing here is required for a gallery to be readable: justified rows and
- * masonry lanes are laid out by their stylesheet before the script runs, and a
- * carousel is a scroll container, which swipes, scrolls and takes the keyboard
- * with no script at all.
- */
 
 const LIST_SELECTOR = '.wp-block-visual-portfolio-item-template';
 const ITEM_SELECTOR = '.wp-block-visual-portfolio-item-template__item';
@@ -72,11 +60,6 @@ const MOVED_ROUND_CLASS = 'vp-carousel-moved-round';
 const COPY_COVER_PROPERTY = '--vp-carousel-copy-cover';
 const COPY_CONTAIN_PROPERTY = '--vp-carousel-copy-contain';
 const EDGE_FADE_CLASS = 'vp-carousel-edge-fade';
-
-// Dispatched on the list by the family store once the router has swapped the
-// region in. An event rather than a cross-store call: the two modules load
-// independently and neither is guaranteed to be evaluated first.
-const RELAYOUT_EVENT = 'vp-relayout';
 
 // Listened for on the list, so that a script that is not a module of ours can
 // drive a carousel - the Pro lightbox scrolls one to the slide it is showing
@@ -338,17 +321,6 @@ function observeItems(list, onAppend) {
 	observer.observe(list, { childList: true });
 
 	return () => observer.disconnect();
-}
-
-/**
- * Lay a justified gallery out.
- *
- * @param {HTMLElement} list Item template list.
- *
- * @return {Function} Teardown.
- */
-function initJustified(list) {
-	return startJustified(list, getJustifiedOptions(list));
 }
 
 /**
@@ -2442,30 +2414,7 @@ function getListOf(element) {
 	return element.closest(LOOP_SELECTOR)?.querySelector(LIST_SELECTOR) || null;
 }
 
-/**
- * Start the layout a list says it was rendered as.
- *
- * @param {HTMLElement} list Item template list.
- *
- * @return {Function|undefined} Teardown, when the layout has one.
- */
-function startListLayout(list, restore) {
-	if ('justified' === list.dataset.vpLayout) {
-		return initJustified(list);
-	}
-
-	if ('masonry' === list.dataset.vpLayout) {
-		return startMasonry(list);
-	}
-
-	if ('carousel' === list.dataset.vpLayout) {
-		return initCarousel(list, restore);
-	}
-
-	return undefined;
-}
-
-store('visual-portfolio/item-template', {
+store(LAYOUT_STORE, {
 	state: {
 		// Read by the markup rather than by this module: a control that only
 		// works with a script is hidden until there is one.
@@ -2553,44 +2502,11 @@ store('visual-portfolio/item-template', {
 		},
 	},
 	callbacks: {
-		/**
-		 * Lay the items out.
-		 *
-		 * The list says which layout it was rendered as, so a region that comes
-		 * back from the server with a different one is laid out as that one.
-		 *
-		 * @return {Function|undefined} Teardown, when the layout has one.
-		 */
-		initLayout() {
-			const { ref } = getElement();
-
-			let teardown = startListLayout(ref);
-
-			if (!teardown) {
-				return undefined;
-			}
-
-			// A region swap replaces the items but keeps the list, so this
-			// callback never runs again and the layout would go on measuring
-			// the page before it. The loop announces the swap. A carousel that
-			// is started again is put back on the slide it was showing: a
-			// visitor who pressed Load More on the third slide is owed the
-			// third slide.
-			const relayout = () => {
-				const showing =
-					'carousel' === ref.dataset.vpLayout
-						? getCurrentSlide(ref)
-						: undefined;
-
-				teardown();
-				teardown = startListLayout(ref, showing) || noop;
-			};
-
-			ref.addEventListener(RELAYOUT_EVENT, relayout);
-
-			return () => {
-				ref.removeEventListener(RELAYOUT_EVENT, relayout);
-				teardown();
+		initLayout: connectLayout,
+		startCarousel(list, showing) {
+			return {
+				destroy: initCarousel(list, showing),
+				getCurrentSlide: () => getCurrentSlide(list),
 			};
 		},
 	},

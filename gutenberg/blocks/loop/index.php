@@ -97,6 +97,7 @@ class Visual_Portfolio_Block_Loop {
 					'module_dependencies' => array(
 						'visual-portfolio-block-loop-view',
 						Visual_Portfolio_Block_Item_Template::VIEW_MODULE,
+						Visual_Portfolio_Block_Item_Template::LAYOUTS_MODULE,
 						Visual_Portfolio_Block_Item_Cover::VIEW_MODULE,
 					),
 				)

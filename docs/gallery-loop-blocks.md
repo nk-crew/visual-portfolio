@@ -1211,7 +1211,8 @@ without any change here.
 | Store | Module | What it does |
 |---|---|---|
 | `visual-portfolio/loop` | `build/gutenberg/blocks/loop/view.js` | Navigation of the whole family: `actions.navigate`, `actions.navigateTo`, `actions.loadMore`, `callbacks.observeInfinite`, `state.isLoading`, `state.ariaLiveMessage`, `state.isEnhanced` |
-| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/view.js` | Justified, masonry and carousel layouts, the carousel controls (`actions.carouselPrev`, `actions.carouselNext`, `actions.carouselGoTo`, `actions.carouselAutoplayToggle`) |
+| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/layouts-view.js` | Justified and masonry layouts |
+| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/view.js` | Carousel layout and controls (`actions.carouselPrev`, `actions.carouselNext`, `actions.carouselGoTo`, `actions.carouselAutoplayToggle`) |
 | `visual-portfolio/item-cover` | `build/gutenberg/blocks/item-cover/view.js` | The `fly` effect only |
 
 Compose onto a namespace with another `store()` call, and **add** actions rather

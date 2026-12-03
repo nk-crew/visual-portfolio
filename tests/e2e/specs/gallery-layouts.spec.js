@@ -811,6 +811,13 @@ test.describe('Gallery Item Template layouts', () => {
 
 		const list = page.locator(LIST);
 
+		await expect(
+			page.locator('link[href*="/item-template/carousel.css"]')
+		).toHaveCount(0);
+		await expect(
+			page.locator('script[src*="/item-template/view.js"]')
+		).toHaveCount(0);
+
 		// Where the engine has no Grid Lanes, the library's script packs them.
 		if (
 			!(await list.evaluate(() => CSS.supports('display', 'grid-lanes')))
@@ -866,6 +873,37 @@ test.describe('Gallery Item Template layouts', () => {
 	// Pictures of four shapes: rows of one shape would hide a picture box that
 	// ignores the proportion it was laid out with.
 	const shapedImages = [];
+
+	test('a justified gallery and a carousel work on the same page', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoops(requestUtils, page, 'Layouts - mixed', [
+			{
+				blockId: 'e2e-mixed-rows',
+				images,
+				layout: { layoutType: 'justified' },
+			},
+			{
+				blockId: 'e2e-mixed-carousel',
+				queryId: 2,
+				images,
+				layout: {
+					layoutType: 'carousel',
+					layoutColumnsMode: 'manual',
+					layoutColumnCount: 1,
+				},
+				carousel: ['loop-carousel-next'],
+			},
+		]);
+
+		const rows = page.locator(`${LIST}.vp-layout-justified`);
+		await expect(rows).toHaveAttribute('data-re-justified', /.+/);
+
+		const carousel = page.locator(`${LIST}.vp-layout-carousel`);
+		await page.locator(NEXT_ARROW).click();
+		await expect.poll(() => getRestingSlide(carousel)).toBe(1);
+	});
 
 	async function getShapedImages(requestUtils) {
 		if (!shapedImages.length) {
@@ -1151,6 +1189,12 @@ test.describe('Gallery Item Template layouts', () => {
 
 		await expect(list).toHaveClass(/vp-layout-carousel/);
 		await expect(list).toHaveAttribute('tabindex', '0');
+		await expect(
+			page.locator('head link[href*="/item-template/carousel.css"]')
+		).toHaveCount(1);
+		await expect(
+			page.locator('script[src*="/item-template/layouts-view.js"]')
+		).toHaveCount(0);
 
 		const style = await list.evaluate((node) => {
 			const computed = window.getComputedStyle(node);
