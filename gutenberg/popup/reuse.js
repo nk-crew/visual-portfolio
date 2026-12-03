@@ -372,7 +372,9 @@ export function openReuse(items, index, gallery) {
 				? 'side'
 				: 'bottom'
 			: false,
-		thumbnailsVisible: !!settings.thumbs_auto_start,
+		thumbnailsVisible: !!(isLoop
+			? settings.thumbs_auto_start
+			: settings.classic_thumbs_auto_start),
 		loop: !!isLoop || settings.loop !== false,
 		history: false,
 		slots: {

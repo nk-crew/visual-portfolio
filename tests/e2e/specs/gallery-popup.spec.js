@@ -449,13 +449,22 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		// The picture and the title of every item open it, and it holds each
 		// item once.
 		await expect(page.locator(TRIGGER)).toHaveCount(IMAGES_COUNT * 2);
-		if (!(await isPro(page))) {
+		const pro = await isPro(page);
+		if (!pro) {
 			expect(await page.evaluate(() => window.jQuery)).toBeUndefined();
+			await page.evaluate(() => {
+				window.VPData.settingsPopupGallery.classic_thumbs_auto_start = true;
+			});
 		}
 
 		await page.locator(TRIGGER).nth(1).click();
 
 		await expect(page.locator(POPUP)).toBeVisible();
+		if (!pro) {
+			await expect(
+				page.locator(`${REUSE} .re-lightbox-thumbnails`)
+			).toHaveCount(0);
+		}
 		await expectPosition(page, 1, IMAGES_COUNT);
 		await expect(page.locator(POPUP_CAPTION)).toContainText(TITLE_TEXT);
 

@@ -808,7 +808,7 @@ class Visual_Portfolio_Assets {
 				'show_close_button'                => Visual_Portfolio_Settings::get_option( 'show_close_button', 'vp_popup_gallery' ),
 
 				'show_thumbs'                      => Visual_Portfolio_Settings::get_option( 'show_thumbs', 'vp_popup_gallery' ),
-				'thumbs_auto_start'                => Visual_Portfolio_Settings::get_option( 'thumbs_auto_start', 'vp_popup_gallery' ),
+				'classic_thumbs_auto_start'        => Visual_Portfolio_Settings::get_option( 'thumbs_auto_start', 'vp_popup_gallery' ),
 				'thumbs_position'                  => Visual_Portfolio_Settings::get_option( 'thumbs_position', 'vp_popup_gallery' ),
 				'show_download_button'             => Visual_Portfolio_Settings::get_option( 'show_download_button', 'vp_popup_gallery' ),
 				'show_slideshow'                   => Visual_Portfolio_Settings::get_option( 'show_slideshow', 'vp_popup_gallery' ),
