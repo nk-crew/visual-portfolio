@@ -1673,7 +1673,7 @@ test.describe('Gallery Item Template layouts', () => {
 
 			await page.mouse.move(box.x + 1, y);
 			await page.mouse.down();
-			await page.mouse.move(box.x + box.width * 0.6, y, { steps: 8 });
+			await page.mouse.move(box.x + box.width * 0.6, y);
 			await settle(list);
 
 			expect(Math.abs(await offset(3))).toBeLessThan(2);
