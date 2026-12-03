@@ -1022,6 +1022,44 @@ test.describe('Saved Layouts synced with Gallery Loops', () => {
 		).not.toBeChecked();
 	});
 
+	test('a Gallery Loop Saved Layout shortcode renders without jQuery', async ({
+		page,
+		requestUtils,
+	}) => {
+		test.skip(!!process.env.CORE, 'This checks the Free frontend assets.');
+
+		const image = await requestUtils.uploadMedia(
+			getFixturePath('image-300x200.jpeg')
+		);
+		await requestUtils.rest({
+			method: 'POST',
+			path: `/wp/v2/vp_lists/${layoutId}`,
+			data: {
+				content: loopMarkup(
+					{
+						queryType: 'images',
+						imagesQuery: { images: [{ id: image.id }] },
+					},
+					{ layoutType: 'grid' },
+					'<!-- wp:visual-portfolio/item-image /-->'
+				),
+			},
+		});
+		const post = await requestUtils.createPage({
+			title: 'Gallery Loop shortcode',
+			status: 'publish',
+			content: `<!-- wp:shortcode -->[visual_portfolio id="${layoutId}"]<!-- /wp:shortcode -->`,
+		});
+
+		await page.context().clearCookies();
+		await page.goto(post.link);
+
+		await expect(page.locator('.vp-block-loop img')).toBeVisible();
+		expect(await page.evaluate(() => typeof window.jQuery)).toBe(
+			'undefined'
+		);
+	});
+
 	test('a blank PHP canvas loads a Saved Layout rendered after the head', async ({
 		page,
 		requestUtils,
