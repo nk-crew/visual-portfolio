@@ -51,9 +51,9 @@ test.describe('Block icons', () => {
 				svg.querySelectorAll(
 					'[fill^="url(#"], [mask^="url(#"]'
 				).forEach((element) => {
-					const reference =
-						element.getAttribute('fill') ||
-						element.getAttribute('mask');
+					const reference = ['fill', 'mask']
+						.map((name) => element.getAttribute(name))
+						.find((value) => value?.startsWith('url(#'));
 					const target = document.getElementById(
 						reference.slice(5, -1)
 					);
