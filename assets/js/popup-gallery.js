@@ -82,6 +82,16 @@ $(document).on('extendClass.vpf', (event, VP) => {
 					return;
 				}
 
+				if (
+					e.button ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.shiftKey ||
+					e.altKey
+				) {
+					return;
+				}
+
 				items[index].linkEl = this;
 				const opened = VPPopupAPI.open(items, index, self);
 				if (opened === false) {

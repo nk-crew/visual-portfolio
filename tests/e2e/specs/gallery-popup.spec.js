@@ -1474,6 +1474,13 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 						)
 						.first();
 					const href = await link.getAttribute('href');
+					const opened = page.context().waitForEvent('page');
+					await link.click({ modifiers: ['ControlOrMeta'] });
+					const tab = await opened;
+					await tab.waitForURL(href);
+					await tab.close();
+					await expect(page).toHaveURL(classicUrl);
+
 					await link.click();
 					await page.waitForURL(href);
 				}
