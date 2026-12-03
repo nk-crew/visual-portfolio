@@ -1468,7 +1468,14 @@ function initScrub(list) {
 	// for a plain carousel as soon as it is given back, and a repeating one is
 	// walked to the nearest slide the way an arrow walks it.
 	const land = (fraction) => {
+		const fallback = !driver && list.classList.contains(SCRUBBING_CLASS);
+
 		freeSnap();
+
+		if (fallback) {
+			// A resize during a scrub can leave Reuse Carousel measuring the temporary snap mode.
+			carousels.get(list)?.refresh();
+		}
 
 		if (!isRepeating(list)) {
 			return;

@@ -214,7 +214,7 @@ $carousel-peek: min(var(--vp-carousel-peek, 0px), 25cqw);
 		}
 
 		&.vp-carousel-is-scrubbing {
-			scroll-snap-type: none;
+			scroll-snap-type: none !important;
 			scroll-behavior: auto;
 		}
 

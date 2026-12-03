@@ -1664,6 +1664,9 @@ test.describe('Gallery Item Template layouts', () => {
 					timeout: 15000,
 				}
 			);
+			await page.addStyleTag({
+				content: `html body ${LIST}.vp-layout-carousel.vp-carousel-snap-center { scroll-snap-type: x mandatory; }`,
+			});
 
 			// Three fifths of six slides is the fourth one, which starts no page
 			// at two per press and is still held where it would rest.
