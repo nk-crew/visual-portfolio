@@ -54,15 +54,7 @@ function openLoopLightbox(items, index, gallery) {
 }
 
 if (useReuse) {
-	for (const type of ['pointerover', 'focusin']) {
-		document.addEventListener(type, (event) => {
-			if (
-				event.target.closest?.(TRIGGER_SELECTOR)?.closest(LOOP_SELECTOR)
-			) {
-				preloadViewer();
-			}
-		});
-	}
+	preloadViewer();
 
 	document.addEventListener('keydown', (event) => {
 		if (event.key === 'Escape') {

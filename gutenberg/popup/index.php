@@ -57,7 +57,9 @@ class Visual_Portfolio_Popup {
 		Visual_Portfolio_Assets::register_script(
 			self::SCRIPT,
 			'build/gutenberg/popup/view',
-			array( 'visual-portfolio-popup-gallery-data' )
+			array( 'visual-portfolio-popup-gallery-data' ),
+			null,
+			array( 'strategy' => 'defer' )
 		);
 	}
 
@@ -221,7 +223,7 @@ class Visual_Portfolio_Popup {
 	 * Attributes that turn an anchor into a popup trigger.
 	 *
 	 * Asking for them loads the lightbox trigger script. It fetches the
-	 * viewer and its styles on interaction.
+	 * viewer and its styles without blocking the page render.
 	 *
 	 * The `href` is not decoration: with no JavaScript - blocked, failed, turned
 	 * off - a click on a trigger opens the full size image, which is the whole

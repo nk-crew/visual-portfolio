@@ -2,4 +2,4 @@
 "visual-portfolio": patch
 ---
 
-Gallery Loop pages load the lightbox only when a visitor interacts with a photo or follows a direct lightbox link.
+Gallery Loop pages load the lightbox in the background so it can be ready while the gallery appears.

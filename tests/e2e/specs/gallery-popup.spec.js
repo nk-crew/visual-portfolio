@@ -28,8 +28,6 @@ const POPUP = `${REUSE}, .fancybox-container`;
 const POPUP_CAPTION = `${REUSE} div.re-lightbox-caption, .fancybox-caption__body`;
 const POPUP_IMAGE = `${REUSE} .re-lightbox-slide[aria-hidden="false"] img.re-lightbox-image, .fancybox-slide--current img.fancybox-image`;
 const LIGHTBOX_SCRIPT = /\/build\/gutenberg\/popup\/lightbox\.js(?:\?|$)/;
-const LIGHTBOX_STYLE = /\/build\/gutenberg\/popup\/lightbox\.css(?:\?|$)/;
-const EAGER_LIGHTBOX_STYLE = /\/build\/gutenberg\/popup\/view\.css(?:\?|$)/;
 
 async function isPro(page) {
 	return page.evaluate(() => !!window.VPData?.pro);
@@ -487,47 +485,86 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			.toBe(true);
 	});
 
-	test('focus starts loading the lightbox and Enter opens it once the styles arrive', async ({
+	test('the gallery paints while the lightbox loads and Enter opens the focused photo', async ({
 		page,
 		requestUtils,
 	}) => {
-		const { promise: stylesReady, resolve: releaseStyles } =
+		const { promise: viewerReady, resolve: releaseViewer } =
 			Promise.withResolvers();
-		await page.route(LIGHTBOX_STYLE, async (route) => {
-			await stylesReady;
-			await route.continue();
-		});
-		const requests = [];
-		page.on('request', (request) => {
-			if (
-				LIGHTBOX_SCRIPT.test(request.url()) ||
-				LIGHTBOX_STYLE.test(request.url()) ||
-				EAGER_LIGHTBOX_STYLE.test(request.url())
-			) {
-				requests.push(request.resourceType());
+		const heldRequests = [];
+		await page.route(
+			/\/build\/gutenberg\/popup\/lightbox\.(js|css)(?:\?|$)/,
+			async (route) => {
+				heldRequests.push(route.request().resourceType());
+				await viewerReady;
+				await route.continue();
 			}
-		});
+		);
 
 		try {
+			const documentResponse = page.waitForResponse(
+				(response) =>
+					response.ok() && response.request().isNavigationRequest()
+			);
 			await publishLoop(requestUtils, page, {
-				pageTitle: 'Popup - lazy keyboard open',
-				blockId: 'e2e-popup-lazy-keyboard',
+				pageTitle: 'Popup - non-blocking page load',
+				blockId: 'e2e-popup-non-blocking',
 				queryId: 1,
 				images,
 				clickAction: 'popup',
 			});
 			test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
-			expect(requests).toEqual([]);
 
-			const trigger = page.locator(TRIGGER).nth(1);
-			await trigger.focus();
+			const html = await (await documentResponse).text();
+			const blockingAssets = await page.evaluate((source) => {
+				const initial = new DOMParser().parseFromString(
+					source,
+					'text/html'
+				);
+				return Array.from(
+					initial.head.querySelectorAll(
+						'script[src*="/gutenberg/popup/"], link[rel="stylesheet"][href*="/gutenberg/popup/"]'
+					)
+				)
+					.filter((asset) =>
+						asset.tagName === 'SCRIPT'
+							? !asset.defer &&
+								!asset.async &&
+								asset.type !== 'module'
+							: window.matchMedia(asset.media || 'all').matches
+					)
+					.map((asset) => asset.outerHTML);
+			}, html);
+			expect(blockingAssets).toEqual([]);
+
 			await expect
-				.poll(() => [...requests].sort())
+				.poll(() => [...heldRequests].sort())
 				.toEqual(['script', 'stylesheet']);
+			await expect
+				.poll(() =>
+					page.evaluate(
+						() =>
+							performance.getEntriesByName(
+								'first-contentful-paint'
+							).length
+					)
+				)
+				.toBe(1);
+			const trigger = page.locator(TRIGGER).nth(1);
+			const image = trigger.locator('img');
+			await expect(image).toBeVisible();
+			await expect
+				.poll(() =>
+					image.evaluate(
+						(img) => img.complete && img.naturalWidth > 0
+					)
+				)
+				.toBe(true);
+			await trigger.focus();
 			await page.keyboard.press('Enter');
 			await expect(page.locator(REUSE)).toHaveCount(0);
 
-			releaseStyles();
+			releaseViewer();
 			await expect(page.locator(REUSE)).toHaveAttribute(
 				'data-phase',
 				'open'
@@ -537,7 +574,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			await expect(page.locator(REUSE)).toHaveCount(0);
 			await expect(trigger).toBeFocused();
 		} finally {
-			releaseStyles();
+			releaseViewer();
 		}
 	});
 
