@@ -8,7 +8,17 @@ const VIEWER = '.vp-loop-lightbox[data-phase="open"]';
 function wpEval(code) {
 	return execFileSync(
 		'npm',
-		['run', 'wp-env', '--', 'run', 'tests-cli', 'wp', 'eval', code],
+		[
+			'run',
+			'--silent',
+			'wp-env',
+			'--',
+			'run',
+			'tests-cli',
+			'wp',
+			'eval',
+			code,
+		],
 		{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
 	).trim();
 }
@@ -54,8 +64,9 @@ test.describe('Lightbox for WordPress images', () => {
 		pageId = id;
 		pageUrl = link;
 		settings = wpEval(
-			"echo base64_encode( wp_json_encode( get_option( 'vp_popup_gallery' ) ) );"
-		);
+			"printf( 'VP_POPUP_SETTINGS=%s', base64_encode( wp_json_encode( get_option( 'vp_popup_gallery' ) ) ) );"
+		).match(/^VP_POPUP_SETTINGS=([A-Za-z0-9+/=]+)$/m)?.[1];
+		expect(settings).toBeTruthy();
 	});
 
 	test.afterAll(async ({ requestUtils }) => {

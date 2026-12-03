@@ -17,7 +17,8 @@ const IMAGE_LINK = [
 ].join(', ');
 
 function parseImage(link) {
-	const image = link.querySelector(':scope > img, :scope > picture img');
+	const media = link.querySelector(':scope > img, :scope > picture');
+	const image = media?.matches('img') ? media : media?.querySelector('img');
 	if (
 		!image ||
 		!/\.(avif|bmp|gif|jfif|jpe?g|jpe|png|svg|tiff?|webp)$/i.test(
@@ -35,7 +36,7 @@ function parseImage(link) {
 
 	return {
 		type: 'image',
-		el: image,
+		el: media,
 		linkEl: link,
 		src: link.href,
 		caption: caption?.matches('figcaption')

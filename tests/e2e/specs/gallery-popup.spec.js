@@ -1368,7 +1368,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 				block_id: 'e2e-legacy-vendor',
 				setup_wizard: 'false',
 				content_source: 'images',
-				images: [{ id: images[0].id }],
+				images: images.slice(0, 2).map(({ id }) => ({ id })),
 				items_click_action: 'popup_gallery',
 				layout: 'grid',
 			})} /-->`;
@@ -1445,6 +1445,33 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 								}[vendor]
 							)
 						).toBeVisible();
+
+						if (vendor === 'reuse') {
+							await expectPosition(page, 1, 2);
+							await page.keyboard.press('ArrowRight');
+							await expectPosition(page, 2, 2);
+							await page.keyboard.press('Escape');
+							await expect(page.locator(REUSE)).toHaveCount(0);
+							await expect(
+								page
+									.locator('.vp-portfolio__item-img > a')
+									.nth(1)
+							).toBeFocused();
+
+							if (name === 'legacy') {
+								await page.route(LIGHTBOX_SCRIPT, (route) =>
+									route.abort()
+								);
+								await page.reload();
+								const link = page
+									.locator('.vp-portfolio__item-img > a')
+									.first();
+								const href = await link.getAttribute('href');
+								await link.click();
+								await page.waitForURL(href);
+								await page.unroute(LIGHTBOX_SCRIPT);
+							}
+						}
 					}
 				}
 			} finally {

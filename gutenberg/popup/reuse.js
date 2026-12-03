@@ -11,13 +11,18 @@ import './reuse.scss';
 const { __, settingsPopupGallery: settings } = window.VPData;
 let active;
 
+function getItemLink(item, isLoop) {
+	return (
+		item?.linkEl ||
+		(!isLoop && item?.el?.querySelector('.vp-portfolio__item-img > a'))
+	);
+}
+
 function toSlide(item, isLoop) {
 	const image = item.el?.matches('img')
 		? item.el
 		: item.el?.querySelector('img');
-	const link =
-		item.linkEl ||
-		(!isLoop && item.el?.querySelector('.vp-portfolio__item-img > a'));
+	const link = getItemLink(item, isLoop);
 	const template = window.VPPopupAPI.parseItem(item.el);
 	const caption = document.createElement('template');
 	caption.innerHTML =
@@ -42,7 +47,10 @@ function toSlide(item, isLoop) {
 		previewSrc: poster || image?.currentSrc || item.srcSmall,
 		thumbnailSrc:
 			item.srcSmall ||
-			(!isLoop && (image?.currentSrc || item.src)) ||
+			(!isLoop &&
+				(poster ||
+					image?.currentSrc ||
+					(item.type === 'image' && item.src))) ||
 			undefined,
 		raw: item,
 	};
@@ -471,13 +479,16 @@ export function openReuse(items, index, gallery) {
 	);
 	lightbox.on('closed', (event) => {
 		const item = lightbox.getState().item?.raw;
+		const link = getItemLink(item, isLoop);
 		const focused = document.activeElement;
 		if (
 			settings.restore_focus &&
-			item?.linkEl?.isConnected &&
-			(focused === document.body || item.el?.contains(focused))
+			link?.isConnected &&
+			(focused === document.body ||
+				item.el?.contains(focused) ||
+				(!isLoop && focused === getItemLink(selected, isLoop)))
 		) {
-			item.linkEl.focus({ preventScroll: true });
+			link.focus({ preventScroll: true });
 		}
 		clear();
 		emit('destroyPopup', [lightbox, event]);

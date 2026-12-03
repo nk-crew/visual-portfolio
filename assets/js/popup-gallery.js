@@ -72,13 +72,28 @@ $(document).on('extendClass.vpf', (event, VP) => {
 				});
 
 				// Let's open popup once item index found.
-				if (index !== -1) {
-					e.preventDefault();
-					if (VPPopupAPI.vendor === 'reuse') {
-						items[index].linkEl = this;
-					}
-					VPPopupAPI.open(items, index, self);
+				if (index === -1) {
+					return;
 				}
+
+				if (VPPopupAPI.vendor !== 'reuse') {
+					e.preventDefault();
+					VPPopupAPI.open(items, index, self);
+					return;
+				}
+
+				items[index].linkEl = this;
+				const opened = VPPopupAPI.open(items, index, self);
+				if (opened === false) {
+					return;
+				}
+
+				e.preventDefault();
+				Promise.resolve(opened).then((result) => {
+					if (result === false && this.isConnected) {
+						window.location.assign(this.href);
+					}
+				});
 			}
 		);
 	};
