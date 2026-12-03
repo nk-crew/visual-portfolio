@@ -14,7 +14,7 @@ const legacyBlockName = 'nk/visual-portfolio';
 
 const settings = {
 	icon: {
-		foreground: '#2540CC',
+		foreground: '#757575',
 		src: <BlockIcon width="20" height="20" />,
 	},
 	edit,
