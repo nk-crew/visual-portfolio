@@ -2590,6 +2590,44 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(position, { timeout: 10000 }).toBeGreaterThan(0);
 	});
 
+	test('a free-scrolling carousel keeps its position when the bar is released', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - free-scrolling carousel scrub',
+			blockId: 'e2e-carousel-free-scroll-scrub',
+			images: await getShapedImages(requestUtils),
+			layout: {
+				layoutType: 'carousel',
+				carouselAutoWidth: true,
+				carouselSlideHeight: '400px',
+				carouselFreeScroll: true,
+			},
+			carousel: [['loop-carousel-indicator', { indicator: 'progress' }]],
+		});
+
+		const list = page.locator(LIST);
+		const bar = page.locator(`${NAV} [role="slider"]`);
+		await expect(list).toHaveClass(/re-carousel/);
+		await bar.scrollIntoViewIfNeeded();
+
+		const box = await bar.boundingBox();
+		const y = box.y + box.height / 2;
+		const position = () => list.evaluate((node) => node.scrollLeft);
+
+		await page.mouse.move(box.x + 1, y);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.53, y);
+		await settle(list);
+		const held = await position();
+		expect(held).toBeGreaterThan(0);
+
+		await page.mouse.up();
+		await settle(list);
+		expect(Math.abs((await position()) - held)).toBeLessThan(2);
+	});
+
 	test('a carousel that moves on its own can be stopped', async ({
 		page,
 		requestUtils,

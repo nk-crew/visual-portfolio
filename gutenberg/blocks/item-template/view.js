@@ -1468,16 +1468,25 @@ function initScrub(list) {
 	// for a plain carousel as soon as it is given back, and a repeating one is
 	// walked to the nearest slide the way an arrow walks it.
 	const land = (fraction) => {
-		const fallback = !driver && list.classList.contains(SCRUBBING_CLASS);
+		const carousel =
+			!driver && list.classList.contains(SCRUBBING_CLASS)
+				? carousels.get(list)
+				: undefined;
 
 		freeSnap();
 
-		if (fallback) {
-			// A resize during a scrub can leave Reuse Carousel measuring the temporary snap mode.
-			carousels.get(list)?.refresh();
-		}
+		const position =
+			carousel && !isRepeating(list)
+				? getScrollPosition(list)
+				: undefined;
+
+		// A resize during a scrub can leave Reuse Carousel measuring the temporary snap mode.
+		carousel?.refresh();
 
 		if (!isRepeating(list)) {
+			if (undefined !== position) {
+				scrollListTo(list, position, 'instant');
+			}
 			return;
 		}
 
