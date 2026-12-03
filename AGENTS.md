@@ -41,6 +41,10 @@ included, is the user's call: ask before building it.
 - Visual Portfolio Pro's CI runs these E2E specs with Pro active (`CORE=true`, this repo as its `core-plugin` submodule). A test that asserts what free shows without Pro must skip itself, inside the test, when `process.env.CORE` is set or `VPGutenbergVariables.pro` is true. `npm run lint` fails on a test that checks a Pro note (`Go Pro`, `utm_campaign`, a `vpf-*pro-*` class) without that skip; the rule is `tests/e2e/pro-skip.grit`.
 - A locator must still find the same element when Pro adds settings, panels or options.
 
+- Verify Classic gallery CSS on a published page with a block theme and a classic theme.
+  For migrations, press Save without unrelated edits and check both the stored block markup
+  and the published page in each theme.
+
 ## Commands
 
 | Task | Command |
@@ -66,6 +70,19 @@ checked out into. Keep it that way — scripts and E2E specs depend on that path
 
 For a quick look without Docker, `npm run play` boots the plugin in WordPress
 Playground (WebAssembly, ~10s). It uses SQLite and cannot run the PHP unit suite.
+
+Use one wp-env start at a time per checkout, including starts from `ci:local` and the test scripts.
+Run PHPUnit and Playwright in sequence. PHPUnit reinstalls the test database that Playwright uses.
+When interrupting `ci:local`, stop its whole process group and confirm it has exited before retrying.
+
+When testing a pinned WordPress version, check `wp core version` in the relevant container before
+and after the suite. Use a fresh `WP_ENV_HOME` per core version and keep it set for all commands
+against that stack. Stop the previous stack before reusing its ports. A core switch in the same
+home can leave Docker mounting the old WordPress or PHPUnit directory.
+
+Set `SCRIPT_DEBUG` through wp-env configuration. Check the effective constant with
+`npm run wp-env -- run tests-cli wp eval 'var_export( SCRIPT_DEBUG );'` before a debug-sensitive
+test, and check again after restoring it. A restart can leave a manual `wp-config.php` edit in place.
 
 ## Worktrees
 
