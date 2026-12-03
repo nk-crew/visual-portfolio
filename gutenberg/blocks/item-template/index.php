@@ -66,6 +66,20 @@ class Visual_Portfolio_Block_Item_Template {
 		// Pro's screen counts, printed at the same weight, come after the
 		// ladder steps and win over them.
 		add_action( 'enqueue_block_assets', array( $this, 'add_screen_style' ), 5 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_classic_carousel_style' ) );
+	}
+
+	/**
+	 * Load carousel CSS before paint on classic templates that print late styles in the footer.
+	 *
+	 * @return void
+	 */
+	public function enqueue_classic_carousel_style() {
+		if ( wp_is_block_theme() || ( wp_should_load_block_assets_on_demand() && has_action( 'wp_template_enhancement_output_buffer_started', 'wp_hoist_late_printed_styles' ) ) ) {
+			return;
+		}
+
+		wp_enqueue_style( self::STYLE . '-carousel' );
 	}
 
 	/**
