@@ -10,7 +10,7 @@ module.exports = async function verifyLibrary(
 ) {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.setContent(
-		`<div class="foreign swiper"><div class="swiper-wrapper"><div class="swiper-slide">External</div></div></div><div class="${scopeClass}" style="width:600px"><div class="foreign swiper"><div class="swiper-wrapper"><div class="swiper-slide">Nested external</div></div></div></div><div id="fixtures"></div>`
+		`<div class="foreign swiper"><div class="swiper-wrapper"><div class="swiper-slide">External</div></div></div><div class="${scopeClass}" style="width:600px"><div class="foreign swiper"><div class="swiper-wrapper"><div class="swiper-slide">Nested external</div></div></div></div><div class="${scopeClass} swiper swiper-horizontal"></div><button class="foreign swiper-button-next">External arrow</button><div id="fixtures"></div>`
 	);
 	const snapshot = () =>
 		Array.from(
