@@ -4,8 +4,11 @@ module.exports = (scopeClass) => ({
 	postcssPlugin: 'scope-swiper',
 	Once(root) {
 		const scope = `.${scopeClass}`;
-		const guard = selectorParser().astSync(
-			`:not(:where(${scope} .swiper:not(${scope}), ${scope} .swiper:not(${scope}) *, ${scope} .swiper-container:not(${scope}), ${scope} .swiper-container:not(${scope}) *))`
+		const external = `${scope} .swiper:not(${scope}), ${scope} .swiper:not(${scope}) *, ${scope} .swiper-container:not(${scope}), ${scope} .swiper-container:not(${scope}) *`;
+		const guard = selectorParser().astSync(`:not(:where(${external}))`)
+			.first.first;
+		const nestedGuard = selectorParser().astSync(
+			`:where(:is(${scope}, ${scope} *):not(${external}))`
 		).first.first;
 		root.walkRules((rule) => {
 			if (
@@ -13,35 +16,41 @@ module.exports = (scopeClass) => ({
 				/keyframes$/.test(rule.parent.name)
 			)
 				return;
+			let ancestor = rule.parent;
+			while (ancestor.type === 'atrule') ancestor = ancestor.parent;
+			const nested = ancestor.type === 'rule';
+			const targetGuard = nested ? nestedGuard : guard;
 			const selectors = [];
 			selectorParser((parsed) => {
 				parsed.each((selector) => {
 					if (
-						selector.toString().trim() === ':root' ||
-						selector.toString().trim() === ':host'
+						!nested &&
+						[':root', ':host'].includes(selector.toString().trim())
 					) {
 						selectors.push(scope);
 						return;
 					}
-					for (const descendant of [false, true]) {
+					for (const descendant of nested ? [false] : [false, true]) {
 						const scoped = selector.clone();
 						if (descendant)
 							scoped.prepend(
 								selectorParser.combinator({ value: ' ' })
 							);
-						scoped.prepend(
-							selectorParser()
-								.astSync(`:where(.${scopeClass})`)
-								.first.first.clone()
-						);
+						if (!nested)
+							scoped.prepend(
+								selectorParser()
+									.astSync(`:where(.${scopeClass})`)
+									.first.first.clone()
+							);
 						const pseudo = scoped.nodes.find(
 							(node) =>
 								node.type === 'pseudo' &&
 								(node.value.startsWith('::') ||
 									[':before', ':after'].includes(node.value))
 						);
-						if (pseudo) scoped.insertBefore(pseudo, guard.clone());
-						else scoped.append(guard.clone());
+						if (pseudo)
+							scoped.insertBefore(pseudo, targetGuard.clone());
+						else scoped.append(targetGuard.clone());
 						selectors.push(scoped.toString());
 					}
 				});
