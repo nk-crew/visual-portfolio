@@ -25,9 +25,8 @@
 	overflow-wrap: anywhere;
 }
 
-// The :not() outranks a theme's `.editor-styles-wrapper a` rule in the editor
-// canvas.
-:where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination):not(.is-style-fill) a:where(:not(.is-active)) {
+// Outranks a theme's `.editor-styles-wrapper a` rule in the editor canvas.
+:where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination) :is(a.vp-block-loop-filter-item, a.vp-block-loop-sort__item, a.vp-block-loop-pagination-next, a.vp-block-loop-pagination-previous, a.vp-block-loop-pagination-trigger, .vp-block-loop-pagination-numbers > a):where(:not(.is-active)) {
 	text-decoration-line: none;
 
 	&:hover {
