@@ -14,7 +14,7 @@ export default Object.keys(registeredControls.layout.options).map((name) => {
 		title: data.title,
 		icon: data.icon
 			? {
-					foreground: '#2540CC',
+					foreground: '#757575',
 					src: <RawHTML>{data.icon}</RawHTML>,
 				}
 			: null,
