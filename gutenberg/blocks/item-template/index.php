@@ -24,6 +24,11 @@ class Visual_Portfolio_Block_Item_Template {
 	const VIEW_MODULE = 'visual-portfolio-block-item-template-view';
 
 	/**
+	 * Identifier of the masonry and justified script module.
+	 */
+	const LAYOUTS_MODULE = 'visual-portfolio-block-item-template-layouts-view';
+
+	/**
 	 * Interactivity store of the layouts.
 	 *
 	 * A store of its own rather than the family store: the layouts are the one
@@ -237,7 +242,10 @@ class Visual_Portfolio_Block_Item_Template {
 		Visual_Portfolio_Assets::register_style( self::STYLE, 'build/gutenberg/blocks/item-template/style' );
 		wp_style_add_data( self::STYLE, 'rtl', 'replace' );
 
-		Visual_Portfolio_Assets::register_style( self::STYLE . '-editor', 'build/gutenberg/blocks/item-template/editor' );
+		Visual_Portfolio_Assets::register_style( self::STYLE . '-carousel', 'build/gutenberg/blocks/item-template/carousel', array( self::STYLE ) );
+		wp_style_add_data( self::STYLE . '-carousel', 'rtl', 'replace' );
+
+		Visual_Portfolio_Assets::register_style( self::STYLE . '-editor', 'build/gutenberg/blocks/item-template/editor', array( self::STYLE . '-carousel' ) );
 		wp_style_add_data( self::STYLE . '-editor', 'rtl', 'replace' );
 
 		wp_register_style(
@@ -252,17 +260,18 @@ class Visual_Portfolio_Block_Item_Template {
 		// announces, and does nothing where the browser has the timelines.
 		Visual_Portfolio_Assets::register_script( self::TIMELINES, 'build/gutenberg/blocks/item-template/timelines' );
 
-		$view_module = 'build/gutenberg/blocks/item-template/view';
-		$asset       = Visual_Portfolio_Assets::get_asset_file( $view_module, 'script' );
-
-		// Registered, never declared as `viewScriptModule`: metadata would load
-		// it for every gallery, and grid and tiles are stylesheet alone.
-		wp_register_script_module(
-			self::VIEW_MODULE,
-			visual_portfolio()->plugin_url . $view_module . '.js',
-			$asset['dependencies'],
-			$asset['version']
+		$modules = array(
+			self::VIEW_MODULE    => 'view',
+			self::LAYOUTS_MODULE => 'layouts-view',
 		);
+
+		foreach ( $modules as $module => $name ) {
+			$path  = 'build/gutenberg/blocks/item-template/' . $name;
+			$asset = Visual_Portfolio_Assets::get_asset_file( $path, 'script' );
+
+			wp_register_script_module( $module, visual_portfolio()->plugin_url . $path . '.js', $asset['dependencies'], $asset['version'] );
+			wp_interactivity()->add_client_navigation_support_to_script_module( $module );
+		}
 
 		register_block_type_from_metadata(
 			visual_portfolio()->plugin_path . 'gutenberg/blocks/item-template',
@@ -1305,10 +1314,7 @@ class Visual_Portfolio_Block_Item_Template {
 
 		switch ( $layout_type ) {
 			case 'masonry':
-				// Grid Lanes lays masonry out in the stylesheet; elsewhere the
-				// module places the items the same way.
-				$this->enqueue_view_module();
-
+				wp_enqueue_script_module( self::LAYOUTS_MODULE );
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
 				break;
 
@@ -1319,8 +1325,7 @@ class Visual_Portfolio_Block_Item_Template {
 				break;
 
 			case 'justified':
-				$this->enqueue_view_module();
-
+				wp_enqueue_script_module( self::LAYOUTS_MODULE );
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
 
 				$last_row = isset( $attributes['justifiedLastRow'] ) ? (string) $attributes['justifiedLastRow'] : 'left';
@@ -1331,6 +1336,7 @@ class Visual_Portfolio_Block_Item_Template {
 				break;
 
 			case 'carousel':
+				wp_enqueue_style( self::STYLE . '-carousel' );
 				wp_enqueue_style( self::CAROUSEL_STYLE );
 				$this->enqueue_view_module();
 
