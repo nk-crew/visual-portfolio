@@ -1,5 +1,8 @@
 {
 	"core": null,
+	"config": {
+		"AUTOMATIC_UPDATER_DISABLED": true
+	},
 	"themes": ["./tests/themes/empty-theme"],
 	"mappings": {
 		"wp-content/plugins/visual-portfolio": ".",
