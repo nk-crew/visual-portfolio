@@ -449,13 +449,22 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		// The picture and the title of every item open it, and it holds each
 		// item once.
 		await expect(page.locator(TRIGGER)).toHaveCount(IMAGES_COUNT * 2);
-		if (!(await isPro(page))) {
+		const pro = await isPro(page);
+		if (!pro) {
 			expect(await page.evaluate(() => window.jQuery)).toBeUndefined();
+			await page.evaluate(() => {
+				window.VPData.settingsPopupGallery.classic_thumbs_auto_start = true;
+			});
 		}
 
 		await page.locator(TRIGGER).nth(1).click();
 
 		await expect(page.locator(POPUP)).toBeVisible();
+		if (!pro) {
+			await expect(
+				page.locator(`${REUSE} .re-lightbox-thumbnails`)
+			).toHaveCount(0);
+		}
 		await expectPosition(page, 1, IMAGES_COUNT);
 		await expect(page.locator(POPUP_CAPTION)).toContainText(TITLE_TEXT);
 
@@ -1330,7 +1339,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			.toEqual({ index: 3, isPlaying: false });
 	});
 
-	for (const vendor of ['fancybox', 'photoswipe']) {
+	for (const vendor of ['reuse', 'fancybox', 'photoswipe']) {
 		test(`Reuse loads only what the page needs with ${vendor} selected`, async ({
 			admin,
 			page,
@@ -1368,7 +1377,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 				block_id: 'e2e-legacy-vendor',
 				setup_wizard: 'false',
 				content_source: 'images',
-				images: [{ id: images[0].id }],
+				images: images.slice(0, 2).map(({ id }) => ({ id })),
 				items_click_action: 'popup_gallery',
 				layout: 'grid',
 			})} /-->`;
@@ -1385,6 +1394,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 					`if (!is_dir('wp-content/mu-plugins')) mkdir('wp-content/mu-plugins'); file_put_contents('${loader}', base64_decode('${Buffer.from(proViewer).toString('base64')}'));`
 				);
 
+				let classicUrl;
 				for (const [name, content] of [
 					['legacy', legacy],
 					[
@@ -1403,25 +1413,28 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 						},
 					});
 					pageIds.push(created.id);
+					if (name === 'legacy') {
+						classicUrl = created.link;
+					}
 					await page.goto(created.link);
 					expect(await isPro(page)).toBe(true);
 
-					const loadsVendor = name !== 'reuse';
+					const hasClassic = name !== 'reuse';
 					await expect(
 						page.locator('script[id="jquery-core-js"]')
-					).toHaveCount(Number(loadsVendor));
+					).toHaveCount(Number(hasClassic));
 					for (const candidate of ['fancybox', 'photoswipe']) {
 						await expect(
 							page.locator(
 								`script[id="visual-portfolio-plugin-${candidate}-js"]`
 							)
 						).toHaveCount(
-							Number(loadsVendor && vendor === candidate)
+							Number(hasClassic && vendor === candidate)
 						);
 					}
 					expect(
 						await page.evaluate(() => typeof window.jQuery)
-					).toBe(loadsVendor ? 'function' : 'undefined');
+					).toBe(hasClassic ? 'function' : 'undefined');
 
 					if (name !== 'legacy') {
 						await page.locator(TRIGGER).first().click();
@@ -1429,7 +1442,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 						await page.keyboard.press('Escape');
 						await expect(page.locator(REUSE)).toHaveCount(0);
 					}
-					if (loadsVendor) {
+					if (hasClassic) {
 						await page
 							.locator(
 								'.vp-portfolio__item a.vp-portfolio__item-meta'
@@ -1438,12 +1451,47 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 							.click();
 						await expect(
 							page.locator(
-								vendor === 'fancybox'
-									? '.fancybox-container'
-									: PHOTOSWIPE
-							)
+								{
+									reuse: REUSE,
+									fancybox: '.fancybox-container',
+									photoswipe: PHOTOSWIPE,
+								}[vendor]
+							),
+							`Opens the classic gallery on the ${name} page`
 						).toBeVisible();
+
+						if (vendor === 'reuse') {
+							await expectPosition(page, 1, 2);
+							await page.keyboard.press('ArrowRight');
+							await expectPosition(page, 2, 2);
+							await page.keyboard.press('Escape');
+							await expect(page.locator(REUSE)).toHaveCount(0);
+							await expect(
+								page
+									.locator('.vp-portfolio__item-img > a')
+									.nth(1)
+							).toBeFocused();
+						}
 					}
+				}
+				if (vendor === 'reuse') {
+					await page.route(LIGHTBOX_SCRIPT, (route) => route.abort());
+					await page.goto(classicUrl);
+					const link = page
+						.locator(
+							'.vp-portfolio__item a.vp-portfolio__item-meta'
+						)
+						.first();
+					const href = await link.getAttribute('href');
+					const opened = page.context().waitForEvent('page');
+					await link.click({ modifiers: ['ControlOrMeta'] });
+					const tab = await opened;
+					await tab.waitForURL(href);
+					await tab.close();
+					await expect(page).toHaveURL(classicUrl);
+
+					await link.click();
+					await page.waitForURL(href);
 				}
 			} finally {
 				runPHP(`if (is_file('${loader}')) unlink('${loader}');`);
@@ -1490,6 +1538,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		};
 
 		try {
+			await setVendor(admin, page, 'fancybox');
 			await setWordPressImages(true);
 			await page.goto(loopUrl);
 			await page.evaluate((url) => {

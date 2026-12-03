@@ -11,8 +11,18 @@ import './reuse.scss';
 const { __, settingsPopupGallery: settings } = window.VPData;
 let active;
 
-function toSlide(item) {
-	const image = item.el?.querySelector('img');
+function getItemLink(item, isLoop) {
+	return (
+		item?.linkEl ||
+		(!isLoop && item?.el?.querySelector('.vp-portfolio__item-img > a'))
+	);
+}
+
+function toSlide(item, isLoop) {
+	const image = item.el?.matches('img')
+		? item.el
+		: item.el?.querySelector('img');
+	const link = getItemLink(item, isLoop);
 	const template = window.VPPopupAPI.parseItem(item.el);
 	const caption = document.createElement('template');
 	caption.innerHTML =
@@ -32,10 +42,16 @@ function toSlide(item) {
 					!item.isAlbumImage &&
 					image?.naturalWidth
 						? image
-						: item.linkEl
+						: link || null
 			: null,
 		previewSrc: poster || image?.currentSrc || item.srcSmall,
-		thumbnailSrc: item.srcSmall,
+		thumbnailSrc:
+			item.srcSmall ||
+			(!isLoop &&
+				(poster ||
+					image?.currentSrc ||
+					(item.type === 'image' && item.src))) ||
+			undefined,
 		raw: item,
 	};
 
@@ -325,8 +341,10 @@ function toolbarSlot(context, shareUrl) {
 
 export function openReuse(items, index, gallery) {
 	const api = window.VPPopupAPI;
+	const root = gallery?.$item[0];
+	const isLoop = root?.matches('.vp-block-loop');
 	const selected = items[index];
-	const slides = items.map(toSlide).filter(Boolean);
+	const slides = items.map((item) => toSlide(item, isLoop)).filter(Boolean);
 	const start = slides.findIndex(({ raw }) => raw === selected);
 
 	if (start < 0) {
@@ -347,9 +365,17 @@ export function openReuse(items, index, gallery) {
 		content: [embed(), iframe(), video(), html()],
 		controls,
 		imageClick: settings.click_to_zoom ? 'zoom' : 'none',
-		thumbnails: settings.show_thumbs ? 'bottom' : false,
-		thumbnailsVisible: !!settings.thumbs_auto_start,
-		loop: true,
+		thumbnails: settings.show_thumbs
+			? !isLoop &&
+				window.VPData.pro &&
+				settings.thumbs_position === 'vertical'
+				? 'side'
+				: 'bottom'
+			: false,
+		thumbnailsVisible: !!(isLoop
+			? settings.thumbs_auto_start
+			: settings.classic_thumbs_auto_start),
+		loop: !!isLoop || settings.loop !== false,
 		history: false,
 		slots: {
 			footer: captionSlot,
@@ -375,7 +401,23 @@ export function openReuse(items, index, gallery) {
 		},
 	};
 
-	gallery.emitEvent('beforeInitPopup', [options, slides, start]);
+	function emit(event, args) {
+		api.emitEvent(event, args, gallery);
+		if (!isLoop) {
+			const name = event.replace(
+				/[A-Z]/g,
+				(letter) => `-${letter.toLowerCase()}`
+			);
+			(root || document).dispatchEvent(
+				new window.CustomEvent(`vp-${name}`, {
+					bubbles: true,
+					detail: [gallery ?? null, ...args],
+				})
+			);
+		}
+	}
+
+	emit('beforeInitPopup', [options, slides, start]);
 	active?.destroy();
 	if (api.instance) {
 		api.close();
@@ -384,9 +426,10 @@ export function openReuse(items, index, gallery) {
 	const viewerOptions = { ...options };
 	delete viewerOptions.shareUrl;
 	const lightbox = createLightbox(viewerOptions);
-	const stopsSlideshowAtEnd = window.VPData.pro
-		? settings.loop === false
-		: options.loop === false;
+	const stopsSlideshowAtEnd =
+		isLoop && window.VPData.pro
+			? settings.loop === false
+			: options.loop === false;
 	if (stopsSlideshowAtEnd) {
 		lightbox.subscribe((state) => {
 			if (state.isPlaying && !state.canNext) lightbox.pause();
@@ -396,7 +439,7 @@ export function openReuse(items, index, gallery) {
 	const { close, append } = api;
 	const closeReuse = () => lightbox.close();
 	const appendReuse = (more = []) => {
-		const added = more.map(toSlide).filter(Boolean);
+		const added = more.map((item) => toSlide(item, isLoop)).filter(Boolean);
 		lightbox.append(added);
 		rawItems.push(...added.map(({ raw }) => raw));
 	};
@@ -428,32 +471,35 @@ export function openReuse(items, index, gallery) {
 		}
 	});
 	lightbox.on('beforechange', (event) =>
-		gallery.emitEvent('beforeChangePopup', [lightbox, event])
+		emit('beforeChangePopup', [lightbox, event])
 	);
 	lightbox.on('change', (event) =>
-		gallery.emitEvent('afterChangePopup', [lightbox, event])
+		emit('afterChangePopup', [lightbox, event])
 	);
 	lightbox.on('beforeclose', (event) =>
-		gallery.emitEvent('beforeClosePopup', [lightbox, event])
+		emit('beforeClosePopup', [lightbox, event])
 	);
 	lightbox.on('closed', (event) => {
 		const item = lightbox.getState().item?.raw;
+		const link = getItemLink(item, isLoop);
 		const focused = document.activeElement;
 		if (
 			settings.restore_focus &&
-			item?.linkEl?.isConnected &&
-			(focused === document.body || item.el?.contains(focused))
+			link?.isConnected &&
+			(focused === document.body ||
+				item.el?.contains(focused) ||
+				(!isLoop && focused === getItemLink(selected, isLoop)))
 		) {
-			item.linkEl.focus({ preventScroll: true });
+			link.focus({ preventScroll: true });
 		}
 		clear();
-		gallery.emitEvent('destroyPopup', [lightbox, event]);
+		emit('destroyPopup', [lightbox, event]);
 	});
 
 	// Reuse falls back to the element focused before open when there is no origin.
 	if (
 		!settings.restore_focus &&
-		gallery.$item[0].contains(document.activeElement)
+		(root || selected.linkEl)?.contains(document.activeElement)
 	) {
 		document.activeElement.blur();
 	}
@@ -475,6 +521,6 @@ export function openReuse(items, index, gallery) {
 		return false;
 	}
 
-	gallery.emitEvent('initPopup', [options, slides, start, lightbox]);
+	emit('initPopup', [options, slides, start, lightbox]);
 	return true;
 }

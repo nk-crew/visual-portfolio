@@ -10,57 +10,8 @@ const LOOP_SELECTOR = '.vp-block-loop';
 
 const galleries = new WeakMap();
 let lastUid = 0;
-let viewer;
-let openReuse;
-let pendingOpen;
-
-function preloadViewer() {
-	viewer ??= import(
-		/* webpackChunkName: "gutenberg/popup/lightbox" */ './reuse'
-	)
-		.then((module) => {
-			openReuse = module.openReuse;
-		})
-		.catch(() => {
-			viewer = undefined;
-		});
-
-	return viewer;
-}
-
-function openLoopLightbox(items, index, gallery) {
-	if (openReuse) {
-		return openReuse(items, index, gallery);
-	}
-
-	const request = {};
-	const url = window.location.href;
-	pendingOpen = request;
-
-	return preloadViewer().then(() => {
-		if (pendingOpen !== request) {
-			return;
-		}
-
-		pendingOpen = undefined;
-		if (
-			window.location.href === url &&
-			gallery.$item[0].isConnected &&
-			items[index]?.el?.isConnected
-		) {
-			return openReuse ? openReuse(items, index, gallery) : false;
-		}
-	});
-}
-
 if (useReuse) {
-	preloadViewer();
-
-	document.addEventListener('keydown', (event) => {
-		if (event.key === 'Escape') {
-			pendingOpen = undefined;
-		}
-	});
+	window.VPPopupAPI.preloadReuse();
 }
 
 /**
@@ -106,7 +57,7 @@ function getGallery(loop) {
 		};
 
 		if (useReuse) {
-			gallery[LOOP_POPUP_OPEN] = openLoopLightbox;
+			gallery[LOOP_POPUP_OPEN] = window.VPPopupAPI.openReuse;
 		}
 
 		galleries.set(loop, gallery);

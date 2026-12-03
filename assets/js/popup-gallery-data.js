@@ -1,14 +1,67 @@
 import { LOOP_POPUP_OPEN } from '../../gutenberg/popup/open';
 
+import { initWordPressImageLightbox } from './_wordpress-image-lightbox';
+
 const { VPData } = window;
 const { settingsPopupGallery } = VPData;
 const templatesSupport = 'content' in document.createElement('template');
+
+const useReuse = settingsPopupGallery.vendor === 'reuse';
+let viewer;
+let openViewer;
+let pendingOpen;
+
+function preloadReuse() {
+	viewer ??= import(
+		/* webpackChunkName: "gutenberg/popup/lightbox" */ '../../gutenberg/popup/reuse'
+	)
+		.then((module) => {
+			openViewer = module.openReuse;
+		})
+		.catch(() => {
+			viewer = undefined;
+		});
+
+	return viewer;
+}
+
+function openReuse(items, index, gallery) {
+	if (openViewer) {
+		return openViewer(items, index, gallery);
+	}
+
+	const request = {};
+	const url = window.location.href;
+	pendingOpen = request;
+
+	return preloadReuse().then(() => {
+		if (pendingOpen !== request) {
+			return;
+		}
+
+		pendingOpen = undefined;
+		const root = gallery?.$item[0];
+		if (
+			window.location.href === url &&
+			(!root || root.isConnected) &&
+			items[index]?.el?.isConnected
+		) {
+			return openViewer ? openViewer(items, index, gallery) : false;
+		}
+	});
+}
+
+document.addEventListener('keydown', (event) => {
+	if (event.key === 'Escape') {
+		pendingOpen = undefined;
+	}
+});
 
 /*
  * Global Popup Gallery API.
  */
 const VPPopupAPI = {
-	vendor: false,
+	vendor: useReuse ? 'reuse' : false,
 
 	vendors: [
 		{
@@ -75,10 +128,16 @@ const VPPopupAPI = {
 	],
 
 	init() {},
+	preloadReuse,
+	openReuse,
 	open(items, index, self) {
-		return self?.[LOOP_POPUP_OPEN]?.(items, index, self);
+		const open = self?.[LOOP_POPUP_OPEN] || (useReuse && openReuse);
+
+		return open ? open(items, index, self) : false;
 	},
-	close() {},
+	close() {
+		pendingOpen = undefined;
+	},
 	append() {},
 
 	/**
@@ -456,3 +515,11 @@ const VPPopupAPI = {
 };
 
 window.VPPopupAPI = VPPopupAPI;
+
+if (useReuse) {
+	preloadReuse();
+}
+
+if (settingsPopupGallery.enable_on_wordpress_images) {
+	initWordPressImageLightbox(VPPopupAPI);
+}
