@@ -1330,7 +1330,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			.toEqual({ index: 3, isPlaying: false });
 	});
 
-	for (const vendor of ['fancybox', 'photoswipe']) {
+	for (const vendor of ['reuse', 'fancybox', 'photoswipe']) {
 		test(`Reuse loads only what the page needs with ${vendor} selected`, async ({
 			admin,
 			page,
@@ -1406,22 +1406,22 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 					await page.goto(created.link);
 					expect(await isPro(page)).toBe(true);
 
-					const loadsVendor = name !== 'reuse';
+					const hasClassic = name !== 'reuse';
 					await expect(
 						page.locator('script[id="jquery-core-js"]')
-					).toHaveCount(Number(loadsVendor));
+					).toHaveCount(Number(hasClassic));
 					for (const candidate of ['fancybox', 'photoswipe']) {
 						await expect(
 							page.locator(
 								`script[id="visual-portfolio-plugin-${candidate}-js"]`
 							)
 						).toHaveCount(
-							Number(loadsVendor && vendor === candidate)
+							Number(hasClassic && vendor === candidate)
 						);
 					}
 					expect(
 						await page.evaluate(() => typeof window.jQuery)
-					).toBe(loadsVendor ? 'function' : 'undefined');
+					).toBe(hasClassic ? 'function' : 'undefined');
 
 					if (name !== 'legacy') {
 						await page.locator(TRIGGER).first().click();
@@ -1429,7 +1429,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 						await page.keyboard.press('Escape');
 						await expect(page.locator(REUSE)).toHaveCount(0);
 					}
-					if (loadsVendor) {
+					if (hasClassic) {
 						await page
 							.locator(
 								'.vp-portfolio__item a.vp-portfolio__item-meta'
@@ -1438,9 +1438,11 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 							.click();
 						await expect(
 							page.locator(
-								vendor === 'fancybox'
-									? '.fancybox-container'
-									: PHOTOSWIPE
+								{
+									reuse: REUSE,
+									fancybox: '.fancybox-container',
+									photoswipe: PHOTOSWIPE,
+								}[vendor]
 							)
 						).toBeVisible();
 					}
@@ -1490,6 +1492,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		};
 
 		try {
+			await setVendor(admin, page, 'fancybox');
 			await setWordPressImages(true);
 			await page.goto(loopUrl);
 			await page.evaluate((url) => {

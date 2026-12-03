@@ -139,13 +139,15 @@ test.describe('legacy gallery hover @webkit', () => {
 					await page.mouse.move(0, 0);
 					await item.tap();
 					const popup = page.locator(
-						'.fancybox-is-open, .pswp--open'
+						'.vp-loop-lightbox, .fancybox-is-open, .pswp--open'
 					);
 					await expect(popup).toBeVisible();
 					await page.keyboard.press('Escape');
 					await expect(popup).toHaveCount(0);
 					await expect(
-						page.locator('.fancybox-container, .pswp--open')
+						page.locator(
+							'.vp-loop-lightbox, .fancybox-container, .pswp--open'
+						)
 					).toHaveCount(0);
 				}
 			});
