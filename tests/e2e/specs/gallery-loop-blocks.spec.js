@@ -333,6 +333,9 @@ test.describe('Gallery Loop blocks', () => {
 				const activeFilter = surface.locator(
 					'.vp-block-loop-filter-item.is-active'
 				);
+				const otherFilter = surface
+					.locator('a.vp-block-loop-filter-item:not(.is-active)')
+					.first();
 				const currentPage = surface.locator(
 					'.vp-block-loop-pagination-numbers .is-active'
 				);
@@ -349,6 +352,9 @@ test.describe('Gallery Loop blocks', () => {
 				await expect
 					.soft(activeFilter)
 					.toHaveCSS('text-decoration-line', 'underline');
+				await expect
+					.soft(otherFilter)
+					.toHaveCSS('text-decoration-line', 'none');
 				await expect
 					.soft(currentPage)
 					.toHaveCSS('text-decoration-line', 'underline');
