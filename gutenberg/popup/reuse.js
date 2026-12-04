@@ -44,6 +44,7 @@ function toSlide(item, isLoop) {
 						? image
 						: link || null
 			: null,
+		focusTarget: settings.restore_focus ? link : undefined,
 		previewSrc: poster || image?.currentSrc || item.srcSmall,
 		thumbnailSrc:
 			item.srcSmall ||
@@ -488,7 +489,7 @@ export function openReuse(items, index, gallery) {
 			link?.isConnected &&
 			(focused === document.body ||
 				item.el?.contains(focused) ||
-				(!isLoop && focused === getItemLink(selected, isLoop)))
+				focused === getItemLink(selected, isLoop))
 		) {
 			link.focus({ preventScroll: true });
 		}
