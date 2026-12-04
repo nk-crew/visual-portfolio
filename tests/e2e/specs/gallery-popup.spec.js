@@ -1275,6 +1275,35 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(title).toBeFocused();
 	});
 
+	test('Reuse returns visible keyboard focus to the current cover after paging', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - current cover focus',
+			blockId: 'e2e-popup-current-cover-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			cover: true,
+		});
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+		const covers = page.locator(
+			'.wp-block-visual-portfolio-item-cover__link[data-vp-popup]'
+		);
+		await covers.first().focus();
+		await page.keyboard.press('Enter');
+		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await page.keyboard.press('Escape');
+		await expect(page.locator(REUSE)).toHaveCount(0);
+		await expect(covers.nth(1)).toBeFocused();
+		await expect(
+			covers.nth(1).and(page.locator(':focus-visible'))
+		).toHaveCount(1);
+	});
+
 	test('Free Share uses the open image when no extension supplies an address', async ({
 		page,
 		requestUtils,
