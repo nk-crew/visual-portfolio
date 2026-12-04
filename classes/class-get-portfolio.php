@@ -3506,8 +3506,8 @@ class Visual_Portfolio_Get {
 			$popup_output = self::popup_video_output( $popup_video, $args );
 		}
 
-		$default_image = $popup_image && $popup_output ? array(
-			'id'     => $img_id,
+		$default_image = $popup_output && isset( $popup_image['id'] ) ? array(
+			'id'     => $popup_image['id'],
 			'markup' => $popup_output,
 		) : array();
 
@@ -3516,7 +3516,7 @@ class Visual_Portfolio_Get {
 		 *
 		 * @param string|false $popup_output Default popup markup.
 		 * @param array        $args Item arguments.
-		 * @param array        $default_image Attachment lookup ID and unfiltered markup of the default image, if present.
+		 * @param array        $default_image Rendered image ID (zero for a URL image) and its unfiltered markup, if present.
 		 */
 		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args, $default_image );
 
