@@ -1473,6 +1473,7 @@ class Visual_Portfolio_Block_Item_Template {
 					array(
 						'data-wp-interactive'     => Visual_Portfolio_Block_Loop::STORE,
 						'data-wp-init'            => $init,
+						'data-wp-init---images'   => 'callbacks.watchImages',
 						'data-wp-bind--aria-busy' => 'state.isLoading',
 					)
 				)
