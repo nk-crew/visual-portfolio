@@ -186,6 +186,28 @@ class ClassExternalImages extends WP_UnitTestCase {
 		$this->assertSame( 0, $data['width'] );
 		$this->assertSame( 0, $data['height'] );
 		$this->assertSame( 'Outside', $data['item_title'] );
+	}
+
+	/**
+	 * The lightbox of an image without a size keeps no attachment id and its address.
+	 *
+	 * @return void
+	 */
+	public function test_popup_markup_without_a_size() {
+		$this->skip_without_loop_blocks();
+
+		$item = array_merge(
+			Visual_Portfolio_Get::default_item_args( array() ),
+			array(
+				'title'        => 'Outside',
+				'image_id'     => 0,
+				'image_url'    => self::URL,
+				'image_width'  => 0,
+				'image_height' => 0,
+				'no_image'     => 42,
+				'allow_popup'  => true,
+			)
+		);
 
 		$default_image = null;
 		$capture = static function ( $markup, $args, $image ) use ( &$default_image ) {
