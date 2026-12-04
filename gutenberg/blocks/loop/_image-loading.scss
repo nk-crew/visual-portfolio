@@ -1,0 +1,18 @@
+.vp-loop-image-pending {
+	background-color: #eee;
+}
+
+:where(html.vp-lazyload-enabled) :where(.wp-block-visual-portfolio-item-image:not(:has(> a)), .wp-block-visual-portfolio-item-image > a, .wp-block-visual-portfolio-item-cover__media):has(img.vp-loop-image:is(.vp-lazyload, .vp-lazyloading))::before {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background-color: #eee;
+	border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vp-loop-image {
+		--vp-lazyload-transition-duration: 0s;
+	}
+}

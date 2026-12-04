@@ -158,7 +158,7 @@ class Visual_Portfolio_Block_Item_Cover {
 			// the item sits in the gallery.
 			is_array( $context['vp/itemImageLoading'] ?? null ) ? $context['vp/itemImageLoading'] : array(),
 			array(
-				'class' => 'wp-block-visual-portfolio-item-cover__image-background',
+				'class' => 'wp-block-visual-portfolio-item-cover__image-background vp-loop-image',
 				'style' => implode( ';', $styles ),
 			)
 		);
