@@ -1160,7 +1160,7 @@ class Visual_Portfolio_Block_Item_Template {
 			}
 		}
 
-		$result = $options ? Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ) ) : false;
+		$result = $options ? Visual_Portfolio_Get::get_loop_items_with_options( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ), $options ) : false;
 
 		// An empty list is still printed: it is the node the front end replaces
 		// when the loop navigates. A no results block is a later phase.

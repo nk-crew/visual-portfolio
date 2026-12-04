@@ -92,6 +92,33 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @return void
+	 */
+	public function test_custom_output_stops_the_gallery_before_it_resolves_items() {
+		add_filter(
+			'vpf_loop_custom_output',
+			static function ( $output, $options ) {
+				return 'render-test' === $options['id'] ? '<p>Gallery unavailable.</p>' : $output;
+			},
+			10,
+			2
+		);
+		add_action(
+			'vpf_before_loop_items',
+			static function ( $options ) {
+				if ( 'render-test' === $options['id'] ) {
+					throw new RuntimeException( 'The replaced gallery tried to resolve items.' );
+				}
+			}
+		);
+
+		$output = $this->render_loop( '<!-- wp:visual-portfolio/item-image /-->' );
+
+		$this->assertStringContainsString( '<p>Gallery unavailable.</p>', $output );
+		$this->assertStringNotContainsString( 'wp-block-visual-portfolio-item-template__item', $output );
+	}
+
+	/**
 	 * The first picture is the one worth fetching first, and its row is not
 	 * deferred.
 	 *

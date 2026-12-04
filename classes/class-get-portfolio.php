@@ -1275,6 +1275,20 @@ class Visual_Portfolio_Get {
 	 * @return array|bool
 	 */
 	public static function get_loop_items( $atts, $query_id = null ) {
+		return self::get_loop_items_with_options( $atts, $query_id, null );
+	}
+
+	/**
+	 * Resolve loop items using the options already checked by the item template.
+	 *
+	 * @internal
+	 *
+	 * @param array           $atts raw loop attributes used for the cache key.
+	 * @param int|string|null $query_id id of the loop, or null for the legacy parameters.
+	 * @param array|null      $options result of get_options() for these attributes, or null to resolve it.
+	 * @return array|bool
+	 */
+	public static function get_loop_items_with_options( $atts, $query_id, $options ) {
 		if ( ! is_array( $atts ) ) {
 			return false;
 		}
@@ -1292,7 +1306,7 @@ class Visual_Portfolio_Get {
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
-		$options = self::get_options( $atts );
+		$options = $options ?? self::get_options( $atts );
 
 		// No source is the same answer as no options: there is nothing to resolve,
 		// and every branch from here reads it.
