@@ -3506,7 +3506,19 @@ class Visual_Portfolio_Get {
 			$popup_output = self::popup_video_output( $popup_video, $args );
 		}
 
-		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args );
+		$default_image = $popup_image && $popup_output ? array(
+			'id'     => $img_id,
+			'markup' => $popup_output,
+		) : array();
+
+		/**
+		 * Filters the markup for a lightbox item.
+		 *
+		 * @param string|false $popup_output Default popup markup.
+		 * @param array        $args Item arguments.
+		 * @param array        $default_image Attachment lookup ID and unfiltered markup of the default image, if present.
+		 */
+		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args, $default_image );
 
 		return wp_kses( (string) $popup_output, 'vp_popup' );
 	}

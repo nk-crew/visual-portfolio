@@ -188,16 +188,20 @@ class ClassPopup extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_popup_output_is_filtered() {
-		$filter = static function ( $output ) {
+		$default_image = null;
+		$filter = static function ( $output, $args, $image ) use ( &$default_image ) {
+			$default_image = $image;
 			return str_replace( 'data-vp-popup-img="', 'data-vp-popup-pid="7" data-vp-popup-img="https://example.org/custom.jpg" data-vp-popup-old="', $output );
 		};
 
-		add_filter( 'vpf_popup_output', $filter );
+		add_filter( 'vpf_popup_output', $filter, 10, 3 );
 
 		$popup = Visual_Portfolio_Popup::get_item_popup( $this->get_item(), $this->get_options() );
 
 		remove_filter( 'vpf_popup_output', $filter );
 
+		$this->assertSame( self::$attachment_id, $default_image['id'] );
+		$this->assertStringContainsString( 'data-vp-popup-img="' . esc_url( wp_get_attachment_url( self::$attachment_id ) ) . '"', $default_image['markup'] );
 		$this->assertStringContainsString( 'data-vp-popup-pid="7"', $popup['markup'] );
 		$this->assertSame( 'https://example.org/custom.jpg', $popup['src'] );
 	}
