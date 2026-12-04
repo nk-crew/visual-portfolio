@@ -1275,6 +1275,20 @@ class Visual_Portfolio_Get {
 	 * @return array|bool
 	 */
 	public static function get_loop_items( $atts, $query_id = null ) {
+		return self::get_loop_items_with_options( $atts, $query_id, null );
+	}
+
+	/**
+	 * Resolve loop items using the options already checked by the item template.
+	 *
+	 * @internal
+	 *
+	 * @param array           $atts raw loop attributes used for the cache key.
+	 * @param int|string|null $query_id id of the loop, or null for the legacy parameters.
+	 * @param array|null      $options result of get_options() for these attributes, or null to resolve it.
+	 * @return array|bool
+	 */
+	public static function get_loop_items_with_options( $atts, $query_id, $options ) {
 		if ( ! is_array( $atts ) ) {
 			return false;
 		}
@@ -1292,7 +1306,7 @@ class Visual_Portfolio_Get {
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
-		$options = self::get_options( $atts );
+		$options = $options ?? self::get_options( $atts );
 
 		// No source is the same answer as no options: there is nothing to resolve,
 		// and every branch from here reads it.
@@ -3492,7 +3506,19 @@ class Visual_Portfolio_Get {
 			$popup_output = self::popup_video_output( $popup_video, $args );
 		}
 
-		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args );
+		$default_image = $popup_output && isset( $popup_image['id'] ) ? array(
+			'id'     => $popup_image['id'],
+			'markup' => $popup_output,
+		) : array();
+
+		/**
+		 * Filters the markup for a lightbox item.
+		 *
+		 * @param string|false $popup_output Default popup markup.
+		 * @param array        $args Item arguments.
+		 * @param array        $default_image Rendered image ID (zero for a URL image) and its unfiltered markup, if present.
+		 */
+		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args, $default_image );
 
 		return wp_kses( (string) $popup_output, 'vp_popup' );
 	}

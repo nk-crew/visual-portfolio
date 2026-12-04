@@ -68,12 +68,14 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 	 *
 	 * @param string $item_blocks - serialized blocks inside the item template.
 	 * @param array  $layout      - item template attributes.
+	 * @param string $siblings    - serialized blocks after the item template.
+	 * @param string $block_id    - loop identifier.
 	 *
 	 * @return string
 	 */
-	private function render_loop( $item_blocks, $layout = array(), $siblings = '' ) {
+	private function render_loop( $item_blocks, $layout = array(), $siblings = '', $block_id = 'render-test' ) {
 		$loop = array(
-			'block_id'    => 'render-test',
+			'block_id'    => $block_id,
 			'queryId'     => 1,
 			'queryType'   => 'images',
 			'baseQuery'   => array( 'perPage' => count( self::$images ) ),
@@ -89,6 +91,64 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 				$siblings
 			)
 		);
+	}
+
+	/**
+	 * @return void
+	 */
+	public function test_custom_output_stops_the_gallery_before_it_resolves_items() {
+		add_filter(
+			'vpf_loop_custom_output',
+			static function ( $output, $options ) {
+				return 'render-test' === $options['id'] ? '<p>Gallery unavailable.</p>' : $output;
+			},
+			10,
+			2
+		);
+		add_action(
+			'vpf_before_loop_items',
+			static function ( $options ) {
+				if ( 'render-test' === $options['id'] ) {
+					throw new RuntimeException( 'The replaced gallery tried to resolve items.' );
+				}
+			}
+		);
+
+		$output = $this->render_loop( '<!-- wp:visual-portfolio/item-image /-->', array( 'layoutType' => 'grid' ) );
+
+		$this->assertStringContainsString( '<p>Gallery unavailable.</p>', $output );
+		$this->assertStringNotContainsString( 'wp-block-visual-portfolio-item-template__item', $output );
+	}
+
+	/**
+	 * @return void
+	 */
+	public function test_custom_output_can_change_the_options_for_an_open_gallery() {
+		$limit = false;
+
+		add_filter(
+			'vpf_loop_custom_output',
+			static function ( $output ) use ( &$limit ) {
+				$limit = true;
+
+				return $output;
+			}
+		);
+		add_filter(
+			'vpf_get_options',
+			static function ( $options ) use ( &$limit ) {
+				if ( $limit ) {
+					$options['items_count'] = 1;
+				}
+
+				return $options;
+			}
+		);
+
+		$output = $this->render_loop( '<!-- wp:visual-portfolio/item-title /-->', array( 'layoutType' => 'grid' ), '', 'option-refresh-test' );
+
+		$this->assertSame( 1, substr_count( $output, 'wp-block-visual-portfolio-item-template__item' ) );
+		$this->assertStringContainsString( '>Item 1</h3>', $output );
 	}
 
 	/**
