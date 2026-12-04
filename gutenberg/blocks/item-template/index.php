@@ -1140,9 +1140,15 @@ class Visual_Portfolio_Block_Item_Template {
 
 		// Options are resolved before the query so that a gallery whose output is
 		// replaced - Pro content protection - never runs one.
-		$options = empty( $atts ) ? false : Visual_Portfolio_Get::get_options( $atts );
+		$options       = empty( $atts ) ? false : Visual_Portfolio_Get::get_options( $atts );
+		$query_options = $options;
 
 		if ( $options ) {
+			// Replacement callbacks may change the options that the query resolves.
+			if ( has_filter( 'vpf_loop_custom_output' ) || has_filter( 'all' ) ) {
+				$query_options = null;
+			}
+
 			/**
 			 * Filters the entire output of the item template.
 			 *
@@ -1160,7 +1166,7 @@ class Visual_Portfolio_Block_Item_Template {
 			}
 		}
 
-		$result = $options ? Visual_Portfolio_Get::get_loop_items_with_options( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ), $options ) : false;
+		$result = $options ? Visual_Portfolio_Get::get_loop_items_with_options( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ), $query_options ) : false;
 
 		// An empty list is still printed: it is the node the front end replaces
 		// when the loop navigates. A no results block is a later phase.
