@@ -175,6 +175,7 @@ class ClassExternalImages extends WP_UnitTestCase {
 				'image_width'  => 0,
 				'image_height' => 0,
 				'no_image'     => 42,
+				'allow_popup'  => true,
 			)
 		);
 
@@ -192,7 +193,7 @@ class ClassExternalImages extends WP_UnitTestCase {
 			return $markup;
 		};
 		add_filter( 'vpf_popup_output', $capture, 10, 3 );
-		$popup = Visual_Portfolio_Popup::get_item_popup( $item + array( 'allow_popup' => true ), array() );
+		$popup = Visual_Portfolio_Popup::get_item_popup( $item, array() );
 		remove_filter( 'vpf_popup_output', $capture );
 
 		$this->assertSame( 0, $default_image['id'] );
