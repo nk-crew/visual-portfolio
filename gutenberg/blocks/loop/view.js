@@ -5,6 +5,8 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
+import { watchImages } from './image-loading';
+
 /**
  * The front end of the whole Gallery Loop family - the loop wrapper, its filter,
  * sort and pagination controls and the item template all run on this one store.
@@ -902,6 +904,8 @@ store('visual-portfolio/loop', {
 		}),
 	},
 	callbacks: {
+		watchImages: () => watchImages(getElement().ref),
+
 		/**
 		 * Load the next page as the trigger comes into view.
 		 *

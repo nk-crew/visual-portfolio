@@ -151,8 +151,9 @@ class Visual_Portfolio_Block_Item_Image {
 
 		// How urgent this picture is, decided by the item template from where the
 		// item sits in the gallery.
-		$img_attr   = is_array( $context['vp/itemImageLoading'] ?? null ) ? $context['vp/itemImageLoading'] : array();
-		$img_styles = $this->get_image_styles( $attributes, $context['vp/itemFocalPoint'] ?? '' );
+		$img_attr          = is_array( $context['vp/itemImageLoading'] ?? null ) ? $context['vp/itemImageLoading'] : array();
+		$img_attr['class'] = 'vp-loop-image';
+		$img_styles        = $this->get_image_styles( $attributes, $context['vp/itemFocalPoint'] ?? '' );
 
 		if ( '' !== $img_styles ) {
 			$img_attr['style'] = $img_styles;

@@ -324,9 +324,16 @@ test.describe('Gallery Loop paging', () => {
 	 * @param {Object} page         - Playwright page.
 	 * @param {string} title        - page title.
 	 * @param {string} content      - serialized blocks.
+	 * @param {string} [waitUntil]  - navigation milestone.
 	 * @return {Promise<string>} URL of the page.
 	 */
-	async function publish(requestUtils, page, title, content) {
+	async function publish(
+		requestUtils,
+		page,
+		title,
+		content,
+		waitUntil = 'load'
+	) {
 		const created = await requestUtils.rest({
 			path: '/wp/v2/pages',
 			method: 'POST',
@@ -335,7 +342,7 @@ test.describe('Gallery Loop paging', () => {
 
 		pageIds.push(created.id);
 
-		await page.goto(created.link, { waitUntil: 'load' });
+		await page.goto(created.link, { waitUntil });
 
 		return created.link;
 	}
@@ -731,7 +738,51 @@ test.describe('Gallery Loop paging', () => {
 		await expect(page.locator(TRIGGER)).toHaveCount(0);
 	});
 
-	test('a load more adds no copy of a lazy image that loads at once', async ({
+	test('a failed eager image clears its loading backdrop', async ({
+		page,
+		requestUtils,
+	}) => {
+		let releaseImages;
+		const held = new Promise((resolve) => {
+			releaseImages = resolve;
+		});
+		await page.route('**/wp-content/uploads/**', async (route) => {
+			await held;
+			await route.abort();
+		});
+
+		const image = page.locator(`${ITEM} img[fetchpriority="high"]`);
+		try {
+			await publish(
+				requestUtils,
+				page,
+				'Paging - failed eager image',
+				getLoopMarkup({
+					blockId: 'e2e-paging-failed-image',
+					images,
+					perPage: 1,
+					withImage: true,
+				}),
+				'domcontentloaded'
+			);
+			await expect(image).toHaveAttribute('loading', 'eager');
+			await expect(image).toHaveCSS(
+				'background-color',
+				'rgb(238, 238, 238)'
+			);
+		} finally {
+			releaseImages();
+		}
+
+		await expect(image).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect
+			.poll(() =>
+				image.evaluate((img) => img.complete && !img.naturalWidth)
+			)
+			.toBe(true);
+	});
+
+	test('a load more shows pending lazy images and drops their noscript copies', async ({
 		page,
 		requestUtils,
 	}) => {
@@ -755,11 +806,34 @@ test.describe('Gallery Loop paging', () => {
 			0
 		);
 
-		await page.locator(TRIGGER).click();
-		await expect(page.locator(ITEM)).toHaveCount(8);
+		let releaseImages;
+		const held = new Promise((resolve) => {
+			releaseImages = resolve;
+		});
+		await page.route('**/wp-content/uploads/**', async (route) => {
+			await held;
+			await route.continue();
+		});
 
-		// Those of the page fetched are dropped, not parsed into images.
-		await expect(page.locator(`${LOOP} noscript img`)).toHaveCount(0);
+		const picture = page.locator(ITEM).nth(5).locator('figure');
+		const backdrop = () =>
+			picture.evaluate(
+				(node) =>
+					window.getComputedStyle(node, '::before').backgroundColor
+			);
+
+		try {
+			await page.locator(TRIGGER).click();
+			await expect(page.locator(ITEM)).toHaveCount(8);
+			await expect(page.locator(`${LOOP} noscript img`)).toHaveCount(0);
+			await expect.poll(backdrop).toBe('rgb(238, 238, 238)');
+			await picture.scrollIntoViewIfNeeded();
+		} finally {
+			releaseImages();
+		}
+
+		await expect.poll(backdrop).toBe('rgba(0, 0, 0, 0)');
+		await expect(picture.locator('img')).toHaveCSS('opacity', '1');
 	});
 
 	test.describe('Back after a Load More', () => {
