@@ -901,6 +901,7 @@ test.describe('Gallery Item Template layouts', () => {
 			await page.reload({ waitUntil: 'commit' });
 			const list = page.locator(LIST);
 			await expect(list).toBeVisible();
+			await page.evaluate(() => new Promise(requestAnimationFrame));
 			const before = await getItemBoxes(page);
 			expect(before[0].y).toBe(before[1].y);
 
