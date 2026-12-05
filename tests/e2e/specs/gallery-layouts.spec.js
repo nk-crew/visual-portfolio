@@ -874,6 +874,46 @@ test.describe('Gallery Item Template layouts', () => {
 	// ignores the proportion it was laid out with.
 	const shapedImages = [];
 
+	test('justified paints the settled opening row before its module loads', async ({
+		page,
+		requestUtils,
+	}) => {
+		const url = await publishLoop(requestUtils, page, {
+			title: 'Layouts - justified first paint',
+			blockId: 'e2e-justified-first-paint',
+			images: await getShapedImages(requestUtils),
+			layout: {
+				layoutType: 'justified',
+				justifiedRowHeight: 460,
+				style: { spacing: { blockGap: '10px' } },
+			},
+		});
+
+		let loadLayout;
+		const pending = new Promise((resolve) => {
+			loadLayout = resolve;
+		});
+		await page.route('**/item-template/layouts-view.js*', async (route) => {
+			await pending;
+			await route.continue();
+		});
+		try {
+			await page.reload({ waitUntil: 'commit' });
+			const list = page.locator(LIST);
+			await expect(list).toBeVisible();
+			const before = await getItemBoxes(page);
+			expect(before[0].y).toBe(before[1].y);
+
+			loadLayout();
+			await page.waitForLoadState('domcontentloaded');
+			await expect(page).toHaveURL(url);
+			const after = await getItemBoxes(page);
+			expect(after).toEqual(before);
+		} finally {
+			loadLayout();
+		}
+	});
+
 	test('a justified gallery and a carousel work on the same page', async ({
 		page,
 		requestUtils,
