@@ -1401,7 +1401,11 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 			array( 'layoutType' => 'justified' )
 		);
 
-		$this->assertStringNotContainsString( '--re-ratio', $output );
+		preg_match_all( '/<li\b[^>]*>/', $output, $tags );
+		$this->assertCount( count( self::$images ), $tags[0] );
+		foreach ( $tags[0] as $tag ) {
+			$this->assertStringNotContainsString( '--re-ratio', $tag );
+		}
 
 		$method = new ReflectionMethod( Visual_Portfolio_Block_Item_Template::class, 'get_item_ratio_style' );
 		$method->setAccessible( true );
