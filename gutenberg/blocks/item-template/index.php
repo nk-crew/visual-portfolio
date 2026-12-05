@@ -980,6 +980,24 @@ class Visual_Portfolio_Block_Item_Template {
 	}
 
 	/**
+	 * Get the row initializer that runs as the parser reaches it.
+	 *
+	 * @return string
+	 */
+	private function get_justified_paint_script() {
+		static $source;
+
+		if ( null === $source ) {
+			$path = visual_portfolio()->plugin_path . '/build/gutenberg/blocks/item-template/justified-paint.js';
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read the generated local script.
+			$source = is_readable( $path ) ? file_get_contents( $path ) : false;
+		}
+
+		// WordPress texturizes inline operators in block output outside HTML comments.
+		return $source ? wp_get_inline_script_tag( "<!--\n" . $source . "\n//-->", array( 'data-cfasync' => 'false' ) ) : '';
+	}
+
+	/**
 	 * Rules of a tiles pattern, ready to be printed next to the list.
 	 *
 	 * Scoped by a class derived from the pattern, so the rules are written once
@@ -1347,6 +1365,10 @@ class Visual_Portfolio_Block_Item_Template {
 			case 'justified':
 				wp_enqueue_script_module( self::LAYOUTS_MODULE );
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
+
+				if ( $items && ! wp_is_serving_rest_request() && ! wp_doing_ajax() ) {
+					$after = $this->get_justified_paint_script() . $after;
+				}
 
 				$last_row = isset( $attributes['justifiedLastRow'] ) ? (string) $attributes['justifiedLastRow'] : 'left';
 
