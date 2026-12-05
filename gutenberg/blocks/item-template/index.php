@@ -980,7 +980,9 @@ class Visual_Portfolio_Block_Item_Template {
 	}
 
 	/**
-	 * @return string The row initializer that runs as soon as the parser reaches it.
+	 * Get the row initializer that runs as the parser reaches it.
+	 *
+	 * @return string
 	 */
 	private function get_justified_paint_script() {
 		static $source;
