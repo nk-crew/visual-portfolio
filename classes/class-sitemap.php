@@ -76,32 +76,31 @@ class Visual_Portfolio_Sitemap {
 	}
 
 	/**
-	 * Every block of a post, nested ones included.
+	 * Walk the block tree after resolving the templates of synced loops.
 	 *
-	 * A gallery is as often inside a group, a column or a template part as it is
-	 * at the top of a post, and a sitemap that only looked at the first level
-	 * would silently skip those.
-	 *
-	 * @param array $blocks - parsed blocks.
-	 *
-	 * @return array
+	 * @param array $blocks - Parsed blocks.
+	 * @param int[] $layout_stack - Layout IDs on the current insertion path.
+	 * @return Generator
 	 */
-	private function flatten_blocks( $blocks ) {
-		$flat = array();
-
+	private function walk_blocks( $blocks, $layout_stack ) {
 		foreach ( $blocks as $block ) {
 			if ( ! is_array( $block ) ) {
 				continue;
 			}
 
-			$flat[] = $block;
+			if ( 'visual-portfolio/loop' === $block['blockName'] ) {
+				$synced_layout = (int) ( $block['attrs']['savedLayout']['id'] ?? 0 );
+				if ( ! in_array( $synced_layout, $layout_stack, true ) ) {
+					$block = Visual_Portfolio_Saved_Layouts::apply_layout( $block );
+				}
+			}
+
+			yield $block;
 
 			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-				$flat = array_merge( $flat, $this->flatten_blocks( $block['innerBlocks'] ) );
+				yield from $this->walk_blocks( $block['innerBlocks'], $layout_stack );
 			}
 		}
-
-		return $flat;
 	}
 
 	/**
@@ -219,13 +218,8 @@ class Visual_Portfolio_Sitemap {
 	private function loop_renders_images( $block ) {
 		$inner = empty( $block['innerBlocks'] ) || ! is_array( $block['innerBlocks'] ) ? array() : $block['innerBlocks'];
 
-		foreach ( $this->flatten_blocks( $inner ) as $child ) {
-			if ( in_array( $child['blockName'], array( 'visual-portfolio/item-image', 'visual-portfolio/item-cover' ), true ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return Visual_Portfolio_Saved_Layouts::find_block( $inner, 'visual-portfolio/item-image' )
+			|| Visual_Portfolio_Saved_Layouts::find_block( $inner, 'visual-portfolio/item-cover' );
 	}
 
 	/**
@@ -279,7 +273,7 @@ class Visual_Portfolio_Sitemap {
 	private function collect_block_images( $blocks, $layout_stack = array() ) {
 		$block_images = array();
 
-		foreach ( $this->flatten_blocks( $blocks ) as $block ) {
+		foreach ( $this->walk_blocks( $blocks, $layout_stack ) as $block ) {
 			$block_attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 
 			// The Gallery Loop family. Its attributes are the modern ones, and
@@ -287,11 +281,6 @@ class Visual_Portfolio_Sitemap {
 			// pictures that belong to the posts themselves, and those posts are
 			// in the sitemap already with the very same featured images.
 			if ( 'visual-portfolio/loop' === $block['blockName'] ) {
-				$synced_layout = (int) ( $block_attrs['savedLayout']['id'] ?? 0 );
-				if ( ! in_array( $synced_layout, $layout_stack, true ) ) {
-					$block = Visual_Portfolio_Saved_Layouts::apply_layout( $block );
-				}
-
 				$block_images = array_merge( $block_images, $this->get_loop_images( $block ) );
 
 				continue;
