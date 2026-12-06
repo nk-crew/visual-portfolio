@@ -215,6 +215,33 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A query filter enabled during rendering can change the paged items.
+	 */
+	public function test_head_pagination_does_not_cache_items_for_render() {
+		$this->skip_without_loop_blocks();
+
+		$post_id = $this->create_loop_page( 2, 6 );
+		$ids     = self::factory()->post->create_many( 3, array( 'post_title' => 'Render-only gallery item' ) );
+
+		$links = $this->get_pagination_links( $post_id, 'vp-1-page=2' );
+
+		$this->assertStringContainsString( 'rel="next"', $links );
+
+		add_filter(
+			'vpf_extend_query_args',
+			static function ( $args ) use ( $ids ) {
+				$args['post__in'] = $ids;
+				$args['orderby']  = 'post__in';
+
+				return $args;
+			}
+		);
+
+		$html = do_blocks( get_post( $post_id )->post_content );
+		$this->assertStringContainsString( 'Render-only gallery item', $html );
+	}
+
+	/**
 	 * The last page has nothing after it.
 	 *
 	 * @return void
