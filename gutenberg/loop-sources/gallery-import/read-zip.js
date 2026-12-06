@@ -69,10 +69,15 @@ async function readEndOfDirectory(file, tail, at, tailStart) {
 		}
 
 		const record = await readView(file, recordOffset, recordOffset + 56);
+		const usesZip64Values =
+			0xffff === end.count ||
+			0xffffffff === end.size ||
+			0xffffffff === end.offset;
 
 		if (
 			ZIP64_END_OF_DIRECTORY === record.getUint32(0, true) &&
-			getUint64(record, 4) === end.end - 20 - recordOffset - 12
+			(usesZip64Values ||
+				getUint64(record, 4) === end.end - 20 - recordOffset - 12)
 		) {
 			return {
 				count: getUint64(record, 32),
@@ -187,11 +192,7 @@ async function readDirectory(file, end) {
 	const start = end.end - end.size;
 	const shift = start - end.offset;
 
-	if (!end.size && !end.count && !shift) {
-		return [];
-	}
-
-	if (end.size < 46 || shift < 0) {
+	if (end.size < 46) {
 		throw new ZipError();
 	}
 
@@ -282,6 +283,18 @@ async function readDirectory(file, end) {
 	});
 }
 
+async function tryReadDirectory(file, end) {
+	try {
+		return await readDirectory(file, end);
+	} catch (error) {
+		if (!isZipError(error) && !(error instanceof RangeError)) {
+			throw error;
+		}
+
+		return null;
+	}
+}
+
 /**
  * The files of an archive.
  *
@@ -293,23 +306,51 @@ export async function readZip(file) {
 	// Keep the ZIP64 locator in view even with a maximum-length comment.
 	const tailStart = Math.max(0, file.size - 20 - 22 - 0xffff);
 	const tail = await readView(file, tailStart, file.size);
+	const declaredDirectoryEnds = [];
+	let hasEmptyDirectory = false;
 
 	for (let at = tail.byteLength - 22; at >= 0; at--) {
 		if (
 			END_OF_DIRECTORY !== tail.getUint32(at, true) ||
-			tail.getUint16(at + 20, true) !== tail.byteLength - at - 22
+			tail.getUint16(at + 20, true) > tail.byteLength - at - 22
 		) {
 			continue;
 		}
 
-		try {
-			const end = await readEndOfDirectory(file, tail, at, tailStart);
-			return await readDirectory(file, end);
-		} catch (error) {
-			if (!isZipError(error) && !(error instanceof RangeError)) {
-				throw error;
-			}
+		const end = await readEndOfDirectory(file, tail, at, tailStart);
+		const declaredEnd = end.offset + end.size;
+
+		if (declaredEnd > end.end) {
+			continue;
 		}
+
+		if (!end.size && !end.count) {
+			// A comment can contain an empty footer without naming a directory.
+			hasEmptyDirectory = true;
+			continue;
+		}
+
+		const entries = await tryReadDirectory(file, end);
+
+		if (entries) {
+			return entries;
+		}
+
+		if (declaredEnd < end.end) {
+			declaredDirectoryEnds.push({ ...end, end: declaredEnd });
+		}
+	}
+
+	for (const end of declaredDirectoryEnds) {
+		const entries = await tryReadDirectory(file, end);
+
+		if (entries) {
+			return entries;
+		}
+	}
+
+	if (hasEmptyDirectory) {
+		return [];
 	}
 
 	throw new ZipError();
