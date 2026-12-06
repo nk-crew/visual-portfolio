@@ -1295,10 +1295,6 @@ class Visual_Portfolio_Get {
 			return max( 1, (int) self::$loop_items_cache[ $cache_key ]['max_pages'] );
 		}
 
-		if ( ! empty( $atts['posts_avoid_duplicate_posts'] ) ) {
-			return null;
-		}
-
 		if ( $is_inserted_layout ) {
 			$prefix = self::get_query_var_name( '', $query_id );
 
@@ -1315,13 +1311,21 @@ class Visual_Portfolio_Get {
 		$cache      = self::$loop_items_cache;
 
 		try {
-			$result = self::get_loop_items( $atts, $query_id );
+			$options = self::get_loop_options( $atts );
+
+			if ( ! $options || ( 'post-based' === $options['content_source'] && $options['posts_avoid_duplicate_posts'] ) ) {
+				return null;
+			}
+
+			do_action( 'vpf_before_loop_items', $options );
+			$query = self::resolve_query( $options, $query_id );
+			do_action( 'vpf_after_loop_items', $options );
+
+			return max( 1, (int) $query['found_pages'] );
 		} finally {
 			self::$loop_items_cache = $cache;
 			self::restore_used_posts( $used_posts );
 		}
-
-		return isset( $result['max_pages'] ) ? max( 1, (int) $result['max_pages'] ) : null;
 	}
 
 	/**
@@ -1352,23 +1356,11 @@ class Visual_Portfolio_Get {
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
-		$options = $options ?? self::get_options( $atts );
+		$options = self::get_loop_options( $atts, $options );
 
-		// No source is the same answer as no options: there is nothing to resolve,
-		// and every branch from here reads it.
-		if ( empty( $options['content_source'] ) ) {
+		if ( ! $options ) {
 			return false;
 		}
-
-		// Loop galleries are always paged: without it `get_query_params()` does not
-		// resolve `paged` and the images branch slices from a negative offset.
-		if ( empty( $options['pagination'] ) ) {
-			$options['pagination'] = 'paged';
-		}
-
-		// Tells the query filters a loop from a classic gallery, whose options
-		// are otherwise the same.
-		$options['is_loop'] = true;
 
 		/**
 		 * Fires before the loop items are resolved.
@@ -1423,6 +1415,35 @@ class Visual_Portfolio_Get {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Resolve the query options shared by the Gallery Loop and its head links.
+	 *
+	 * @param array      $atts    raw loop attributes.
+	 * @param array|null $options prepared options, or null to resolve them.
+	 * @return array|false
+	 */
+	private static function get_loop_options( $atts, $options = null ) {
+		$options = $options ?? self::get_options( $atts );
+
+		// No source is the same answer as no options: there is nothing to resolve,
+		// and every branch from here reads it.
+		if ( empty( $options['content_source'] ) ) {
+			return false;
+		}
+
+		// Loop galleries are always paged: without it `get_query_params()` does not
+		// resolve `paged` and the images branch slices from a negative offset.
+		if ( empty( $options['pagination'] ) ) {
+			$options['pagination'] = 'paged';
+		}
+
+		// Tells the query filters a loop from a classic gallery, whose options
+		// are otherwise the same.
+		$options['is_loop'] = true;
+
+		return $options;
 	}
 
 	/**
