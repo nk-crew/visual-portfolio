@@ -315,6 +315,7 @@ export async function readZip(file) {
 	const tailStart = Math.max(0, file.size - 20 - 22 - 0xffff);
 	const tail = await readView(file, tailStart, file.size);
 	let hasEmptyDirectory = false;
+	let declaredDirectory;
 
 	for (const commentReachesEnd of [true, false]) {
 		const declaredDirectoryEnds = [];
@@ -324,12 +325,22 @@ export async function readZip(file) {
 				continue;
 			}
 
-			const remaining = tail.byteLength - at - 22;
+			const commentStart = at + 22;
+			const remaining = tail.byteLength - commentStart;
 			const commentLength = tail.getUint16(at + 20, true);
 
 			if (
 				commentLength > remaining ||
 				(commentLength === remaining) !== commentReachesEnd
+			) {
+				continue;
+			}
+
+			// A comment can enclose a footer pointing to part of its directory.
+			if (
+				declaredDirectory &&
+				(declaredDirectory.at < commentStart ||
+					declaredDirectory.at + 22 > commentStart + commentLength)
 			) {
 				continue;
 			}
@@ -342,6 +353,10 @@ export async function readZip(file) {
 			}
 
 			if (!end.size && !end.count) {
+				if (declaredEnd === end.end) {
+					return [];
+				}
+
 				// A comment can contain an empty footer without naming a directory.
 				hasEmptyDirectory = true;
 				continue;
@@ -353,18 +368,26 @@ export async function readZip(file) {
 				return entries;
 			}
 
-			if (declaredEnd < end.end) {
-				declaredDirectoryEnds.push({ ...end, end: declaredEnd });
+			if (!declaredDirectory && declaredEnd < end.end) {
+				declaredDirectoryEnds.push({
+					at,
+					end: { ...end, end: declaredEnd },
+				});
 			}
 		}
 
-		for (const end of declaredDirectoryEnds) {
+		for (const { at, end } of declaredDirectoryEnds) {
 			const entries = await tryReadDirectory(file, end);
 
 			if (entries) {
-				return entries;
+				declaredDirectory = { at, entries };
+				break;
 			}
 		}
+	}
+
+	if (declaredDirectory) {
+		return declaredDirectory.entries;
 	}
 
 	if (hasEmptyDirectory) {
