@@ -184,6 +184,45 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A synced template can remove an inserted gallery from a Saved Layout.
+	 *
+	 * @return void
+	 */
+	public function test_block_saved_layout_skips_gallery_removed_by_sync() {
+		$source = array(
+			'queryType'   => 'images',
+			'imagesQuery' => array( 'images' => array( array( 'imgUrl' => 'https://example.test/visible.jpg' ) ) ),
+		);
+
+		$template = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_status'  => 'publish',
+				'post_content' => $this->get_loop_markup( $source, array( 'visual-portfolio/item-image' ) ),
+			)
+		);
+
+		$loop = $this->get_loop_markup( array_merge( $source, array( 'savedLayout' => array( 'id' => $template ) ) ), array() );
+		$loop = str_replace(
+			'<!-- /wp:visual-portfolio/item-template -->',
+			'<!-- wp:visual-portfolio/saved {"id":"' . $template . '"} /--><!-- /wp:visual-portfolio/item-template -->',
+			$loop
+		);
+
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_status'  => 'publish',
+				'post_content' => $loop,
+			)
+		);
+
+		$entries = $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved {"id":"' . $layout . '"} /-->' );
+
+		$this->assertSame( array( 'https://example.test/visible.jpg' ), array_column( $entries, 'src' ) );
+	}
+
+	/**
 	 * A loop nested inside another block is found as well.
 	 *
 	 * @return void
