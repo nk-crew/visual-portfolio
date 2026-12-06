@@ -61,8 +61,16 @@ async function readEndOfDirectory(file, tail, at, tailStart) {
 		isZip64: false,
 	};
 
-	if (at >= 20 && ZIP64_LOCATOR === tail.getUint32(at - 20, true)) {
-		const recordOffset = getUint64(tail, at - 20 + 8);
+	if (end.end < 20) {
+		return end;
+	}
+
+	const locatorAt = Math.max(0, at - 20);
+	const locator =
+		at >= 20 ? tail : await readView(file, end.end - 20, end.end);
+
+	if (ZIP64_LOCATOR === locator.getUint32(locatorAt, true)) {
+		const recordOffset = getUint64(locator, locatorAt + 8);
 
 		if (recordOffset + 56 > end.end - 20) {
 			return end;
@@ -306,46 +314,56 @@ export async function readZip(file) {
 	// Keep the ZIP64 locator in view even with a maximum-length comment.
 	const tailStart = Math.max(0, file.size - 20 - 22 - 0xffff);
 	const tail = await readView(file, tailStart, file.size);
-	const declaredDirectoryEnds = [];
 	let hasEmptyDirectory = false;
 
-	for (let at = tail.byteLength - 22; at >= 0; at--) {
-		if (
-			END_OF_DIRECTORY !== tail.getUint32(at, true) ||
-			tail.getUint16(at + 20, true) > tail.byteLength - at - 22
-		) {
-			continue;
+	for (const commentReachesEnd of [true, false]) {
+		const declaredDirectoryEnds = [];
+
+		for (let at = tail.byteLength - 22; at >= 0; at--) {
+			if (END_OF_DIRECTORY !== tail.getUint32(at, true)) {
+				continue;
+			}
+
+			const remaining = tail.byteLength - at - 22;
+			const commentLength = tail.getUint16(at + 20, true);
+
+			if (
+				commentLength > remaining ||
+				(commentLength === remaining) !== commentReachesEnd
+			) {
+				continue;
+			}
+
+			const end = await readEndOfDirectory(file, tail, at, tailStart);
+			const declaredEnd = end.offset + end.size;
+
+			if (declaredEnd > end.end) {
+				continue;
+			}
+
+			if (!end.size && !end.count) {
+				// A comment can contain an empty footer without naming a directory.
+				hasEmptyDirectory = true;
+				continue;
+			}
+
+			const entries = await tryReadDirectory(file, end);
+
+			if (entries) {
+				return entries;
+			}
+
+			if (declaredEnd < end.end) {
+				declaredDirectoryEnds.push({ ...end, end: declaredEnd });
+			}
 		}
 
-		const end = await readEndOfDirectory(file, tail, at, tailStart);
-		const declaredEnd = end.offset + end.size;
+		for (const end of declaredDirectoryEnds) {
+			const entries = await tryReadDirectory(file, end);
 
-		if (declaredEnd > end.end) {
-			continue;
-		}
-
-		if (!end.size && !end.count) {
-			// A comment can contain an empty footer without naming a directory.
-			hasEmptyDirectory = true;
-			continue;
-		}
-
-		const entries = await tryReadDirectory(file, end);
-
-		if (entries) {
-			return entries;
-		}
-
-		if (declaredEnd < end.end) {
-			declaredDirectoryEnds.push({ ...end, end: declaredEnd });
-		}
-	}
-
-	for (const end of declaredDirectoryEnds) {
-		const entries = await tryReadDirectory(file, end);
-
-		if (entries) {
-			return entries;
+			if (entries) {
+				return entries;
+			}
 		}
 	}
 
