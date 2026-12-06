@@ -1317,6 +1317,13 @@ class Visual_Portfolio_Get {
 				return null;
 			}
 
+			// Extensions can change max_pages when they filter the resolved items.
+			if ( has_filter( 'vpf_loop_items' ) ) {
+				$result = self::get_loop_items_with_options( $atts, $query_id, $options );
+
+				return isset( $result['max_pages'] ) ? max( 1, (int) $result['max_pages'] ) : null;
+			}
+
 			do_action( 'vpf_before_loop_items', $options );
 			$query = self::resolve_query( $options, $query_id );
 			do_action( 'vpf_after_loop_items', $options );
