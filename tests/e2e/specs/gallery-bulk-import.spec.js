@@ -226,7 +226,7 @@ test.describe('Gallery Loop bulk import', () => {
 		await expectGallery(editor, SHOOT_TITLES);
 	});
 
-	test('a ZIP archive is unpacked in the browser', async ({
+	test('a ZIP with a footer signature in its comment is unpacked', async ({
 		editor,
 		page,
 	}) => {
@@ -238,9 +238,18 @@ test.describe('Gallery Loop bulk import', () => {
 			}
 		});
 
+		const archive = await readFile(getFixturePath('bulk-import/shoot.zip'));
+		const comment = Buffer.alloc(22);
+		comment.writeUInt32LE(0x06054b50);
+		archive.writeUInt16LE(comment.length, archive.length - 2);
+
 		await editor.canvas
 			.locator('.vpf-loop-start input[type="file"]')
-			.setInputFiles(getFixturePath('bulk-import/shoot.zip'));
+			.setInputFiles({
+				name: 'shoot.zip',
+				mimeType: 'application/zip',
+				buffer: Buffer.concat([archive, comment]),
+			});
 
 		await expectGallery(editor, SHOOT_TITLES);
 		expect(uploaded).toHaveLength(5);
