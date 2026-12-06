@@ -1279,6 +1279,52 @@ class Visual_Portfolio_Get {
 	}
 
 	/**
+	 * Get a page count for head links without changing the render state.
+	 *
+	 * @internal
+	 *
+	 * @param array    $atts               loop attributes in the legacy format.
+	 * @param int|null $query_id           id of the loop, or null for the legacy parameters.
+	 * @param bool     $is_inserted_layout whether the loop comes from an inserted Saved Layout.
+	 * @return int|null Page count, or null if it depends on rendering.
+	 */
+	public static function get_head_max_pages( $atts, $query_id, $is_inserted_layout ) {
+		$cache_key = self::get_loop_items_cache_key( $atts, $query_id );
+
+		if ( false !== $cache_key && isset( self::$loop_items_cache[ $cache_key ]['max_pages'] ) ) {
+			return max( 1, (int) self::$loop_items_cache[ $cache_key ]['max_pages'] );
+		}
+
+		if ( ! empty( $atts['posts_avoid_duplicate_posts'] ) ) {
+			return null;
+		}
+
+		if ( $is_inserted_layout ) {
+			$prefix = self::get_query_var_name( '', $query_id );
+
+			// Extensions can register the inserted loop's filters during block rendering.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			foreach ( array_keys( $_GET ) as $name ) {
+				if ( 0 === strpos( $name, $prefix ) && ! in_array( substr( $name, strlen( $prefix ) ), self::$loop_query_vars, true ) ) {
+					return null;
+				}
+			}
+		}
+
+		$used_posts = self::snapshot_used_posts();
+		$cache      = self::$loop_items_cache;
+
+		try {
+			$result = self::get_loop_items( $atts, $query_id );
+		} finally {
+			self::$loop_items_cache = $cache;
+			self::restore_used_posts( $used_posts );
+		}
+
+		return isset( $result['max_pages'] ) ? max( 1, (int) $result['max_pages'] ) : null;
+	}
+
+	/**
 	 * Resolve loop items using the options already checked by the item template.
 	 *
 	 * @internal
