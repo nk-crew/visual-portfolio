@@ -162,8 +162,9 @@ test.describe('Gallery Loop external images', () => {
 			.locator(`${MANAGER} ${TILE} .vpf-gallery-manager__preview`)
 			.click();
 
-		await page
-			.getByRole('dialog', { name: 'Image Settings' })
+		const drawer = page.getByRole('dialog', { name: 'Image Settings' });
+		await drawer.locator('.vpf-component-media-preview-card').hover();
+		await drawer
 			.getByRole('button', { name: 'Replace', exact: true })
 			.click();
 		await openMediaLibrary(page);

@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef } from '@wordpress/element';
 /**
  * Internal dependencies
  */
-import { prepareImage } from '../../loop-sources/gallery-manager/prepare-images';
+import { prepareImageReplacement } from '../../loop-sources/gallery-manager/prepare-images';
 import { getImageEntryKey } from '../item-template/arrange-items';
 
 /**
@@ -158,9 +158,6 @@ export function useGalleryImage(clientId, imgId) {
 		[registry, clientId]
 	);
 
-	// The same replacement the gallery manager makes from its drawer: the
-	// media file and what the library knows of it, over an entry that keeps
-	// everything else typed into it.
 	const replaceImage = useCallback(
 		(media) => {
 			// An upload answers twice: with a preview of the file before it
@@ -170,7 +167,10 @@ export function useGalleryImage(clientId, imgId) {
 				return;
 			}
 
-			editImage(imgId, (entry) => ({ ...entry, ...prepareImage(media) }));
+			editImage(imgId, (entry) => ({
+				...entry,
+				...prepareImageReplacement(entry, media),
+			}));
 		},
 		[editImage, imgId]
 	);
