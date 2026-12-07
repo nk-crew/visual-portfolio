@@ -1279,6 +1279,63 @@ class Visual_Portfolio_Get {
 	}
 
 	/**
+	 * Get a page count for head links without changing the render state.
+	 *
+	 * @internal
+	 *
+	 * @param array    $atts               loop attributes in the legacy format.
+	 * @param int|null $query_id           id of the loop, or null for the legacy parameters.
+	 * @param bool     $is_inserted_layout whether the loop comes from an inserted Saved Layout.
+	 * @return int|null Page count, or null if it depends on rendering.
+	 */
+	public static function get_head_max_pages( $atts, $query_id, $is_inserted_layout ) {
+		$cache_key = self::get_loop_items_cache_key( $atts, $query_id );
+
+		if ( false !== $cache_key && isset( self::$loop_items_cache[ $cache_key ]['max_pages'] ) ) {
+			return max( 1, (int) self::$loop_items_cache[ $cache_key ]['max_pages'] );
+		}
+
+		if ( $is_inserted_layout ) {
+			$prefix = self::get_query_var_name( '', $query_id );
+
+			// Extensions can register the inserted loop's filters during block rendering.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			foreach ( array_keys( $_GET ) as $name ) {
+				if ( 0 === strpos( $name, $prefix ) && ! in_array( substr( $name, strlen( $prefix ) ), self::$loop_query_vars, true ) ) {
+					return null;
+				}
+			}
+		}
+
+		$used_posts = self::snapshot_used_posts();
+		$cache      = self::$loop_items_cache;
+
+		try {
+			$options = self::get_loop_options( $atts );
+
+			if ( ! $options || ( 'post-based' === $options['content_source'] && $options['posts_avoid_duplicate_posts'] ) ) {
+				return null;
+			}
+
+			// Extensions can change max_pages when they filter the resolved items.
+			if ( has_filter( 'vpf_loop_items' ) ) {
+				$result = self::get_loop_items_with_options( $atts, $query_id, $options );
+
+				return isset( $result['max_pages'] ) ? max( 1, (int) $result['max_pages'] ) : null;
+			}
+
+			do_action( 'vpf_before_loop_items', $options );
+			$query = self::resolve_query( $options, $query_id );
+			do_action( 'vpf_after_loop_items', $options );
+
+			return max( 1, (int) $query['found_pages'] );
+		} finally {
+			self::$loop_items_cache = $cache;
+			self::restore_used_posts( $used_posts );
+		}
+	}
+
+	/**
 	 * Resolve loop items using the options already checked by the item template.
 	 *
 	 * @internal
@@ -1306,23 +1363,11 @@ class Visual_Portfolio_Get {
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
-		$options = $options ?? self::get_options( $atts );
+		$options = self::get_loop_options( $atts, $options );
 
-		// No source is the same answer as no options: there is nothing to resolve,
-		// and every branch from here reads it.
-		if ( empty( $options['content_source'] ) ) {
+		if ( ! $options ) {
 			return false;
 		}
-
-		// Loop galleries are always paged: without it `get_query_params()` does not
-		// resolve `paged` and the images branch slices from a negative offset.
-		if ( empty( $options['pagination'] ) ) {
-			$options['pagination'] = 'paged';
-		}
-
-		// Tells the query filters a loop from a classic gallery, whose options
-		// are otherwise the same.
-		$options['is_loop'] = true;
 
 		/**
 		 * Fires before the loop items are resolved.
@@ -1377,6 +1422,35 @@ class Visual_Portfolio_Get {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Resolve the query options shared by the Gallery Loop and its head links.
+	 *
+	 * @param array      $atts    raw loop attributes.
+	 * @param array|null $options prepared options, or null to resolve them.
+	 * @return array|false
+	 */
+	private static function get_loop_options( $atts, $options = null ) {
+		$options = $options ?? self::get_options( $atts );
+
+		// No source is the same answer as no options: there is nothing to resolve,
+		// and every branch from here reads it.
+		if ( empty( $options['content_source'] ) ) {
+			return false;
+		}
+
+		// Loop galleries are always paged: without it `get_query_params()` does not
+		// resolve `paged` and the images branch slices from a negative offset.
+		if ( empty( $options['pagination'] ) ) {
+			$options['pagination'] = 'paged';
+		}
+
+		// Tells the query filters a loop from a classic gallery, whose options
+		// are otherwise the same.
+		$options['is_loop'] = true;
+
+		return $options;
 	}
 
 	/**
