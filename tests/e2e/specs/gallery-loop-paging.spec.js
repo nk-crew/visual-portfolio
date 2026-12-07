@@ -3,14 +3,15 @@
  *
  * Infinite scroll, the end of the list, Back after a Load More, the layout of
  * a swapped page, a click with a modifier and the loading state. All of it is
- * the work of the loop store, so every assertion is made on the published page.
+ * the work of the loop store, so those assertions run on the published page.
  *
- * Pages are published straight through REST: nothing here is about the editor.
+ * The editor tests also check how a gallery gains its first paging control.
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
 import { getLoopParam } from '../utils/loop-query-params';
+import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LOOP = '.vp-block-loop';
@@ -398,6 +399,139 @@ test.describe('Gallery Loop paging', () => {
 			pagination,
 		});
 	}
+
+	test.describe('Items per page', () => {
+		const noticeText =
+			'Only the first 4 items show. Visitors cannot reach the rest without pagination.';
+		const loopSelector = '[data-type="visual-portfolio/loop"]';
+		const wrapperSelector =
+			'[data-type="visual-portfolio/loop-pagination"]';
+		const triggerSelector =
+			'[data-type="visual-portfolio/loop-pagination-trigger"]';
+
+		function getNotice(page) {
+			return page
+				.getByRole('tabpanel', { name: 'Settings' })
+				.getByText(noticeText, { exact: true });
+		}
+
+		async function openGallery(
+			{ admin, editor, page },
+			imageCount,
+			pagination = []
+		) {
+			await admin.createNewPost({
+				postType: 'page',
+				title: 'Gallery Loop - add Load More',
+				showWelcomeGuide: false,
+				legacyCanvas: true,
+			});
+			await editor.setContent(
+				getLoopMarkup({
+					blockId: 'e2e-paging-notice',
+					images: images.slice(0, imageCount),
+					perPage: -1,
+					pagination,
+				})
+			);
+			await editor.selectBlocks(editor.canvas.locator(loopSelector));
+			await editor.openDocumentSettingsSidebar();
+			await page
+				.getByRole('checkbox', { name: 'Display all items' })
+				.click();
+
+			const perPage = page.getByRole('spinbutton', {
+				name: 'Items per page',
+			});
+
+			await perPage.fill('4');
+			await perPage.press('Tab');
+			await expect(perPage).toHaveValue('4');
+		}
+
+		test('offers Load More so visitors can reach all eight images', async ({
+			admin,
+			editor,
+			page,
+		}) => {
+			await openGallery({ admin, editor, page }, 8);
+
+			const notice = getNotice(page);
+			const loop = editor.canvas.locator(loopSelector);
+
+			await expect(loop.locator(wrapperSelector)).toHaveCount(0);
+			await expect(notice).toBeVisible();
+			await page
+				.getByRole('button', { name: 'Add Load More', exact: true })
+				.click();
+			const [gallery] = await editor.getBlocks();
+
+			expect(gallery.innerBlocks).toMatchObject([
+				{ name: 'visual-portfolio/item-template' },
+				{
+					name: 'visual-portfolio/loop-pagination',
+					innerBlocks: [
+						{ name: 'visual-portfolio/loop-pagination-trigger' },
+					],
+				},
+			]);
+			await expect(loop).toHaveClass(/\bis-selected\b/);
+			await expect(notice).toHaveCount(0);
+
+			pageIds.push(await editor.publishPost());
+			const frontend = await openPublishedPage(page);
+
+			await expect(frontend.locator(ITEM)).toHaveCount(4);
+			await frontend.getByRole('link', { name: 'Load More' }).click();
+			await expect(frontend.locator(ITEM)).toHaveCount(8);
+			expect(await getTitles(frontend)).toEqual(
+				images.slice(0, 8).map(({ title }) => title)
+			);
+		});
+
+		test('restores a deleted Load More inside the same pagination wrapper', async ({
+			admin,
+			editor,
+			page,
+		}) => {
+			await openGallery({ admin, editor, page }, 8, [
+				getBlock('loop-pagination-trigger'),
+			]);
+
+			const notice = getNotice(page);
+			const wrapper = editor.canvas.locator(wrapperSelector);
+			const trigger = wrapper.locator(triggerSelector);
+			const wrapperId = await wrapper.getAttribute('data-block');
+
+			await expect(notice).toHaveCount(0);
+			await editor.selectBlocks(trigger);
+			await editor.clickBlockOptionsMenuItem('Delete');
+			await expect(trigger).toHaveCount(0);
+			await editor.selectBlocks(editor.canvas.locator(loopSelector));
+			await expect(notice).toBeVisible();
+
+			await page
+				.getByRole('button', { name: 'Add Load More', exact: true })
+				.click();
+			await expect(wrapper).toHaveCount(1);
+			await expect(wrapper).toHaveAttribute('data-block', wrapperId);
+			await expect(trigger).toHaveCount(1);
+			await expect(notice).toHaveCount(0);
+		});
+
+		test('offers no pagination when three images fit on one page', async ({
+			admin,
+			editor,
+			page,
+		}) => {
+			await openGallery({ admin, editor, page }, 3);
+
+			await expect(getNotice(page)).toHaveCount(0);
+			await expect(
+				page.getByRole('button', { name: 'Add Load More', exact: true })
+			).toHaveCount(0);
+		});
+	});
 
 	test.describe('infinite scroll', () => {
 		const INFINITE = getBlock('loop-pagination-trigger', {
