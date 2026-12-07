@@ -597,10 +597,12 @@ async function loadNextPage(trigger, context, byClick) {
 		}
 
 		// Laying the list out again moves its items for a moment, and Chrome's
-		// scroll anchoring follows the item it anchors to. Where the list sits
-		// on the screen is read first, so it can be put back there: the items
-		// already shown keep their places in it.
-		const listTop = list.getBoundingClientRect().top;
+		// scroll anchoring moves the page after the item it anchors to. The
+		// last item shown so far, next to where the reader is, is read first,
+		// so a page the browser scrolled can bring it back to the same place.
+		const shown = list.lastElementChild;
+		const shownTop = shown?.getBoundingClientRect().top;
+		const { scrollY } = window;
 		const added = appendItems(list, nextList);
 
 		registerUndo(loop, () => {
@@ -628,9 +630,9 @@ async function loadNextPage(trigger, context, byClick) {
 		advanceThumbnails(loop, nextLoop);
 		refreshLayout(list);
 
-		const shift = list.getBoundingClientRect().top - listTop;
+		const shift = shown ? shown.getBoundingClientRect().top - shownTop : 0;
 
-		if (Math.abs(shift) >= 1) {
+		if (window.scrollY !== scrollY && Math.abs(shift) >= 1) {
 			window.scrollTo({
 				left: window.scrollX,
 				top: window.scrollY + shift,
