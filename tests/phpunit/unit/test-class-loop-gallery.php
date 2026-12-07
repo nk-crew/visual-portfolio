@@ -413,6 +413,43 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Wrapped pagination belongs to its nearest gallery when a layout changes.
+	 */
+	public function test_layout_change_keeps_only_the_gallerys_own_nested_pagination() {
+		$pagination = '<!-- wp:visual-portfolio/loop-pagination {"showArrow":false} --><div><!-- wp:visual-portfolio/loop-pagination-trigger {"triggerType":"infinite"} /--></div><!-- /wp:visual-portfolio/loop-pagination -->';
+		$other_page = '<!-- wp:visual-portfolio/loop-pagination {"showLabel":false} /-->';
+		$nested     = '<!-- wp:visual-portfolio/loop --><div>' . $other_page . '</div><!-- /wp:visual-portfolio/loop -->';
+		$paragraph  = '<!-- wp:paragraph --><p>Keep this paragraph.</p><!-- /wp:paragraph -->';
+		$pattern    = '<!-- wp:visual-portfolio/loop --><div><!-- wp:group --><div>' . $other_page . $paragraph . $nested . '</div><!-- /wp:group --></div><!-- /wp:visual-portfolio/loop -->';
+		$slug       = 'visual-portfolio/test-wrapped-pagination';
+
+		register_block_pattern(
+			$slug,
+			array(
+				'title'      => 'Wrapped pagination',
+				'blockTypes' => array( Visual_Portfolio_Loop_Gallery::LOOP ),
+				'content'    => $pattern,
+			)
+		);
+
+		try {
+			foreach ( array( $pagination, '' ) as $own_page ) {
+				$blocks  = parse_blocks( '<!-- wp:visual-portfolio/loop {"baseQuery":{"perPage":2}} --><div><!-- wp:group --><div>' . $own_page . $nested . '</div><!-- /wp:group --></div><!-- /wp:visual-portfolio/loop -->' );
+				$updated = Visual_Portfolio_Loop_Gallery::update( $blocks[0], array( 'layout' => $slug ), $blocks );
+
+				$this->assertSame( 2, $updated['attrs']['baseQuery']['perPage'] );
+
+				$reparsed = parse_blocks( serialize_block( $updated ) )[0];
+				$group    = '<!-- wp:group --><div>' . $paragraph . $nested . '</div><!-- /wp:group -->';
+
+				$this->assertSame( parse_blocks( $group . $own_page ), $reparsed['innerBlocks'] );
+			}
+		} finally {
+			unregister_block_pattern( $slug );
+		}
+	}
+
+	/**
 	 * A gallery without a picture block gets the source's click default and keeps its pagination.
 	 */
 	public function test_layout_change_keeps_pagination_without_a_picture_block() {
