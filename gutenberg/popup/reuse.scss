@@ -18,7 +18,8 @@
 
 	&[data-zoomed="false"] .re-lightbox-stage:has(> .re-lightbox-footer > .vp-loop-lightbox-caption:not([hidden])) .re-lightbox-slide {
 		// Reuse fits tall photos to the viewport width and pans them at scale 1.
-		clip-path: inset(0 0 calc(var(--re-lightbox-bottom-room, 0px) + var(--re-lightbox-footer-room, 0px)) 0);
+		// A panned photo stops where a resting one ends, a padding above the room.
+		clip-path: inset(0 0 calc(var(--re-lightbox-bottom-room, 0px) + var(--re-lightbox-footer-room, 0px) + var(--re-lightbox-padding, 32px)) 0);
 	}
 
 	.vp-loop-lightbox-caption {
