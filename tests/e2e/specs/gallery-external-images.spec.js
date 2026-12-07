@@ -8,6 +8,11 @@
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import {
+	confirmMediaLibrarySelection,
+	openMediaLibrary,
+	selectMediaLibraryImages,
+} from '../utils/media-library';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 
@@ -124,6 +129,60 @@ test.describe('Gallery Loop external images', () => {
 			'width',
 			String(image.media_details.width)
 		);
+	});
+
+	test('replacing a URL image in the sidebar keeps its explicitly empty text', async ({
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		const url = `${image.source_url}?external`;
+		await requestUtils.rest({
+			path: `/wp/v2/media/${image.id}`,
+			method: 'POST',
+			data: {
+				title: 'Replacement attachment title',
+				description: 'Replacement attachment description',
+			},
+		});
+		await editor.insertBlock(
+			getLoopBlock([
+				{
+					imgUrl: url,
+					imgThumbnailUrl: url,
+					width: 123,
+					height: 456,
+					title: '',
+					description: '',
+				},
+			])
+		);
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.locator(`${MANAGER} ${TILE} .vpf-gallery-manager__preview`)
+			.click();
+
+		const drawer = page.getByRole('dialog', { name: 'Image Settings' });
+		await drawer.locator('.vpf-component-media-preview-card').hover();
+		await drawer
+			.getByRole('button', { name: 'Replace', exact: true })
+			.click();
+		await openMediaLibrary(page);
+		await selectMediaLibraryImages(page, [image.id]);
+		await confirmMediaLibrarySelection(page);
+
+		await expect
+			.poll(async () => (await getStoredImages(editor))[0])
+			.toMatchObject({
+				id: image.id,
+				imgUrl: image.source_url,
+				title: '',
+				description: '',
+			});
+		const [entry] = await getStoredImages(editor);
+
+		expect(entry.width).toBeUndefined();
+		expect(entry.height).toBeUndefined();
 	});
 
 	test('an image from a URL moves into the Media Library and keeps its settings', async ({

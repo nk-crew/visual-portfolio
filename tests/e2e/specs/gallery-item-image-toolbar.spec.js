@@ -917,11 +917,21 @@ test.describe('Gallery Item Image toolbar', () => {
 			.toEqual(original);
 	});
 
-	test('replaces the image of a Media item from the media library', async ({
+	test('keeps gallery text when replacing an image from the toolbar', async ({
 		page,
 		admin,
 		editor,
+		requestUtils,
 	}) => {
+		await requestUtils.rest({
+			path: `/wp/v2/media/${spare.id}`,
+			method: 'POST',
+			data: {
+				title: 'Replacement attachment title',
+				description: 'Replacement attachment description',
+			},
+		});
+
 		await admin.createNewPost({
 			title: 'Gallery Item Image toolbar - replace',
 			postType: 'page',
@@ -933,7 +943,14 @@ test.describe('Gallery Item Image toolbar', () => {
 			getLoopBlock({
 				queryType: 'images',
 				imagesQuery: {
-					images: [{ id: image.id, categories: [CATEGORY] }],
+					images: [
+						{
+							id: image.id,
+							title: TITLE,
+							description: 'Gallery description',
+							categories: [CATEGORY],
+						},
+					],
 				},
 			})
 		);
@@ -954,13 +971,13 @@ test.describe('Gallery Item Image toolbar', () => {
 		await selectMediaLibraryImages(page, [spare.id]);
 		await confirmMediaLibrarySelection(page);
 
-		// The same replacement the gallery manager makes: the file and what
-		// the library knows of it, over an entry that keeps the rest.
 		await expect
 			.poll(async () => (await getGallery(editor))[0])
 			.toMatchObject({
 				id: spare.id,
 				imgUrl: spare.source_url,
+				title: TITLE,
+				description: 'Gallery description',
 				categories: [CATEGORY],
 			});
 

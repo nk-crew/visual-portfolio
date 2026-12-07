@@ -24,7 +24,11 @@ import LoopImageSettingsSlot, {
 import MediaPreviewCard from '../../components/media-preview-card';
 import { ToggleGroupButtonsControl } from '../../components/toggle-group-control';
 import { getLoopImageFormats } from '../../utils/loop-image-formats';
-import { getImageKey, prepareImage } from './prepare-images';
+import {
+	getImageKey,
+	prepareImage,
+	prepareImageReplacement,
+} from './prepare-images';
 import PreviewMedia from './preview-media';
 
 const { admin_url: adminUrl } = window.VPGutenbergVariables;
@@ -321,13 +325,12 @@ export default function ImageSettingsModal({
 							{previewUrl ? (
 								<MediaPreviewCard
 									onSelect={(media) =>
-										// The size of an image from elsewhere
-										// does not describe the new one.
-										onChange({
-											width: undefined,
-											height: undefined,
-											...prepareImage(media),
-										})
+										onChange(
+											prepareImageReplacement(
+												image,
+												media
+											)
+										)
 									}
 									allowedTypes={allowedTypes}
 									onRemove={onRemove}
