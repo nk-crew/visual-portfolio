@@ -8,6 +8,9 @@ import { addAction, removeAction } from '@wordpress/hooks';
 
 const pendingLoopItems = new Map();
 
+const SETTLE_DELAY = 500;
+const MAX_WAIT = 1000;
+
 function fetchLoopItems(data) {
 	const options = {
 		path: '/visual-portfolio/v1/get_loop_items/',
@@ -53,7 +56,19 @@ export function useLoopItems(query) {
 	const [isLoading, setIsLoading] = useState(true);
 	const [refreshes, setRefreshes] = useState(0);
 	const answeredRefreshes = useRef(0);
+	const isMounted = useRef(true);
+	const sent = useRef(0);
+	const shown = useRef(0);
+	const changedAt = useRef(null);
 	const instanceId = useInstanceId(useLoopItems);
+
+	useEffect(() => {
+		isMounted.current = true;
+
+		return () => {
+			isMounted.current = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		const namespace = `visual-portfolio/loop-items-${instanceId}`;
@@ -66,42 +81,61 @@ export function useLoopItems(query) {
 	}, [instanceId]);
 
 	useEffect(() => {
-		let cancelled = false;
-
 		setIsLoading(true);
 
 		const fresh = refreshes !== answeredRefreshes.current;
 		answeredRefreshes.current = refreshes;
 
 		// Settings are usually changed in bursts - only ask once they settle.
-		const timeout = setTimeout(() => {
-			fetchLoopItems(fresh ? { ...query, fresh: true } : query)
-				.then((response) => {
-					if (cancelled) {
-						return;
-					}
+		// A gallery that never settles, such as one that photos keep landing
+		// in while they upload, is asked anyway once a second, and the answer
+		// for each step is shown, so the photos appear as they arrive.
+		changedAt.current ??= Date.now();
 
-					setAnswer({
-						...(response?.success ? response.response : {}),
-						query,
+		const timeout = setTimeout(
+			() => {
+				const number = ++sent.current;
+				changedAt.current = null;
+
+				const isLatest = () =>
+					number === sent.current && null === changedAt.current;
+
+				fetchLoopItems(fresh ? { ...query, fresh: true } : query)
+					.then((response) => {
+						if (!isMounted.current || number < shown.current) {
+							return;
+						}
+
+						shown.current = number;
+						setAnswer({
+							...(response?.success ? response.response : {}),
+							query,
+						});
+
+						if (isLatest()) {
+							setIsLoading(false);
+						}
+					})
+					.catch((error) => {
+						if (isMounted.current && isLatest()) {
+							// An answer to an older question is no
+							// longer the latest one either.
+							shown.current = number;
+							setAnswer((current) => current || { query });
+							setIsLoading(false);
+						}
+
+						// eslint-disable-next-line no-console
+						console.error('Error fetching gallery items:', error);
 					});
-					setIsLoading(false);
-				})
-				.catch((error) => {
-					if (!cancelled) {
-						setAnswer((current) => current || { query });
-						setIsLoading(false);
-					}
+			},
+			Math.min(
+				SETTLE_DELAY,
+				Math.max(0, changedAt.current + MAX_WAIT - Date.now())
+			)
+		);
 
-					// eslint-disable-next-line no-console
-					console.error('Error fetching gallery items:', error);
-				});
-		}, 500);
-
-		return () => {
-			cancelled = true;
-			clearTimeout(timeout);
-		};
+		return () => clearTimeout(timeout);
 	}, [query, refreshes]);
 
 	return {
