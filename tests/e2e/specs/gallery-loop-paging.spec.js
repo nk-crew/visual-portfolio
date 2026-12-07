@@ -872,6 +872,78 @@ test.describe('Gallery Loop paging', () => {
 		await expect(page.locator(TRIGGER)).toHaveCount(0);
 	});
 
+	test('Load More keeps a masonry reader where they are on the page', async ({
+		page,
+		requestUtils,
+	}) => {
+		// No spacer above, so a gallery that shrinks for a moment leaves the
+		// page shorter than the screen and the browser scrolls it to the top.
+		await publish(
+			requestUtils,
+			page,
+			'Paging - masonry Load More scroll',
+			getLoopMarkup({
+				blockId: 'e2e-paging-masonry-scroll',
+				images,
+				perPage: 5,
+				withImage: true,
+				layout: {
+					layoutType: 'masonry',
+					layoutColumnsMode: 'manual',
+					layoutColumnCount: 2,
+				},
+				pagination: [getBlock('loop-pagination-trigger')],
+			})
+		);
+
+		await expect
+			.poll(async () => isMasonryPlaced(await getLayout(page)), {
+				timeout: 20000,
+			})
+			.toBe(true);
+
+		// Every page, the last one too, where the button goes away and its
+		// focus moves on to the first photo that arrived.
+		for (const count of [10, IMAGES_COUNT]) {
+			await page
+				.locator(TRIGGER)
+				.evaluate((trigger) =>
+					trigger.scrollIntoView({ block: 'center' })
+				);
+
+			const before = await page.evaluate(() => {
+				window.vpLowestScroll = window.scrollY;
+				window.addEventListener('scroll', () => {
+					window.vpLowestScroll = Math.min(
+						window.vpLowestScroll,
+						window.scrollY
+					);
+				});
+
+				return window.scrollY;
+			});
+
+			expect(before).toBeGreaterThan(100);
+
+			await page.locator(TRIGGER).click();
+			await expect(page.locator(ITEM)).toHaveCount(count);
+			await expect
+				.poll(async () => isMasonryPlaced(await getLayout(page)), {
+					timeout: 20000,
+				})
+				.toBe(true);
+
+			const after = await page.evaluate(() => ({
+				lowest: window.vpLowestScroll,
+				scrollY: window.scrollY,
+			}));
+
+			expect(after.lowest).toBeGreaterThanOrEqual(before - 2);
+			expect(after.scrollY).toBeGreaterThanOrEqual(before - 2);
+			expect(after.scrollY).toBeLessThanOrEqual(before + 2);
+		}
+	});
+
 	test('a failed eager image clears its loading backdrop', async ({
 		page,
 		requestUtils,
