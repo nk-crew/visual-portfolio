@@ -118,6 +118,9 @@ export function useLoopItems(query) {
 					})
 					.catch((error) => {
 						if (isMounted.current && isLatest()) {
+							// An answer to an older question is no
+							// longer the latest one either.
+							shown.current = number;
 							setAnswer((current) => current || { query });
 							setIsLoading(false);
 						}
