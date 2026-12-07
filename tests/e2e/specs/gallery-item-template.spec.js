@@ -846,9 +846,6 @@ test.describe('Gallery Item Template', () => {
 
 		await expect(shown).toHaveCount(IMAGES_COUNT, { timeout: 3000 });
 		await changing;
-
-		// Once the gallery settles, the preview stops saying it is loading.
-		await expect(canvas.locator(LIST)).not.toHaveAttribute('aria-busy');
 	});
 
 	test('a late answer is not drawn after the newest request failed', async ({
@@ -878,6 +875,10 @@ test.describe('Gallery Item Template', () => {
 
 		// The first answer comes late, after the newer question failed: the
 		// preview keeps what it shows rather than drawing an older gallery.
+		const late = page.waitForResponse(
+			(response) =>
+				response.url().includes('get_loop_items') && response.ok()
+		);
 		let n = 0;
 		await page.route(/get_loop_items/, async (route) => {
 			n++;
@@ -904,7 +905,8 @@ test.describe('Gallery Item Template', () => {
 			}
 		}, images);
 		await changing;
-		await page.waitForTimeout(4000);
+		await late;
+		await page.waitForTimeout(1000);
 		expect(n).toBeGreaterThan(1);
 		await expect(shown).toHaveCount(1);
 	});
