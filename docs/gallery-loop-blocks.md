@@ -206,14 +206,19 @@ count, order, categories, author and columns, and with item blocks in the order
 core prints them. Its sticky posts are set to *Ignore*, since Latest Posts lists
 by date alone.
 
-A core Query Loop becomes a posts loop too. *Inherit query from template* becomes
-the Current Query source. Otherwise the loop takes the post type, the items per
-page, the page limit, the offset, the order, the authors, sticky posts, the
-included and excluded terms, the formats, the keyword and the excluded posts. The
-terms of one taxonomy are joined by OR and the taxonomies by AND in core, while a
-loop joins all its terms one way: AND where every taxonomy names one term, OR
-otherwise. A query without a count of its own keeps the loop's default, since the
-loop cannot follow the Reading settings. The Post Template becomes the item
+A core Query Loop becomes a posts loop too. With *Inherit query from template*,
+Gallery Loop uses the Current Query source. The template's query supplies the
+posts, regardless of the block's saved post type or taxonomy filters. For a
+custom query that lists posts by type, the loop carries over the post type, the
+items per page, the page limit, the offset, the order, the authors, sticky posts,
+the included and excluded terms, the formats, the keyword and the excluded posts.
+With included terms in only one taxonomy, the loop matches any of them (OR).
+With one included term per taxonomy, it requires all of them (AND). Empty
+inclusion filters add no condition. The block switcher hides Gallery Loop when
+a custom query needs both OR and AND for included terms, such as a filter that
+requires either of two categories and a specific tag. A custom
+query without a count of its own keeps the loop's default, since the loop cannot
+follow the Reading settings. The Post Template becomes the item
 template, a grid with its column count or a single column for a list. Inside it,
 Featured Image, Title, Excerpt, Date, Terms, Author, Author Name, Read More,
 Comments Count and Time to Read become the item block of the same job, with their link, size,
