@@ -106,33 +106,47 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A Saved Layout built from blocks lists the images of its loop.
+	 * A Saved Layout lists images from each Gallery Loop, including nested loops.
 	 *
 	 * @return void
 	 */
-	public function test_block_saved_layout_is_listed() {
+	public function test_block_saved_layout_lists_all_gallery_loops() {
 		if ( ! post_type_exists( 'vp_lists' ) ) {
 			register_post_type( 'vp_lists' );
 		}
+
+		$images = $this->get_images( 2 );
+		$first  = $this->get_loop_markup(
+			array(
+				'block_id'    => 'sitemap-layout-first',
+				'queryType'   => 'images',
+				'imagesQuery' => array( 'images' => array( $images[0] ) ),
+			),
+			array( 'visual-portfolio/item-image' )
+		);
+		$second = $this->get_loop_markup(
+			array(
+				'block_id'    => 'sitemap-layout-second',
+				'queryType'   => 'images',
+				'imagesQuery' => array( 'images' => array( $images[1] ) ),
+			),
+			array( 'visual-portfolio/item-cover' )
+		);
 
 		$layout = self::factory()->post->create(
 			array(
 				'post_type'    => 'vp_lists',
 				'post_status'  => 'publish',
-				'post_content' => $this->get_loop_markup(
-					array(
-						'block_id'    => 'sitemap-layout',
-						'queryType'   => 'images',
-						'imagesQuery' => array( 'images' => $this->get_images( 2 ) ),
-					),
-					array( 'visual-portfolio/item-image' )
-				),
+				'post_content' => $first . '<!-- wp:group --><div class="wp-block-group">' . $second . '</div><!-- /wp:group -->',
 			)
 		);
 
 		$entries = $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved {"id":"' . $layout . '"} /-->' );
 
-		$this->assertCount( 2, $entries );
+		$this->assertSame(
+			array( wp_get_attachment_image_url( $images[0]['id'], 'full' ), wp_get_attachment_image_url( $images[1]['id'], 'full' ) ),
+			array_column( $entries, 'src' )
+		);
 		$this->assertSame( 'Loop alt 1', $entries[0]['alt'] );
 	}
 
@@ -167,6 +181,45 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( array(), $entries );
+	}
+
+	/**
+	 * A synced template can remove an inserted gallery from a Saved Layout.
+	 *
+	 * @return void
+	 */
+	public function test_block_saved_layout_skips_gallery_removed_by_sync() {
+		$source = array(
+			'queryType'   => 'images',
+			'imagesQuery' => array( 'images' => array( array( 'imgUrl' => 'https://example.test/visible.jpg' ) ) ),
+		);
+
+		$template = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_status'  => 'publish',
+				'post_content' => $this->get_loop_markup( $source, array( 'visual-portfolio/item-image' ) ),
+			)
+		);
+
+		$loop = $this->get_loop_markup( array_merge( $source, array( 'savedLayout' => array( 'id' => $template ) ) ), array() );
+		$loop = str_replace(
+			'<!-- /wp:visual-portfolio/item-template -->',
+			'<!-- wp:visual-portfolio/saved {"id":"' . $template . '"} /--><!-- /wp:visual-portfolio/item-template -->',
+			$loop
+		);
+
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_status'  => 'publish',
+				'post_content' => $loop,
+			)
+		);
+
+		$entries = $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved {"id":"' . $layout . '"} /-->' );
+
+		$this->assertSame( array( 'https://example.test/visible.jpg' ), array_column( $entries, 'src' ) );
 	}
 
 	/**

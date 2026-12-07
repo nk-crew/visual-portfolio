@@ -313,12 +313,9 @@ class Visual_Portfolio_Block_Loop {
 	/**
 	 * Rebuild the context a loop provides, out of its saved attributes.
 	 *
-	 * `wp_head` runs long before any block is rendered, so whatever has to
-	 * answer for a loop up there - the pagination links of the document head -
-	 * resolves its context by hand. Going through the registered block type is
-	 * what makes the result identical to the context the render pipeline builds
-	 * further down, defaults and all, so the page count is calculated once and
-	 * serves both.
+	 * Classic themes call `wp_head` before rendering the content. Use the
+	 * registered block type's mappings and defaults to resolve the same
+	 * query attributes when generating head links.
 	 *
 	 * @param array $attributes - saved attributes of a loop block.
 	 *

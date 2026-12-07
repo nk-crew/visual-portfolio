@@ -76,32 +76,79 @@ class Visual_Portfolio_Sitemap {
 	}
 
 	/**
-	 * Every block of a post, nested ones included.
+	 * Walk the block tree after resolving the templates of synced loops.
 	 *
-	 * A gallery is as often inside a group, a column or a template part as it is
-	 * at the top of a post, and a sitemap that only looked at the first level
-	 * would silently skip those.
-	 *
-	 * @param array $blocks - parsed blocks.
-	 *
-	 * @return array
+	 * @param array $blocks - Parsed blocks.
+	 * @param int[] $layout_stack - Layout IDs on the current insertion path.
+	 * @param int[] $sync_stack - Layout IDs already applied on the current template path.
+	 * @param int   $template_layout - Layout applied to the parent loop, if any.
+	 * @return Generator
 	 */
-	private function flatten_blocks( $blocks ) {
-		$flat = array();
-
+	private function walk_blocks( $blocks, $layout_stack, $sync_stack = array(), $template_layout = 0 ) {
 		foreach ( $blocks as $block ) {
 			if ( ! is_array( $block ) ) {
 				continue;
 			}
 
-			$flat[] = $block;
+			$child_sync_stack = $sync_stack;
+			$synced_layout    = 0;
+			$is_loop          = 'visual-portfolio/loop' === $block['blockName'];
 
-			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-				$flat = array_merge( $flat, $this->flatten_blocks( $block['innerBlocks'] ) );
+			if ( $template_layout && 'visual-portfolio/item-template' === $block['blockName'] ) {
+				$child_sync_stack[] = $template_layout;
+				$template_layout    = 0;
 			}
+
+			if ( $is_loop ) {
+				$reference = (int) ( $block['attrs']['savedLayout']['id'] ?? 0 );
+				if ( $reference && ! in_array( $reference, $layout_stack, true ) && ! in_array( $reference, $sync_stack, true ) ) {
+					$block         = Visual_Portfolio_Saved_Layouts::apply_layout( $block );
+					$synced_layout = $reference;
+				}
+			}
+
+			yield $block;
+
+			if ( empty( $block['innerBlocks'] ) || ! is_array( $block['innerBlocks'] ) ) {
+				continue;
+			}
+
+			$children = $block['innerBlocks'];
+			if ( $is_loop && $this->has_empty_image_source( $block['attrs'] ?? array() ) ) {
+				$children = wp_list_filter( $children, array( 'blockName' => 'visual-portfolio/item-template' ), 'NOT' );
+			}
+
+			yield from $this->walk_blocks( $children, $layout_stack, $child_sync_stack, $synced_layout );
+		}
+	}
+
+	/**
+	 * Whether an images loop has no items to render through its item template.
+	 *
+	 * @param array $attrs - Parsed loop attributes.
+	 * @return bool
+	 */
+	private function has_empty_image_source( $attrs ) {
+		$bindings = $attrs['metadata']['bindings'] ?? array();
+		if ( 'images' !== ( $attrs['queryType'] ?? '' ) || ! empty( $attrs['imagesQuery']['images'] ) || isset( $bindings['queryType'] ) || isset( $bindings['imagesQuery'] ) ) {
+			return false;
 		}
 
-		return $flat;
+		if ( ! class_exists( 'Visual_Portfolio_Block_Loop' ) ) {
+			return false;
+		}
+
+		$context    = Visual_Portfolio_Block_Loop::get_context_from_attributes( $attrs );
+		$atts       = Visual_Portfolio_Gutenberg::transform_context_to_attributes( $context );
+		$used_posts = Visual_Portfolio_Get::snapshot_used_posts();
+
+		try {
+			$result = Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $context ) );
+		} finally {
+			Visual_Portfolio_Get::restore_used_posts( $used_posts );
+		}
+
+		return empty( $result['items'] );
 	}
 
 	/**
@@ -219,13 +266,8 @@ class Visual_Portfolio_Sitemap {
 	private function loop_renders_images( $block ) {
 		$inner = empty( $block['innerBlocks'] ) || ! is_array( $block['innerBlocks'] ) ? array() : $block['innerBlocks'];
 
-		foreach ( $this->flatten_blocks( $inner ) as $child ) {
-			if ( in_array( $child['blockName'], array( 'visual-portfolio/item-image', 'visual-portfolio/item-cover' ), true ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return Visual_Portfolio_Saved_Layouts::find_block( $inner, 'visual-portfolio/item-image' )
+			|| Visual_Portfolio_Saved_Layouts::find_block( $inner, 'visual-portfolio/item-cover' );
 	}
 
 	/**
@@ -264,9 +306,24 @@ class Visual_Portfolio_Sitemap {
 			return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
 		}
 
-		$blocks = $this->flatten_blocks( parse_blocks( $post->post_content ) );
+		$inserted     = array();
+		$block_images = $this->collect_block_images( parse_blocks( $post->post_content ), $inserted );
 
-		foreach ( $blocks as $block ) {
+		return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
+	}
+
+	/**
+	 * Collect images from a block tree and its inserted layouts.
+	 *
+	 * @param array $blocks - Parsed blocks.
+	 * @param int[] $inserted - Loop counts by layout ID, advanced in place.
+	 * @param int[] $layout_stack - Layout IDs on the current insertion path.
+	 * @return array
+	 */
+	private function collect_block_images( $blocks, &$inserted, $layout_stack = array() ) {
+		$block_images = array();
+
+		foreach ( $this->walk_blocks( $blocks, $layout_stack ) as $block ) {
 			$block_attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 
 			// The Gallery Loop family. Its attributes are the modern ones, and
@@ -274,27 +331,31 @@ class Visual_Portfolio_Sitemap {
 			// pictures that belong to the posts themselves, and those posts are
 			// in the sitemap already with the very same featured images.
 			if ( 'visual-portfolio/loop' === $block['blockName'] ) {
-				$block_images = array_merge( $block_images, $this->get_loop_images( Visual_Portfolio_Saved_Layouts::apply_layout( $block ) ) );
+				$block_images = array_merge( $block_images, $this->get_loop_images( $block ) );
 
 				continue;
 			}
 
-			// A Saved Layout built from blocks shows the images of its loop.
-			if ( 'visual-portfolio/block' !== $block['blockName'] && Visual_Portfolio_Saved_Layouts::is_block_layout( (int) ( $block_attrs['id'] ?? 0 ) ) ) {
-				$layout_loop = Visual_Portfolio_Saved_Layouts::get_layout_loop( (int) $block_attrs['id'] );
+			$is_saved = in_array( $block['blockName'], array( 'visual-portfolio/saved', 'nk/visual-portfolio' ), true );
 
-				if ( $layout_loop ) {
-					$block_images = array_merge( $block_images, $this->get_loop_images( $layout_loop ) );
+			if ( $is_saved && ! empty( $block_attrs['id'] ) ) {
+				$layout_id = (int) Visual_Portfolio_3rd_WPML::get_layout_id( $block_attrs['id'] );
+				$layout    = $layout_id ? get_post( $layout_id ) : null;
+
+				if ( $layout && Visual_Portfolio_Saved_Layouts::is_block_layout( $layout ) ) {
+					if ( 'publish' === get_post_status( $layout ) && ! in_array( $layout_id, $layout_stack, true ) ) {
+						$layout_blocks = parse_blocks( $layout->post_content );
+						Visual_Portfolio_Saved_Layouts::number_inserted_loops( $layout_blocks, $layout_id, $inserted );
+
+						$layout_images = $this->collect_block_images( $layout_blocks, $inserted, array_merge( $layout_stack, array( $layout_id ) ) );
+						$block_images  = array_merge( $block_images, $layout_images );
+					}
+
+					continue;
 				}
-
-				continue;
 			}
 
-			if (
-				'visual-portfolio/block' !== $block['blockName'] &&
-				'visual-portfolio/saved' !== $block['blockName'] &&
-				'nk/visual-portfolio' !== $block['blockName']
-			) {
+			if ( $layout_stack || ( ! $is_saved && 'visual-portfolio/block' !== $block['blockName'] ) ) {
 				continue;
 			}
 
@@ -316,7 +377,7 @@ class Visual_Portfolio_Sitemap {
 			}
 		}
 
-		return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
+		return $block_images;
 	}
 }
 new Visual_Portfolio_Sitemap();
