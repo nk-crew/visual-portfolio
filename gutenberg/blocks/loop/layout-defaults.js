@@ -9,6 +9,7 @@
 
 import { cloneBlock } from '@wordpress/blocks';
 
+const LOOP_NAME = 'visual-portfolio/loop';
 const PAGINATION_NAME = 'visual-portfolio/loop-pagination';
 
 // Blocks whose click action follows the source.
@@ -97,6 +98,31 @@ function getPictures(blocks) {
 	]);
 }
 
+function getPagination(blocks) {
+	return blocks.flatMap((block) => {
+		if (PAGINATION_NAME === block.name) {
+			return [block];
+		}
+
+		return LOOP_NAME === block.name
+			? []
+			: getPagination(block.innerBlocks || []);
+	});
+}
+
+function withoutPagination(blocks) {
+	return blocks
+		.filter(({ name }) => PAGINATION_NAME !== name)
+		.map((block) =>
+			LOOP_NAME === block.name
+				? block
+				: {
+						...block,
+						innerBlocks: withoutPagination(block.innerBlocks || []),
+					}
+		);
+}
+
 /**
  * The blocks of a layout, for a gallery that already has its own.
  *
@@ -111,10 +137,9 @@ function getPictures(blocks) {
  * @return {Array} blocks to insert.
  */
 export function keepGallerySettings(blocks, current, queryType) {
-	const isPagination = ({ name }) => PAGINATION_NAME === name;
 	const kept = cloneBlocks([
-		...blocks.filter((block) => !isPagination(block)),
-		...current.filter(isPagination),
+		...withoutPagination(blocks),
+		...getPagination(current),
 	]);
 	const pictures = getPictures(current);
 

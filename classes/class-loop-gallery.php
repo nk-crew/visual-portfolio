@@ -422,7 +422,8 @@ class Visual_Portfolio_Loop_Gallery {
 				return self::unknown_layout( $input['layout'], $layouts );
 			}
 
-			$inner = $layouts[ $input['layout'] ]['loop']['innerBlocks'];
+			$layout = $layouts[ $input['layout'] ]['loop'];
+			$inner  = $layout['innerBlocks'];
 
 			if ( ! isset( $input['source']['type'] ) || ( $loop['attrs']['queryType'] ?? 'posts' ) === $input['source']['type'] ) {
 				$carried = self::describe( $loop )['settings'];
@@ -431,7 +432,7 @@ class Visual_Portfolio_Loop_Gallery {
 
 				$input['settings'] = array_merge( $carried, $input['settings'] ?? array() );
 				$click_settings    = self::get_click_settings( $loop['innerBlocks'] );
-				$inner             = array_merge( self::filter_pagination( $inner, false ), self::filter_pagination( $loop['innerBlocks'], true ) );
+				$inner             = array_merge( self::without_pagination( $layout )['innerBlocks'], self::get_pagination( $loop['innerBlocks'] ) );
 			}
 
 			$loop = self::set_inner_blocks( $loop, $inner );
@@ -728,7 +729,14 @@ class Visual_Portfolio_Loop_Gallery {
 		$images = 'images' === ( $loop['attrs']['queryType'] ?? 'posts' );
 
 		if ( $images && ! $keep_paging ) {
-			$inner = self::filter_pagination( $loop['innerBlocks'], false );
+			$inner = array_values(
+				array_filter(
+					$loop['innerBlocks'],
+					function ( $block ) {
+						return self::PAGINATION !== $block['blockName'];
+					}
+				)
+			);
 
 			if ( count( $inner ) !== count( $loop['innerBlocks'] ) ) {
 				$loop = self::set_inner_blocks( $loop, $inner );
@@ -993,23 +1001,54 @@ class Visual_Portfolio_Loop_Gallery {
 	}
 
 	/**
-	 * The pagination blocks among the top-level blocks of a loop, or the other
-	 * blocks.
+	 * Collect pagination belonging to this gallery in block order.
 	 *
-	 * @param array $blocks     - inner blocks of a loop.
-	 * @param bool  $pagination - true for the pagination, false for the rest.
-	 *
+	 * @param array $blocks - inner blocks of a loop or wrapper.
 	 * @return array
 	 */
-	private static function filter_pagination( $blocks, $pagination ) {
-		return array_values(
-			array_filter(
-				$blocks,
-				function ( $block ) use ( $pagination ) {
-					return ( self::PAGINATION === $block['blockName'] ) === $pagination;
+	private static function get_pagination( $blocks ) {
+		$pagination = array();
+
+		foreach ( $blocks as $block ) {
+			if ( self::PAGINATION === $block['blockName'] ) {
+				$pagination[] = $block;
+			} elseif ( self::LOOP !== $block['blockName'] ) {
+				$pagination = array_merge( $pagination, self::get_pagination( $block['innerBlocks'] ) );
+			}
+		}
+
+		return $pagination;
+	}
+
+	/**
+	 * Remove this gallery's pagination from a layout, preserving its wrapper markup.
+	 *
+	 * @param array $block - parsed loop or wrapper.
+	 * @return array
+	 */
+	private static function without_pagination( $block ) {
+		$children = array();
+		$content  = array();
+		$index    = 0;
+
+		foreach ( $block['innerContent'] as $chunk ) {
+			if ( null === $chunk ) {
+				$child = $block['innerBlocks'][ $index++ ];
+
+				if ( self::PAGINATION === $child['blockName'] ) {
+					continue;
 				}
-			)
-		);
+
+				$children[] = self::LOOP === $child['blockName'] ? $child : self::without_pagination( $child );
+			}
+
+			$content[] = $chunk;
+		}
+
+		$block['innerBlocks']  = $children;
+		$block['innerContent'] = $content;
+
+		return $block;
 	}
 
 	/**
