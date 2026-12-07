@@ -116,7 +116,7 @@ function toSlide(item, isLoop) {
 	return { ...slide, src, srcset };
 }
 
-function captionSlot({ document: doc, lightbox }) {
+function captionSlot({ document: doc }) {
 	const node = doc.createElement('div');
 	node.className = 're-lightbox-caption vp-loop-lightbox-caption';
 	node.hidden = true;
@@ -130,66 +130,17 @@ function captionSlot({ document: doc, lightbox }) {
 		}
 	});
 	let previous;
-	let room = 0;
-	let layoutPending = false;
-	let frame;
-	const win = doc.defaultView;
-	const dialog = lightbox.getSlide(0).closest('dialog');
-	const stage = dialog.querySelector('.re-lightbox-stage');
-	const refreshLayout = () => {
-		if (!layoutPending || frame) return;
-		frame = win.requestAnimationFrame(() => {
-			frame = undefined;
-			if (
-				dialog.dataset.phase !== 'open' ||
-				lightbox.getState().isAnimating
-			) {
-				return;
-			}
-			layoutPending = false;
-			// Reuse reads new bottom room on window resize. Remove this when it observes slot geometry.
-			win.dispatchEvent(new win.Event('resize'));
-		});
-	};
-	const measureRoom = () => {
-		const nextRoom = node.hidden
-			? 0
-			: Math.ceil(
-					stage.getBoundingClientRect().bottom -
-						node.getBoundingClientRect().top
-				);
-		if (nextRoom !== room) {
-			room = nextRoom;
-			stage.style.setProperty(
-				'--vp-loop-lightbox-caption-room',
-				`${room}px`
-			);
-			layoutPending = true;
-		}
-		refreshLayout();
-	};
-	const observer = new win.ResizeObserver(measureRoom);
-	observer.observe(stage);
-	const stopOpened = lightbox.on('opened', measureRoom);
 
 	return {
 		node,
 		update({ item }) {
 			if (item !== previous) {
-				if (!previous) observer.observe(node.parentElement);
 				previous = item;
 				node.replaceChildren(
 					item?.captionMarkup?.cloneNode(true) ?? item?.caption ?? ''
 				);
 				node.hidden = !item?.caption;
-				measureRoom();
 			}
-			refreshLayout();
-		},
-		destroy() {
-			win.cancelAnimationFrame(frame);
-			observer.disconnect();
-			stopOpened();
 		},
 	};
 }
