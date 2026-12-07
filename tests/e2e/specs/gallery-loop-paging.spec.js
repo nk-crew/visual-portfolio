@@ -902,42 +902,46 @@ test.describe('Gallery Loop paging', () => {
 			})
 			.toBe(true);
 
-		await page
-			.locator(TRIGGER)
-			.evaluate((trigger) => trigger.scrollIntoView({ block: 'center' }));
-
-		const before = await page.evaluate(() => {
-			window.vpLowestScroll = window.scrollY;
-			window.addEventListener('scroll', () => {
-				window.vpLowestScroll = Math.min(
-					window.vpLowestScroll,
-					window.scrollY
+		// Every page, the last one too, where the button goes away and its
+		// focus moves on to the first photo that arrived.
+		for (const count of [10, IMAGES_COUNT]) {
+			await page
+				.locator(TRIGGER)
+				.evaluate((trigger) =>
+					trigger.scrollIntoView({ block: 'center' })
 				);
+
+			const before = await page.evaluate(() => {
+				window.vpLowestScroll = window.scrollY;
+				window.addEventListener('scroll', () => {
+					window.vpLowestScroll = Math.min(
+						window.vpLowestScroll,
+						window.scrollY
+					);
+				});
+
+				return window.scrollY;
 			});
 
-			return window.scrollY;
-		});
+			expect(before).toBeGreaterThan(100);
 
-		expect(before).toBeGreaterThan(100);
+			await page.locator(TRIGGER).click();
+			await expect(page.locator(ITEM)).toHaveCount(count);
+			await expect
+				.poll(async () => isMasonryPlaced(await getLayout(page)), {
+					timeout: 20000,
+				})
+				.toBe(true);
 
-		// Not the last page: that one hands the focus to the first new item,
-		// and the browser brings it into view.
-		await page.locator(TRIGGER).click();
-		await expect(page.locator(ITEM)).toHaveCount(10);
-		await expect
-			.poll(async () => isMasonryPlaced(await getLayout(page)), {
-				timeout: 20000,
-			})
-			.toBe(true);
+			const after = await page.evaluate(() => ({
+				lowest: window.vpLowestScroll,
+				scrollY: window.scrollY,
+			}));
 
-		const after = await page.evaluate(() => ({
-			lowest: window.vpLowestScroll,
-			scrollY: window.scrollY,
-		}));
-
-		expect(after.lowest).toBeGreaterThanOrEqual(before - 2);
-		expect(after.scrollY).toBeGreaterThanOrEqual(before - 2);
-		expect(after.scrollY).toBeLessThanOrEqual(before + 2);
+			expect(after.lowest).toBeGreaterThanOrEqual(before - 2);
+			expect(after.scrollY).toBeGreaterThanOrEqual(before - 2);
+			expect(after.scrollY).toBeLessThanOrEqual(before + 2);
+		}
 	});
 
 	test('a failed eager image clears its loading backdrop', async ({
