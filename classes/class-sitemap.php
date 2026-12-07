@@ -96,6 +96,7 @@ class Visual_Portfolio_Sitemap {
 
 			if ( $template_layout && 'visual-portfolio/item-template' === $block['blockName'] ) {
 				$child_sync_stack[] = $template_layout;
+				$template_layout    = 0;
 			}
 
 			if ( $is_loop ) {
@@ -133,9 +134,21 @@ class Visual_Portfolio_Sitemap {
 			return false;
 		}
 
-		$options = Visual_Portfolio_Get::get_options( Visual_Portfolio_Convert_Attributes::modern_to_legacy( $attrs, true ) );
+		if ( ! class_exists( 'Visual_Portfolio_Block_Loop' ) ) {
+			return false;
+		}
 
-		return ! $options || ( 'images' === ( $options['content_source'] ?? '' ) && empty( $options['images'] ) );
+		$context    = Visual_Portfolio_Block_Loop::get_context_from_attributes( $attrs );
+		$atts       = Visual_Portfolio_Gutenberg::transform_context_to_attributes( $context );
+		$used_posts = Visual_Portfolio_Get::snapshot_used_posts();
+
+		try {
+			$result = Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $context ) );
+		} finally {
+			Visual_Portfolio_Get::restore_used_posts( $used_posts );
+		}
+
+		return empty( $result['items'] );
 	}
 
 	/**
@@ -293,7 +306,8 @@ class Visual_Portfolio_Sitemap {
 			return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
 		}
 
-		$block_images = $this->collect_block_images( parse_blocks( $post->post_content ) );
+		$inserted     = array();
+		$block_images = $this->collect_block_images( parse_blocks( $post->post_content ), $inserted );
 
 		return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
 	}
@@ -302,10 +316,11 @@ class Visual_Portfolio_Sitemap {
 	 * Collect images from a block tree and its inserted layouts.
 	 *
 	 * @param array $blocks - Parsed blocks.
+	 * @param int[] $inserted - Loop counts by layout ID, advanced in place.
 	 * @param int[] $layout_stack - Layout IDs on the current insertion path.
 	 * @return array
 	 */
-	private function collect_block_images( $blocks, $layout_stack = array() ) {
+	private function collect_block_images( $blocks, &$inserted, $layout_stack = array() ) {
 		$block_images = array();
 
 		foreach ( $this->walk_blocks( $blocks, $layout_stack ) as $block ) {
@@ -329,7 +344,10 @@ class Visual_Portfolio_Sitemap {
 
 				if ( $layout && Visual_Portfolio_Saved_Layouts::is_block_layout( $layout ) ) {
 					if ( 'publish' === get_post_status( $layout ) && ! in_array( $layout_id, $layout_stack, true ) ) {
-						$layout_images = $this->collect_block_images( parse_blocks( $layout->post_content ), array_merge( $layout_stack, array( $layout_id ) ) );
+						$layout_blocks = parse_blocks( $layout->post_content );
+						Visual_Portfolio_Saved_Layouts::number_inserted_loops( $layout_blocks, $layout_id, $inserted );
+
+						$layout_images = $this->collect_block_images( $layout_blocks, $inserted, array_merge( $layout_stack, array( $layout_id ) ) );
 						$block_images  = array_merge( $block_images, $layout_images );
 					}
 
