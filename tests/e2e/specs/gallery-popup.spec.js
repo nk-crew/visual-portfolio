@@ -1003,8 +1003,21 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(viewer).toHaveAttribute('data-phase', 'open');
 		await expect(caption).toContainText(title);
 		await expect(caption).toContainText(CAPTION_TEXT);
-		const longRoom = await captionRoom();
-		await expect.poll(reservedRoom).toBe(longRoom);
+		// Reuse reserves the caption, one footer gap above it and what lies
+		// under it, less the footer's bottom inset, which the photo's padding
+		// already keeps clear.
+		const captionReserve = async () =>
+			(await captionRoom()) -
+			(await viewer.locator('.re-lightbox-footer').evaluate((node) => {
+				const style = getComputedStyle(node);
+				return (
+					node.parentElement.getBoundingClientRect().bottom -
+					node.getBoundingClientRect().bottom -
+					parseFloat(style.rowGap)
+				);
+			}));
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		const longRoom = await reservedRoom();
 		expect((await strip.boundingBox()).y).toBeGreaterThan(
 			(await caption.boundingBox()).y +
 				(await caption.boundingBox()).height
@@ -1012,16 +1025,15 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 
 		await page.keyboard.press('ArrowRight');
 		await expect(caption).toHaveText('Image 2');
-		const shortRoom = await captionRoom();
-		await expect.poll(reservedRoom).toBe(shortRoom);
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		const shortRoom = await reservedRoom();
 		expect(shortRoom).toBeLessThan(longRoom);
 
 		const thumbnails = viewer.getByRole('button', { name: 'Thumbnails' });
 		await thumbnails.click();
 		await expect(strip).toHaveCount(0);
-		const roomWithoutStrip = await captionRoom();
-		await expect.poll(reservedRoom).toBe(roomWithoutStrip);
-		expect(roomWithoutStrip).toBeLessThan(shortRoom);
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		expect(await reservedRoom()).toBeLessThan(shortRoom);
 		await page.keyboard.press('ArrowRight');
 		await expect(caption).toBeHidden();
 		await expect.poll(reservedRoom).toBe(0);
@@ -1031,7 +1043,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(caption).toContainText(title);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect(strip).toBeVisible();
-		await expect.poll(reservedRoom).toBe(await captionRoom());
+		await expect.poll(reservedRoom).toBe(await captionReserve());
 		const image = await page.locator(POPUP_IMAGE).boundingBox();
 		expect(
 			(await caption.boundingBox()).y - image.y - image.height
@@ -1039,7 +1051,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 
 		await page.setViewportSize({ width: 680, height: 360 });
 		await expect(strip).toBeHidden();
-		await expect.poll(reservedRoom).toBe(await captionRoom());
+		await expect.poll(reservedRoom).toBe(await captionReserve());
 		expect(
 			await caption.evaluate((node) => node.scrollHeight)
 		).toBeGreaterThan((await caption.boundingBox()).height);
