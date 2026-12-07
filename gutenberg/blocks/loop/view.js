@@ -341,8 +341,8 @@ function appendItems(list, nextList) {
 }
 
 /**
- * The Load More and infinite triggers of a loop, leaving out those of a loop
- * nested in one of its items. A loop may hold several, all leading to one page.
+ * The Load More and infinite triggers of a loop, excluding nested loops.
+ * A loop may hold several, all leading to one page.
  *
  * @param {HTMLElement} loop Loop wrapper.
  *
@@ -379,7 +379,7 @@ function rearmInfiniteTriggers(loop) {
  * @param {HTMLElement} loop     Loop wrapper.
  */
 function advanceTrigger(trigger, nextLoop, loop) {
-	const next = nextLoop.querySelector(TRIGGER_SELECTOR);
+	const [next] = getLoopTriggers(nextLoop);
 	const href = next ? next.getAttribute('href') : '';
 	const previousHref = trigger.getAttribute('href');
 
