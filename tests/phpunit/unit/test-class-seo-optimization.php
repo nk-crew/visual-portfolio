@@ -141,20 +141,23 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 	/**
 	 * Publish a page holding one paged Gallery Loop.
 	 *
-	 * @param int $per_page - items per page.
-	 * @param int $count    - number of posts to page through.
+	 * @param int   $per_page - items per page.
+	 * @param int   $count    - number of posts to page through.
+	 * @param int[] $ids      - optional explicit posts for the loop query.
 	 *
 	 * @return int Post id.
 	 */
-	private function create_loop_page( $per_page, $count ) {
-		self::factory()->post->create_many( $count );
+	private function create_loop_page( $per_page, $count, $ids = array() ) {
+		if ( ! $ids ) {
+			self::factory()->post->create_many( $count );
+		}
 
 		$attrs = array(
 			'block_id'   => 'seo-loop',
 			'queryId'    => 1,
 			'queryType'  => 'posts',
 			'baseQuery'  => array( 'perPage' => $per_page ),
-			'postsQuery' => array( 'source' => 'post' ),
+			'postsQuery' => $ids ? array( 'source' => 'ids', 'ids' => $ids ) : array( 'source' => 'post' ),
 		);
 
 		return self::factory()->post->create(
@@ -212,6 +215,34 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 		// page parameter at all.
 		$this->assertStringContainsString( 'rel="prev"', $links );
 		$this->assertDoesNotMatchRegularExpression( '/rel="prev"[^>]*vp-1-page/', $links );
+	}
+
+	/**
+	 * A query filter enabled during rendering can change the paged items.
+	 */
+	public function test_head_pagination_does_not_cache_items_for_render() {
+		$this->skip_without_loop_blocks();
+
+		$head_ids = self::factory()->post->create_many( 6 );
+		$post_id  = $this->create_loop_page( 2, 6, $head_ids );
+		$ids      = self::factory()->post->create_many( 6, array( 'post_title' => 'Render-only gallery item' ) );
+
+		$links = $this->get_pagination_links( $post_id, 'vp-1-page=2' );
+
+		$this->assertStringContainsString( 'rel="next"', $links );
+
+		add_filter(
+			'vpf_extend_query_args',
+			static function ( $args ) use ( $ids ) {
+				$args['post__in'] = $ids;
+				$args['orderby']  = 'post__in';
+
+				return $args;
+			}
+		);
+
+		$html = do_blocks( get_post( $post_id )->post_content );
+		$this->assertStringContainsString( 'Render-only gallery item', $html );
 	}
 
 	/**

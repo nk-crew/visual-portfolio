@@ -254,7 +254,21 @@ test.describe('Gallery Loop setup', () => {
 						},
 					],
 				},
-				{ name: 'visual-portfolio/loop-pagination' },
+				{
+					name: 'core/group',
+					innerBlocks: [
+						{
+							name: 'visual-portfolio/loop-pagination',
+							attributes: { showArrow: false },
+							innerBlocks: [
+								{
+									name: 'visual-portfolio/loop-pagination-trigger',
+									attributes: { triggerType: 'infinite' },
+								},
+							],
+						},
+					],
+				},
 			],
 		};
 
@@ -287,7 +301,20 @@ test.describe('Gallery Loop setup', () => {
 		for (const loop of loops) {
 			expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
 			expect(loop.attributes.baseQuery.perPage).toBe(8);
-			expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+			expect(loop.innerBlocks).toContainEqual(
+				expect.objectContaining({
+					name: 'visual-portfolio/loop-pagination',
+					attributes: expect.objectContaining({ showArrow: false }),
+					innerBlocks: [
+						expect.objectContaining({
+							name: 'visual-portfolio/loop-pagination-trigger',
+							attributes: expect.objectContaining({
+								triggerType: 'infinite',
+							}),
+						}),
+					],
+				})
+			);
 			expect(loop.innerBlocks[0].innerBlocks[0].attributes).toMatchObject(
 				{
 					clickAction: 'url',
