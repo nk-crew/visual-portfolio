@@ -138,21 +138,22 @@ function isPlainActivation(event) {
  * Hand the focus to the first link or button inside an element, or to the
  * element itself when it holds none.
  *
- * @param {HTMLElement} element The list after a swap, or the first item a Load
- *                             More appended.
+ * @param {HTMLElement} element   The list after a swap, or the first item a
+ *                               Load More appended.
+ * @param {Object}      [options] Focus options.
  */
-function focusIn(element) {
+function focusIn(element, options) {
 	const target = element.querySelector('a[href], button');
 
 	if (target) {
-		target.focus();
+		target.focus(options);
 		return;
 	}
 
 	// Items that hold no link at all still have to catch the focus rather than
 	// drop it on the body.
 	element.setAttribute('tabindex', '-1');
-	element.focus();
+	element.focus(options);
 }
 
 /**
@@ -595,6 +596,10 @@ async function loadNextPage(trigger, context, byClick) {
 			throw new Error('The loaded page carries no gallery items.');
 		}
 
+		// Laying the list out again moves its items for a moment, and Chrome's
+		// scroll anchoring follows the item it anchors to. Read before the
+		// list changes, so the reader can be put back where they were.
+		const { scrollX, scrollY } = window;
 		const added = appendItems(list, nextList);
 
 		registerUndo(loop, () => {
@@ -621,12 +626,22 @@ async function loadNextPage(trigger, context, byClick) {
 		advanceRanges(loop, nextLoop);
 		advanceThumbnails(loop, nextLoop);
 		refreshLayout(list);
+
+		if (window.scrollY !== scrollY) {
+			window.scrollTo({
+				left: scrollX,
+				top: scrollY,
+				behavior: 'instant',
+			});
+		}
+
 		announceUpdate(context);
 
 		// The last page took the trigger away. The first of the items that
-		// arrived is where the visitor was going.
+		// arrived is where the visitor was going, and the view stays where
+		// they are reading.
 		if (hadFocus && !trigger.isConnected && added.length) {
-			focusIn(added[0]);
+			focusIn(added[0], { preventScroll: true });
 		}
 
 		announceLoaded(loop, href, 'append');
