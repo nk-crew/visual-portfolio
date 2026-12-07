@@ -10,6 +10,7 @@ const END_OF_DIRECTORY = 0x06054b50;
 const ZIP64_LOCATOR = 0x07064b50;
 const ZIP64_END_OF_DIRECTORY = 0x06064b50;
 const DIRECTORY_ENTRY = 0x02014b50;
+const DIRECTORY_SIGNATURE = 0x05054b50;
 const LOCAL_HEADER = 0x04034b50;
 
 const STORED = 0;
@@ -51,30 +52,7 @@ function decodeName(bytes) {
 	}
 }
 
-/**
- * Where the central directory is and how many entries it holds.
- *
- * @param {File} file - the archive.
- * @return {Promise<Object>} `{ count, offset, size, end, isZip64 }`, `end`
- *                           where the directory stops.
- */
-async function readEndOfDirectory(file) {
-	// The record is 22 bytes, followed by a comment of up to 64 KB.
-	const tailStart = Math.max(0, file.size - 22 - 0xffff);
-	const tail = await readView(file, tailStart, file.size);
-	let at = -1;
-
-	for (let i = tail.byteLength - 22; i >= 0; i--) {
-		if (END_OF_DIRECTORY === tail.getUint32(i, true)) {
-			at = i;
-			break;
-		}
-	}
-
-	if (-1 === at) {
-		throw new ZipError();
-	}
-
+async function readEndOfDirectory(file, tail, at, tailStart) {
 	const end = {
 		count: tail.getUint16(at + 10, true),
 		size: tail.getUint32(at + 12, true),
@@ -83,25 +61,40 @@ async function readEndOfDirectory(file) {
 		isZip64: false,
 	};
 
-	if (
-		(0xffff === end.count ||
-			0xffffffff === end.size ||
-			0xffffffff === end.offset) &&
-		at >= 20 &&
-		ZIP64_LOCATOR === tail.getUint32(at - 20, true)
-	) {
-		const recordOffset = getUint64(tail, at - 20 + 8);
-		const record = await readView(file, recordOffset, recordOffset + 56);
+	if (end.end < 20) {
+		return end;
+	}
 
-		if (ZIP64_END_OF_DIRECTORY !== record.getUint32(0, true)) {
-			throw new ZipError();
+	const locatorAt = Math.max(0, at - 20);
+	const locator =
+		at >= 20 ? tail : await readView(file, end.end - 20, end.end);
+
+	if (ZIP64_LOCATOR === locator.getUint32(locatorAt, true)) {
+		const recordOffset = getUint64(locator, locatorAt + 8);
+
+		if (recordOffset + 56 > end.end - 20) {
+			return end;
 		}
 
-		end.count = getUint64(record, 32);
-		end.size = getUint64(record, 40);
-		end.offset = getUint64(record, 48);
-		end.end = recordOffset;
-		end.isZip64 = true;
+		const record = await readView(file, recordOffset, recordOffset + 56);
+		const usesZip64Values =
+			0xffff === end.count ||
+			0xffffffff === end.size ||
+			0xffffffff === end.offset;
+
+		if (
+			ZIP64_END_OF_DIRECTORY === record.getUint32(0, true) &&
+			(usesZip64Values ||
+				getUint64(record, 4) === end.end - 20 - recordOffset - 12)
+		) {
+			return {
+				count: getUint64(record, 32),
+				size: getUint64(record, 40),
+				offset: getUint64(record, 48),
+				end: recordOffset,
+				isZip64: true,
+			};
+		}
 	}
 
 	return end;
@@ -200,36 +193,21 @@ async function readEntry(file, entry) {
 	).blob();
 }
 
-/**
- * The files of an archive.
- *
- * @param {File} file - the archive.
- * @return {Promise<Array>} `{ path, size, getFile, error }` per file; `error`
- *                          is set on an entry that cannot be unpacked here.
- */
-export async function readZip(file) {
-	const end = await readEndOfDirectory(file);
-
-	if (!end.size) {
-		return [];
-	}
-
-	let view = await readView(file, end.offset, end.offset + end.size);
-	let shift = 0;
-
+async function readDirectory(file, end) {
 	// macOS Archive Utility writes no ZIP64 records past 4 GB, so its offsets
 	// wrap around 2^32. The directory then sits right before its end record,
 	// and each entry's offset is off by a multiple of 2^32.
-	if (view.byteLength < 4 || DIRECTORY_ENTRY !== view.getUint32(0, true)) {
-		shift = end.end - end.size - end.offset;
-		view = await readView(file, end.end - end.size, end.end);
+	const start = end.end - end.size;
+	const shift = start - end.offset;
 
-		if (
-			view.byteLength < 4 ||
-			DIRECTORY_ENTRY !== view.getUint32(0, true)
-		) {
-			throw new ZipError();
-		}
+	if (end.size < 46) {
+		throw new ZipError();
+	}
+
+	const view = await readView(file, start, end.end);
+
+	if (DIRECTORY_ENTRY !== view.getUint32(0, true)) {
+		throw new ZipError();
 	}
 
 	const entries = [];
@@ -246,6 +224,12 @@ export async function readZip(file) {
 		const nameLength = view.getUint16(at + 28, true);
 		const extraLength = view.getUint16(at + 30, true);
 		const commentLength = view.getUint16(at + 32, true);
+		const next = at + 46 + nameLength + extraLength + commentLength;
+
+		if (next > view.byteLength) {
+			throw new ZipError();
+		}
+
 		const nameBytes = new Uint8Array(
 			view.buffer,
 			view.byteOffset + at + 46,
@@ -270,7 +254,7 @@ export async function readZip(file) {
 
 		readZip64Extra(view, at + 46 + nameLength, extraLength, entry);
 
-		at += 46 + nameLength + extraLength + commentLength;
+		at = next;
 
 		if (!entry.path.endsWith('/')) {
 			entries.push(entry);
@@ -278,6 +262,17 @@ export async function readZip(file) {
 	}
 
 	if (end.isZip64 ? records !== end.count : records % 0x10000 !== end.count) {
+		throw new ZipError();
+	}
+
+	if (
+		at + 6 <= view.byteLength &&
+		DIRECTORY_SIGNATURE === view.getUint32(at, true)
+	) {
+		at += 6 + view.getUint16(at + 4, true);
+	}
+
+	if (at !== view.byteLength) {
 		throw new ZipError();
 	}
 
@@ -294,6 +289,112 @@ export async function readZip(file) {
 
 		return result;
 	});
+}
+
+async function tryReadDirectory(file, end) {
+	try {
+		return await readDirectory(file, end);
+	} catch (error) {
+		if (!isZipError(error) && !(error instanceof RangeError)) {
+			throw error;
+		}
+
+		return null;
+	}
+}
+
+/**
+ * The files of an archive.
+ *
+ * @param {File} file - the archive.
+ * @return {Promise<Array>} `{ path, size, getFile, error }` per file; `error`
+ *                          is set on an entry that cannot be unpacked here.
+ */
+export async function readZip(file) {
+	// Keep the ZIP64 locator in view even with a maximum-length comment.
+	const tailStart = Math.max(0, file.size - 20 - 22 - 0xffff);
+	const tail = await readView(file, tailStart, file.size);
+	let hasEmptyDirectory = false;
+	let declaredDirectory;
+
+	for (const commentReachesEnd of [true, false]) {
+		const declaredDirectoryEnds = [];
+
+		for (let at = tail.byteLength - 22; at >= 0; at--) {
+			if (END_OF_DIRECTORY !== tail.getUint32(at, true)) {
+				continue;
+			}
+
+			const commentStart = at + 22;
+			const remaining = tail.byteLength - commentStart;
+			const commentLength = tail.getUint16(at + 20, true);
+
+			if (
+				commentLength > remaining ||
+				(commentLength === remaining) !== commentReachesEnd
+			) {
+				continue;
+			}
+
+			// A comment can enclose a footer pointing to part of its directory.
+			if (
+				declaredDirectory &&
+				(declaredDirectory.at < commentStart ||
+					declaredDirectory.at + 22 > commentStart + commentLength)
+			) {
+				continue;
+			}
+
+			const end = await readEndOfDirectory(file, tail, at, tailStart);
+			const declaredEnd = end.offset + end.size;
+
+			if (declaredEnd > end.end) {
+				continue;
+			}
+
+			if (!end.size && !end.count) {
+				if (declaredEnd === end.end) {
+					return [];
+				}
+
+				// A comment can contain an empty footer without naming a directory.
+				hasEmptyDirectory = true;
+				continue;
+			}
+
+			const entries = await tryReadDirectory(file, end);
+
+			if (entries) {
+				return entries;
+			}
+
+			if (!declaredDirectory && declaredEnd < end.end) {
+				declaredDirectoryEnds.push({
+					at,
+					end: { ...end, end: declaredEnd },
+				});
+			}
+		}
+
+		for (const { at, end } of declaredDirectoryEnds) {
+			const entries = await tryReadDirectory(file, end);
+
+			if (entries) {
+				declaredDirectory = { at, entries };
+				break;
+			}
+		}
+	}
+
+	if (declaredDirectory) {
+		return declaredDirectory.entries;
+	}
+
+	if (hasEmptyDirectory) {
+		return [];
+	}
+
+	throw new ZipError();
 }
 
 export function isZipError(error) {
