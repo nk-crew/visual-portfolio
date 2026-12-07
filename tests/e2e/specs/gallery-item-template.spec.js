@@ -797,6 +797,57 @@ test.describe('Gallery Item Template', () => {
 		}
 	});
 
+	test('the editor preview shows new images while the gallery keeps changing', async ({
+		page,
+		admin,
+		editor,
+	}) => {
+		await admin.createNewPost({
+			title: 'Gallery Item Template - changing images',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		await editor.insertBlock(
+			getLoopBlock({
+				query: {
+					queryType: 'images',
+					imagesQuery: { images: images.slice(0, 1) },
+				},
+				perPage: IMAGES_COUNT,
+			})
+		);
+
+		const canvas = getEditorCanvas(page, editor);
+		const shown = canvas.locator(`${LIST} ${ITEM}:visible`);
+
+		await expect(shown).toHaveCount(1);
+
+		// Photos landing one by one while they upload: the gallery changes
+		// every 300 ms for four seconds, more often than the preview settles.
+		const changing = page.evaluate(async (all) => {
+			const { select, dispatch } = window.wp.data;
+			const [loop] = select('core/block-editor').getBlocks();
+
+			for (let step = 0; step < 14; step++) {
+				const { imagesQuery } = select(
+					'core/block-editor'
+				).getBlockAttributes(loop.clientId);
+
+				dispatch('core/block-editor').updateBlockAttributes(
+					loop.clientId,
+					{ imagesQuery: { ...imagesQuery, images: [...all] } }
+				);
+
+				await new Promise((resolve) => setTimeout(resolve, 300));
+			}
+		}, images);
+
+		await expect(shown).toHaveCount(IMAGES_COUNT, { timeout: 2500 });
+		await changing;
+	});
+
 	test('the gallery manager reorders and edits images from the inspector', async ({
 		page,
 		admin,
