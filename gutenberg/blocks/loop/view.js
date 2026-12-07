@@ -597,9 +597,10 @@ async function loadNextPage(trigger, context, byClick) {
 		}
 
 		// Laying the list out again moves its items for a moment, and Chrome's
-		// scroll anchoring follows the item it anchors to. Read before the
-		// list changes, so the reader can be put back where they were.
-		const { scrollX, scrollY } = window;
+		// scroll anchoring follows the item it anchors to. Where the list sits
+		// on the screen is read first, so it can be put back there: the items
+		// already shown keep their places in it.
+		const listTop = list.getBoundingClientRect().top;
 		const added = appendItems(list, nextList);
 
 		registerUndo(loop, () => {
@@ -627,10 +628,12 @@ async function loadNextPage(trigger, context, byClick) {
 		advanceThumbnails(loop, nextLoop);
 		refreshLayout(list);
 
-		if (window.scrollY !== scrollY) {
+		const shift = list.getBoundingClientRect().top - listTop;
+
+		if (Math.abs(shift) >= 1) {
 			window.scrollTo({
-				left: scrollX,
-				top: scrollY,
+				left: window.scrollX,
+				top: window.scrollY + shift,
 				behavior: 'instant',
 			});
 		}
@@ -638,10 +641,13 @@ async function loadNextPage(trigger, context, byClick) {
 		announceUpdate(context);
 
 		// The last page took the trigger away. The first of the items that
-		// arrived is where the visitor was going, and the view stays where
-		// they are reading.
+		// arrived is where the visitor was going. The view follows it only
+		// when it arrived below the screen.
 		if (hadFocus && !trigger.isConnected && added.length) {
-			focusIn(added[0], { preventScroll: true });
+			focusIn(added[0], {
+				preventScroll:
+					added[0].getBoundingClientRect().top < window.innerHeight,
+			});
 		}
 
 		announceLoaded(loop, href, 'append');
