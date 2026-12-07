@@ -80,27 +80,62 @@ class Visual_Portfolio_Sitemap {
 	 *
 	 * @param array $blocks - Parsed blocks.
 	 * @param int[] $layout_stack - Layout IDs on the current insertion path.
+	 * @param int[] $sync_stack - Layout IDs already applied on the current template path.
+	 * @param int   $template_layout - Layout applied to the parent loop, if any.
 	 * @return Generator
 	 */
-	private function walk_blocks( $blocks, $layout_stack ) {
+	private function walk_blocks( $blocks, $layout_stack, $sync_stack = array(), $template_layout = 0 ) {
 		foreach ( $blocks as $block ) {
 			if ( ! is_array( $block ) ) {
 				continue;
 			}
 
-			if ( 'visual-portfolio/loop' === $block['blockName'] ) {
-				$synced_layout = (int) ( $block['attrs']['savedLayout']['id'] ?? 0 );
-				if ( ! in_array( $synced_layout, $layout_stack, true ) ) {
-					$block = Visual_Portfolio_Saved_Layouts::apply_layout( $block );
+			$child_sync_stack = $sync_stack;
+			$synced_layout    = 0;
+			$is_loop          = 'visual-portfolio/loop' === $block['blockName'];
+
+			if ( $template_layout && 'visual-portfolio/item-template' === $block['blockName'] ) {
+				$child_sync_stack[] = $template_layout;
+			}
+
+			if ( $is_loop ) {
+				$reference = (int) ( $block['attrs']['savedLayout']['id'] ?? 0 );
+				if ( $reference && ! in_array( $reference, $layout_stack, true ) && ! in_array( $reference, $sync_stack, true ) ) {
+					$block         = Visual_Portfolio_Saved_Layouts::apply_layout( $block );
+					$synced_layout = $reference;
 				}
 			}
 
 			yield $block;
 
-			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-				yield from $this->walk_blocks( $block['innerBlocks'], $layout_stack );
+			if ( empty( $block['innerBlocks'] ) || ! is_array( $block['innerBlocks'] ) ) {
+				continue;
 			}
+
+			$children = $block['innerBlocks'];
+			if ( $is_loop && $this->has_empty_image_source( $block['attrs'] ?? array() ) ) {
+				$children = wp_list_filter( $children, array( 'blockName' => 'visual-portfolio/item-template' ), 'NOT' );
+			}
+
+			yield from $this->walk_blocks( $children, $layout_stack, $child_sync_stack, $synced_layout );
 		}
+	}
+
+	/**
+	 * Whether an images loop has no items to render through its item template.
+	 *
+	 * @param array $attrs - Parsed loop attributes.
+	 * @return bool
+	 */
+	private function has_empty_image_source( $attrs ) {
+		$bindings = $attrs['metadata']['bindings'] ?? array();
+		if ( 'images' !== ( $attrs['queryType'] ?? '' ) || ! empty( $attrs['imagesQuery']['images'] ) || isset( $bindings['queryType'] ) || isset( $bindings['imagesQuery'] ) ) {
+			return false;
+		}
+
+		$options = Visual_Portfolio_Get::get_options( Visual_Portfolio_Convert_Attributes::modern_to_legacy( $attrs, true ) );
+
+		return ! $options || ( 'images' === ( $options['content_source'] ?? '' ) && empty( $options['images'] ) );
 	}
 
 	/**
