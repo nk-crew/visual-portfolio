@@ -206,7 +206,7 @@ $gray-700: var(--wp-components-color-gray-700, var(--wpds-color-foreground-conte
 
 // A tile is as tall as its pattern says, so a placeholder in one takes the
 // height of the cell rather than a square of its own.
-.vp-layout-tiles > .wp-block-visual-portfolio-item-template__skeleton {
+.wp-block-visual-portfolio-item-template[aria-busy="true"].vp-layout-tiles > .wp-block-visual-portfolio-item-template__skeleton {
 	aspect-ratio: auto;
 }
 

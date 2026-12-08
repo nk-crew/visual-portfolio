@@ -127,7 +127,7 @@ test.describe('Gallery Loop setup', () => {
 		await editor.insertBlock({ name: 'visual-portfolio/loop' });
 	});
 
-	test('uploaded images become the gallery of the layout picked', async ({
+	test('a masonry preview leads to the layout chooser after upload', async ({
 		editor,
 	}) => {
 		const { canvas } = editor;
@@ -135,6 +135,16 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			canvas.locator('.vpf-loop-start .components-placeholder')
 		).toContainText('Add images');
+
+		const shapes = canvas.locator('.vpf-loop-start__shapes li');
+		await expect(shapes.first()).toBeVisible();
+		await expect
+			.poll(async () => {
+				const first = await shapes.nth(0).boundingBox();
+				const second = await shapes.nth(1).boundingBox();
+				return first.height > second.height;
+			})
+			.toBe(true);
 
 		await canvas
 			.locator('.vpf-loop-start input[type="file"]')
@@ -223,6 +233,26 @@ test.describe('Gallery Loop setup', () => {
 		});
 		// The gallery keeps the pagination it has.
 		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+	});
+
+	test('switching to a Pro source preview suspends image drops', async ({
+		editor,
+		page,
+	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro can use the source.'
+		);
+
+		const start = editor.canvas.locator('.vpf-loop-start');
+		const dropZone = start.locator('.components-drop-zone');
+		await expect(dropZone).toHaveCount(1);
+		await start.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Taxonomies/ }).click();
+		await expect(dropZone).toHaveCount(0);
+		await start.getByRole('button', { name: 'Back' }).click();
+		await expect(dropZone).toHaveCount(1);
 	});
 
 	test('a new layout keeps what the gallery was set to', async ({
@@ -698,7 +728,7 @@ test.describe('Gallery Loop setup', () => {
 		}
 	});
 
-	test('a gallery from the inserter takes its layout without the chooser', async ({
+	test('the Tiles inserter entry previews and applies Tiles without the chooser', async ({
 		editor,
 		page,
 	}) => {
@@ -717,6 +747,16 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			canvas.locator('.vpf-loop-start .components-placeholder')
 		).toContainText('Add images');
+
+		const shapes = canvas.locator('.vpf-loop-start__shapes li');
+		await expect(shapes.first()).toBeVisible();
+		await expect
+			.poll(async () => {
+				const first = await shapes.nth(0).boundingBox();
+				const second = await shapes.nth(1).boundingBox();
+				return second.width > first.width;
+			})
+			.toBe(true);
 
 		await canvas
 			.locator('.vpf-loop-start input[type="file"]')

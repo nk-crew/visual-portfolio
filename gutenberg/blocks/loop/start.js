@@ -38,6 +38,9 @@ import {
 } from '../../loop-sources/gallery-manager/prepare-images';
 import { useLoopSources } from '../../loop-sources/registry';
 import SourcePicker from '../../loop-sources/source-picker';
+import SkeletonItems from '../item-template/skeleton-items';
+import { getTileStyles, getTilesColumns } from '../item-template/tiles';
+import useEditorLayout from '../item-template/use-editor-layout';
 import PatternSetup, {
 	LayoutList,
 	PREVIEW_MAX_ITEMS,
@@ -65,28 +68,50 @@ const SOURCE_LINES = {
 	),
 };
 
-// Heights of the masonry shapes, column by column.
-const SHAPES = [
-	[300, 200, 240],
-	[210, 280, 220],
-	[250, 190, 290],
-];
-
 /**
  * The shapes of a gallery, fading out, behind the first step.
  *
+ * @param {Object} props        - component props.
+ * @param {Object} props.layout - the layout pattern, if chosen in the inserter.
  * @return {Element} component.
  */
-function Shapes() {
+function Shapes({ layout }) {
+	const template = layout?.innerBlocks.find(
+		({ name }) => 'visual-portfolio/item-template' === name
+	)?.attributes;
+	const { layoutType = 'masonry', layoutTiles } = template || {};
+	const tiles = 'tiles' === layoutType;
+	const count = 'carousel' === layoutType ? 4 : 12;
+	const ref = useEditorLayout({
+		layoutType,
+		justified: {
+			rowHeightTolerance: template?.justifiedRowHeightTolerance,
+			lastRow: 'justify',
+		},
+		itemsCount:
+			'masonry' === layoutType || 'justified' === layoutType ? count : 0,
+	});
+
 	return (
 		<div className="vpf-loop-start__shapes" aria-hidden="true">
-			{SHAPES.map((column, c) => (
-				<div key={c}>
-					{column.map((height, t) => (
-						<span key={t} style={{ height }} />
-					))}
-				</div>
-			))}
+			<ul
+				ref={ref}
+				className={`wp-block-visual-portfolio-item-template vp-layout-${layoutType}`}
+				aria-busy="true"
+				style={
+					tiles
+						? {
+								'--vp-layout-columns':
+									getTilesColumns(layoutTiles),
+							}
+						: undefined
+				}
+			>
+				<SkeletonItems
+					count={count}
+					styles={tiles ? getTileStyles(layoutTiles) : undefined}
+				/>
+			</ul>
 		</div>
 	);
 }
@@ -152,13 +177,22 @@ function ProSource({ source, onBack }) {
  * @param {Object}   props.attributes    - block attributes.
  * @param {Function} props.setAttributes - block attribute setter.
  * @param {string}   props.clientId      - block client id.
+ * @param {Object}   props.layout        - the layout pattern, if chosen in the inserter.
  * @param {Function} props.onSource      - called once the source has its items.
  * @return {Element} component.
  */
-export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
+export function SourceStart({
+	attributes,
+	setAttributes,
+	clientId,
+	layout,
+	onSource,
+}) {
 	const [proSource, setProSource] = useState(null);
 	const registry = useRegistry();
 	const sources = useSources(attributes.queryType);
+	const hasImagesSource = sources.some(({ name }) => 'images' === name);
+	const canDropImages = hasImagesSource && !proSource;
 	const galleryImport = useGalleryImport(clientId);
 	const drop = useDropImport(galleryImport);
 	const imageCount = attributes.imagesQuery?.images?.length || 0;
@@ -214,7 +248,7 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 		card = (
 			<ProSource source={proSource} onBack={() => setProSource(null)} />
 		);
-	} else if (!sources.some(({ name }) => 'images' === name)) {
+	} else if (!hasImagesSource) {
 		// A loop narrowed to other sources has no images to lead with.
 		card = (
 			<Placeholder
@@ -341,12 +375,17 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 	}
 
 	return (
-		<div className="vpf-loop-start" onDropCapture={drop.onDropCapture}>
-			<DropZone
-				label={__('Drop images to add them', 'visual-portfolio')}
-				onFilesDrop={drop.onFilesDrop}
-			/>
-			<Shapes />
+		<div
+			className="vpf-loop-start"
+			onDropCapture={canDropImages ? drop.onDropCapture : undefined}
+		>
+			{canDropImages && (
+				<DropZone
+					label={__('Drop images to add them', 'visual-portfolio')}
+					onFilesDrop={drop.onFilesDrop}
+				/>
+			)}
+			<Shapes layout={layout} />
 			<div className="vpf-loop-start__card">
 				{card}
 				<ImportProgress galleryImport={galleryImport} />
