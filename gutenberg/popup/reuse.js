@@ -22,24 +22,64 @@ function getItemLink(item, isLoop) {
 	);
 }
 
-function inCarouselFrame(target, list) {
-	const viewport = list.getBoundingClientRect();
-	const rect = target.getBoundingClientRect();
+function isVisibleFocusTarget(link) {
+	if (
+		!link?.isConnected ||
+		link.checkVisibility?.({ visibilityProperty: true }) === false
+	) {
+		return false;
+	}
+
+	const frame = link.closest(CAROUSEL_SELECTOR)?.getBoundingClientRect();
+	const rect = link.getBoundingClientRect();
 	return (
 		rect.width > 0 &&
 		rect.height > 0 &&
-		rect.right > viewport.left &&
-		rect.left < viewport.right
+		Math.min(
+			rect.right,
+			frame?.right ?? window.innerWidth,
+			window.innerWidth
+		) > Math.max(rect.left, frame?.left ?? 0, 0) &&
+		Math.min(
+			rect.bottom,
+			frame?.bottom ?? window.innerHeight,
+			window.innerHeight
+		) > Math.max(rect.top, frame?.top ?? 0, 0)
+	);
+}
+
+function revealCarouselLink(link, carousel) {
+	const slide = link?.closest(ITEM_SELECTOR);
+	if (
+		!link?.isConnected ||
+		slide?.parentElement !== carousel ||
+		link.closest(CAROUSEL_SELECTOR) !== carousel ||
+		link.checkVisibility?.() === false ||
+		isVisibleFocusTarget(link)
+	) {
+		return;
+	}
+
+	const index = Array.from(carousel.children)
+		.filter((item) => item.matches(ITEM_SELECTOR))
+		.indexOf(slide);
+	carousel.dispatchEvent(
+		new window.CustomEvent('vp-carousel-go-to', {
+			detail: { index, behavior: 'instant' },
+		})
 	);
 }
 
 function getFocusTarget(link, opener) {
-	const list = link?.closest(CAROUSEL_SELECTOR);
-	const visible =
-		link?.isConnected &&
-		(link.checkVisibility?.({ visibilityProperty: true }) ?? true) &&
-		(!list || inCarouselFrame(link, list));
-	return visible ? link : opener;
+	if (isVisibleFocusTarget(link)) {
+		return link;
+	}
+
+	const carousel = opener?.closest(CAROUSEL_SELECTOR);
+	if (carousel) {
+		revealCarouselLink(opener, carousel);
+	}
+	return opener;
 }
 
 function toSlide(item, isLoop, opener) {
@@ -477,23 +517,7 @@ export function openReuse(items, index, gallery) {
 		}
 
 		const current = lightbox.getState().item?.raw;
-		const link = getItemLink(current, isLoop);
-		const slide = link?.closest(ITEM_SELECTOR);
-		if (
-			link?.isConnected &&
-			slide?.parentElement === carousel &&
-			link.closest(LOOP_SELECTOR) === root &&
-			!inCarouselFrame(link, carousel)
-		) {
-			const index = Array.from(carousel.children)
-				.filter((item) => item.matches(ITEM_SELECTOR))
-				.indexOf(slide);
-			carousel.dispatchEvent(
-				new window.CustomEvent('vp-carousel-go-to', {
-					detail: { index, behavior: 'instant' },
-				})
-			);
-		}
+		revealCarouselLink(getItemLink(current, isLoop), carousel);
 	});
 	lightbox.on('closed', (event) => {
 		setCarouselPlaying(true);

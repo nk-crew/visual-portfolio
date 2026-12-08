@@ -501,6 +501,95 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect.poll(() => visible(links.nth(2))).toBe(true);
 	});
 
+	test('closing on an offscreen grid photo returns focus to the visible opener', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - grid opener focus',
+			blockId: 'e2e-popup-grid-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'grid',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const links = page.locator(TRIGGER);
+		const opener = links.first();
+		await expect(opener).toBeInViewport();
+		await expect(links.last()).not.toBeInViewport();
+		await opener.evaluate((link) => {
+			const before = document.createElement('button');
+			before.type = 'button';
+			link.before(before);
+			before.focus({ preventScroll: true });
+			link.click();
+		});
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowLeft');
+		await expectPosition(page, IMAGES_COUNT, IMAGES_COUNT);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(opener).toBeFocused();
+		await expect(opener).toBeInViewport();
+	});
+
+	test('closing Fade reveals the destination or returns focus to the opener if the link is hidden', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - Fade focus',
+			blockId: 'e2e-popup-fade-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselEffect: 'fade',
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const second = links.nth(1);
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await expect(second).toBeHidden();
+		await links.first().focus();
+		await page.keyboard.press('Enter');
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(second).toBeFocused();
+		await expect(second).toBeInViewport();
+
+		await page.keyboard.press('Enter');
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 3, IMAGES_COUNT);
+		await links.nth(2).evaluate((link) => {
+			link.style.visibility = 'hidden';
+		});
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(second).toBeFocused();
+		await expect(second).toBeInViewport();
+	});
+
 	test('the lightbox opens one slide per item, walks with the keyboard and hands the focus back', async ({
 		page,
 		requestUtils,
