@@ -433,6 +433,74 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expectPosition(page, 1, 1);
 	});
 
+	test('carousel links keep their tab order and the lightbox reveals the photo before returning focus', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - carousel focus',
+			blockId: 'e2e-popup-carousel-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselRepeat: true,
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const visible = (link) =>
+			link.evaluate((node) => {
+				const frame = node
+					.closest('.re-carousel')
+					.getBoundingClientRect();
+				const rect = node.getBoundingClientRect();
+				return (
+					rect.right > frame.left + 1 && rect.left < frame.right - 1
+				);
+			});
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await list.focus();
+		for (let index = 0; index < IMAGES_COUNT; index++) {
+			await page.keyboard.press('Tab');
+			await expect(links.nth(index)).toBeFocused();
+			await expect.poll(() => visible(links.nth(index))).toBe(true);
+		}
+		for (let index = IMAGES_COUNT - 2; index >= 0; index--) {
+			await page.keyboard.press('Shift+Tab');
+			await expect(links.nth(index)).toBeFocused();
+			await expect.poll(() => visible(links.nth(index))).toBe(true);
+		}
+
+		await list
+			.locator(TEMPLATE)
+			.nth(1)
+			.evaluate((template) => {
+				template.remove();
+			});
+		await page.keyboard.press('Enter');
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(dialog).toBeVisible();
+		const close = dialog.locator('.re-lightbox-close');
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(dialog.locator(':focus')).toHaveCount(1);
+		await expect(close).not.toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(close).toBeFocused();
+
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(links.nth(2)).toBeFocused();
+		await expect.poll(() => visible(links.nth(2))).toBe(true);
+	});
+
 	test('the lightbox opens one slide per item, walks with the keyboard and hands the focus back', async ({
 		page,
 		requestUtils,
