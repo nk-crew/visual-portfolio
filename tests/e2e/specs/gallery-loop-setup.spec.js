@@ -271,12 +271,20 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			dropZone.getByText('Drop images to add them')
 		).toBeHidden();
-		const consumed = await dropZone.evaluate((node, files) => {
-			const view = node.ownerDocument.defaultView;
-			return !node.dispatchEvent(
+		const consumed = await start.evaluate((node, files) => {
+			const doc = node.ownerDocument;
+			const view = doc.defaultView;
+			const card = node.querySelector('.vpf-loop-start__card');
+			const { left, top, width, height } = card.getBoundingClientRect();
+			const x = left + width / 2;
+			const y = top + height / 2;
+			const target = doc.elementFromPoint(x, y);
+			return !target.dispatchEvent(
 				new view.DragEvent('drop', {
 					bubbles: true,
 					cancelable: true,
+					clientX: x,
+					clientY: y,
 					dataTransfer: files,
 				})
 			);
