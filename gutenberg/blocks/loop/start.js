@@ -79,7 +79,11 @@ function Shapes({ layout }) {
 	const template = layout?.innerBlocks.find(
 		({ name }) => 'visual-portfolio/item-template' === name
 	)?.attributes;
-	const { layoutType = 'masonry', layoutTiles } = template || {};
+	const {
+		layoutType = 'masonry',
+		layoutColumnCount = 3,
+		layoutTiles,
+	} = template || {};
 	const tiles = 'tiles' === layoutType;
 	const count = 'carousel' === layoutType ? 4 : 12;
 	const ref = useEditorLayout({
@@ -98,14 +102,11 @@ function Shapes({ layout }) {
 				ref={ref}
 				className={`wp-block-visual-portfolio-item-template vp-layout-${layoutType}`}
 				aria-busy="true"
-				style={
-					tiles
-						? {
-								'--vp-layout-columns':
-									getTilesColumns(layoutTiles),
-							}
-						: undefined
-				}
+				style={{
+					'--vp-layout-columns': tiles
+						? getTilesColumns(layoutTiles)
+						: layoutColumnCount,
+				}}
 			>
 				<SkeletonItems
 					count={count}
@@ -379,12 +380,14 @@ export function SourceStart({
 			className="vpf-loop-start"
 			onDropCapture={canDropImages ? drop.onDropCapture : undefined}
 		>
-			{canDropImages && (
-				<DropZone
-					label={__('Drop images to add them', 'visual-portfolio')}
-					onFilesDrop={drop.onFilesDrop}
-				/>
-			)}
+			{/* Gutenberg inserts an Image block if the drop reaches its outer zone. */}
+			<DropZone
+				className={
+					canDropImages ? undefined : 'vpf-loop-start__drop-guard'
+				}
+				label={__('Drop images to add them', 'visual-portfolio')}
+				onFilesDrop={canDropImages ? drop.onFilesDrop : () => {}}
+			/>
 			<Shapes layout={layout} />
 			<div className="vpf-loop-start__card">
 				{card}
