@@ -39,7 +39,7 @@
  * an effect added there needs nothing added here.
  */
 
-const ITEM_SELECTOR = '.wp-block-visual-portfolio-item-template__item';
+const ITEM_SELECTOR = ':scope > .wp-block-visual-portfolio-item-template__item';
 const EFFECT_CLASS = 'vp-carousel-effect';
 const SCRIPTED_CLASS = 'vp-carousel-scripted';
 const COVER_PROPERTY = '--vp-carousel-cover';
