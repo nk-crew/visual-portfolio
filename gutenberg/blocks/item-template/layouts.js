@@ -43,16 +43,14 @@ function getLastRow(list, lastRow) {
  *
  * @param {HTMLElement} list     - item template list.
  * @param {Object}      settings - justified settings of the block.
- * @return {Function} teardown.
+ * @return {Object} the gallery, with `refresh()` and `destroy()`.
  */
 export function startJustified(list, settings) {
-	const gallery = createJustifiedGallery(list, {
+	return createJustifiedGallery(list, {
 		tolerance: Math.max(0, Number(settings.rowHeightTolerance) || 0),
 		maxRows: Math.max(0, Math.floor(Number(settings.maxRowsCount) || 0)),
 		lastRow: getLastRow(list, settings.lastRow),
 	});
-
-	return () => gallery.destroy();
 }
 
 /**

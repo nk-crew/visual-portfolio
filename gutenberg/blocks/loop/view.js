@@ -618,6 +618,10 @@ async function loadNextPage(trigger, context, byClick) {
 		// the view to the new items.
 		const hadFocus =
 			byClick && trigger.contains(window.document.activeElement);
+		const followsFocus =
+			window.document.activeElement.matches(':focus-visible') ||
+			trigger.compareDocumentPosition(list) &
+				window.Node.DOCUMENT_POSITION_FOLLOWING;
 
 		getLoopTriggers(loop).forEach((loopTrigger) => {
 			// On the last page, the pagination of an earlier one may have taken
@@ -643,11 +647,13 @@ async function loadNextPage(trigger, context, byClick) {
 		announceUpdate(context);
 
 		// The last page took the trigger away. The first of the items that
-		// arrived is where the visitor was going. The view follows it only
-		// when it arrived below the screen.
+		// arrived is where the visitor was going. When it arrived below the
+		// screen, the view follows it for a keyboard and from a Load More above
+		// the items. A click under the items leaves the reader where they are.
 		if (hadFocus && !trigger.isConnected && added.length) {
 			focusIn(added[0], {
 				preventScroll:
+					!followsFocus ||
 					added[0].getBoundingClientRect().top < window.innerHeight,
 			});
 		}

@@ -53,7 +53,9 @@ export default function useEditorLayout({
 		}
 
 		if ('justified' === layoutType) {
-			return startJustified(list, justifiedRef.current);
+			const gallery = startJustified(list, justifiedRef.current);
+
+			return () => gallery.destroy();
 		}
 
 		// The carousel is drawn by the stylesheet, but its slide width is a
