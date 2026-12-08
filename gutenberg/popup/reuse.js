@@ -11,6 +11,10 @@ import './reuse.scss';
 const { __, settingsPopupGallery: settings } = window.VPData;
 let active;
 
+const LOOP_SELECTOR = '.vp-block-loop';
+const ITEM_SELECTOR = '.wp-block-visual-portfolio-item-template__item';
+const CAROUSEL_SELECTOR = '[data-vp-carousel-src]';
+
 function getItemLink(item, isLoop) {
 	return (
 		item?.linkEl ||
@@ -18,7 +22,27 @@ function getItemLink(item, isLoop) {
 	);
 }
 
-function toSlide(item, isLoop) {
+function inCarouselFrame(target, list) {
+	const viewport = list.getBoundingClientRect();
+	const rect = target.getBoundingClientRect();
+	return (
+		rect.width > 0 &&
+		rect.height > 0 &&
+		rect.right > viewport.left &&
+		rect.left < viewport.right
+	);
+}
+
+function getFocusTarget(link, opener) {
+	const list = link?.closest(CAROUSEL_SELECTOR);
+	const visible =
+		link?.isConnected &&
+		(link.checkVisibility?.({ visibilityProperty: true }) ?? true) &&
+		(!list || inCarouselFrame(link, list));
+	return visible ? link : opener;
+}
+
+function toSlide(item, isLoop, opener) {
 	const image = item.el?.matches('img')
 		? item.el
 		: item.el?.querySelector('img');
@@ -44,7 +68,9 @@ function toSlide(item, isLoop) {
 						? image
 						: link || null
 			: null,
-		focusTarget: settings.restore_focus ? link : undefined,
+		focusTarget: settings.restore_focus
+			? () => getFocusTarget(link, opener)
+			: undefined,
 		previewSrc: poster || image?.currentSrc || item.srcSmall,
 		thumbnailSrc:
 			item.srcSmall ||
@@ -294,9 +320,14 @@ function toolbarSlot(context, shareUrl) {
 export function openReuse(items, index, gallery) {
 	const api = window.VPPopupAPI;
 	const root = gallery?.$item[0];
-	const isLoop = root?.matches('.vp-block-loop');
+	const isLoop = root?.matches(LOOP_SELECTOR);
 	const selected = items[index];
-	const slides = items.map((item) => toSlide(item, isLoop)).filter(Boolean);
+	const opener = getItemLink(selected, isLoop);
+	const list = isLoop ? selected?.el?.closest(CAROUSEL_SELECTOR) : null;
+	const carousel = list?.closest(LOOP_SELECTOR) === root ? list : null;
+	const slides = items
+		.map((item) => toSlide(item, isLoop, opener))
+		.filter(Boolean);
 	const start = slides.findIndex(({ raw }) => raw === selected);
 
 	if (start < 0) {
@@ -391,7 +422,9 @@ export function openReuse(items, index, gallery) {
 	const { close, append } = api;
 	const closeReuse = () => lightbox.close();
 	const appendReuse = (more = []) => {
-		const added = more.map((item) => toSlide(item, isLoop)).filter(Boolean);
+		const added = more
+			.map((item) => toSlide(item, isLoop, opener))
+			.filter(Boolean);
 		lightbox.append(added);
 		rawItems.push(...added.map(({ raw }) => raw));
 	};
@@ -412,7 +445,16 @@ export function openReuse(items, index, gallery) {
 		}
 	};
 
+	const setCarouselPlaying = (playing) => {
+		carousel?.dispatchEvent(
+			new window.CustomEvent('vp-carousel-autoplay', {
+				detail: { playing },
+			})
+		);
+	};
+
 	lightbox.on('open', ({ slide }) => {
+		setCarouselPlaying(false);
 		if (CSS.supports('background-color', settings.background_color)) {
 			slide
 				.closest('.re-lightbox')
@@ -428,22 +470,33 @@ export function openReuse(items, index, gallery) {
 	lightbox.on('change', (event) =>
 		emit('afterChangePopup', [lightbox, event])
 	);
-	lightbox.on('beforeclose', (event) =>
-		emit('beforeClosePopup', [lightbox, event])
-	);
-	lightbox.on('closed', (event) => {
-		const item = lightbox.getState().item?.raw;
-		const link = getItemLink(item, isLoop);
-		const focused = document.activeElement;
-		if (
-			settings.restore_focus &&
-			link?.isConnected &&
-			(focused === document.body ||
-				item.el?.contains(focused) ||
-				focused === getItemLink(selected, isLoop))
-		) {
-			link.focus({ preventScroll: true });
+	lightbox.on('beforeclose', (event) => {
+		emit('beforeClosePopup', [lightbox, event]);
+		if (!settings.restore_focus || event.defaultPrevented || !carousel) {
+			return;
 		}
+
+		const current = lightbox.getState().item?.raw;
+		const link = getItemLink(current, isLoop);
+		const slide = link?.closest(ITEM_SELECTOR);
+		if (
+			link?.isConnected &&
+			slide?.parentElement === carousel &&
+			link.closest(LOOP_SELECTOR) === root &&
+			!inCarouselFrame(link, carousel)
+		) {
+			const index = Array.from(carousel.children)
+				.filter((item) => item.matches(ITEM_SELECTOR))
+				.indexOf(slide);
+			carousel.dispatchEvent(
+				new window.CustomEvent('vp-carousel-go-to', {
+					detail: { index, behavior: 'instant' },
+				})
+			);
+		}
+	});
+	lightbox.on('closed', (event) => {
+		setCarouselPlaying(true);
 		clear();
 		emit('destroyPopup', [lightbox, event]);
 	});
