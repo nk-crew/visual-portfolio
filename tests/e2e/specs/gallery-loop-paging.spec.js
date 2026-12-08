@@ -944,6 +944,164 @@ test.describe('Gallery Loop paging', () => {
 		}
 	});
 
+	test.describe('Load More keeps a justified reader where they are', () => {
+		// Laid out as one list, these shapes break into other rows than the
+		// first twelve of them do on their own.
+		const SHAPES = [
+			'image-3840x2560.jpeg',
+			'image-1920x1080.jpeg',
+			'image-600x600.png',
+			'image-800x600.png',
+			'image-600x900.png',
+		];
+		const PATTERN = [0, 0, 1, 2, 3, 4];
+
+		let shapes = [];
+
+		/**
+		 * Whether every item is in a row and none moved over two frames.
+		 *
+		 * @param {import('@playwright/test').Page} page - page under test.
+		 * @return {Promise<boolean>} laid out and still.
+		 */
+		function isSteady(page) {
+			return page.locator(LIST).evaluate(async (list) => {
+				const read = () =>
+					Array.from(list.children)
+						.map((item) => {
+							const { top, left, width } =
+								item.getBoundingClientRect();
+
+							return `${top},${left},${width}`;
+						})
+						.join(' ');
+				const frame = () =>
+					new Promise((resolve) =>
+						window.requestAnimationFrame(resolve)
+					);
+				const first = read();
+
+				await frame();
+				await frame();
+
+				return (
+					first === read() &&
+					Array.from(list.children).every((item) =>
+						item.style.getPropertyValue('--re-justified-share')
+					)
+				);
+			});
+		}
+
+		test.beforeAll(async ({ requestUtils }) => {
+			shapes = await Promise.all(
+				SHAPES.map((name) =>
+					requestUtils.uploadMedia(getFixturePath(name))
+				)
+			);
+		});
+
+		test.afterAll(async ({ requestUtils }) => {
+			await Promise.all(
+				shapes.map(({ id }) =>
+					requestUtils.rest({
+						path: `/wp/v2/media/${id}`,
+						method: 'DELETE',
+						params: { force: true },
+					})
+				)
+			);
+		});
+
+		for (const viewport of [
+			{ width: 1440, height: 900 },
+			{ width: 390, height: 844 },
+		]) {
+			test(`at ${viewport.width}px`, async ({ page, requestUtils }) => {
+				await page.setViewportSize(viewport);
+				await publish(
+					requestUtils,
+					page,
+					`Paging - justified Load More ${viewport.width}`,
+					getLoopMarkup({
+						blockId: `e2e-paging-justified-scroll-${viewport.width}`,
+						images: Array.from({ length: 40 }, (_, index) => ({
+							id: shapes[PATTERN[index % PATTERN.length]].id,
+							title: `Shape ${index + 1}`,
+						})),
+						perPage: 12,
+						withImage: true,
+						layout: { layoutType: 'justified' },
+						pagination: [getBlock('loop-pagination-trigger')],
+					})
+				);
+
+				await expect.poll(() => isSteady(page)).toBe(true);
+
+				for (const count of [24, 36, 40]) {
+					await page
+						.locator(TRIGGER)
+						.evaluate((trigger) =>
+							trigger.scrollIntoView({ block: 'end' })
+						);
+
+					// Where every picture on the screen is. The last row is laid
+					// out anew with the pictures that join it, so of that row
+					// only its first picture keeps its place.
+					const before = await page
+						.locator(ITEM)
+						.evaluateAll((items) => {
+							const tops = items.map(
+								(item) => item.getBoundingClientRect().top
+							);
+							const lastTop = tops[tops.length - 1];
+							const lastRow = tops.findIndex(
+								(top) => Math.abs(top - lastTop) < 1
+							);
+
+							return items
+								.map((item, index) => {
+									const { top, bottom } =
+										item.getBoundingClientRect();
+
+									return { index, top, bottom };
+								})
+								.filter(
+									({ index, top, bottom }) =>
+										index <= lastRow &&
+										bottom > 0 &&
+										top < window.innerHeight
+								);
+						});
+
+					expect(before.length).toBeGreaterThan(1);
+
+					await page.locator(TRIGGER).click();
+					await expect(page.locator(ITEM)).toHaveCount(count);
+					await expect.poll(() => isSteady(page)).toBe(true);
+
+					const after = await page.locator(ITEM).evaluateAll(
+						(items, indexes) =>
+							indexes.map(
+								(index) =>
+									items[index].getBoundingClientRect().top
+							),
+						before.map(({ index }) => index)
+					);
+
+					const moved = before
+						.map(({ index, top }, at) => ({
+							index,
+							by: Math.round(after[at] - top),
+						}))
+						.filter(({ by }) => Math.abs(by) > 2);
+
+					expect(moved).toEqual([]);
+				}
+			});
+		}
+	});
+
 	test('a failed eager image clears its loading backdrop', async ({
 		page,
 		requestUtils,
