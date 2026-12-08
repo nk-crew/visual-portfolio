@@ -7,11 +7,9 @@ store(LAYOUT_STORE, {
 	callbacks: {
 		initLayout: connectLayout,
 		startRowsOrLanes(list) {
-			const destroy =
-				'justified' === list.dataset.vpLayout
-					? startJustified(list, getJustifiedOptions(list))
-					: startMasonry(list);
-			return { destroy };
+			return 'justified' === list.dataset.vpLayout
+				? startJustified(list, getJustifiedOptions(list))
+				: { destroy: startMasonry(list) };
 		},
 	},
 });

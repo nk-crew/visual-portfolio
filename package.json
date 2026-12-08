@@ -99,7 +99,7 @@
 		"@emotion/react": "11.14.0",
 		"@fancyapps/fancybox": "^3.5.7",
 		"@reuse-sh/carousel": "0.2.3",
-		"@reuse-sh/gallery": "^0.0.10",
+		"@reuse-sh/gallery": "^0.0.11",
 		"@reuse-sh/lightbox": "0.4.2",
 		"@wordpress/base-styles": "^6.13.0",
 		"@wordpress/icons": "^11.4.0",
