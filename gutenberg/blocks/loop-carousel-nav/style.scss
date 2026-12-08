@@ -54,11 +54,11 @@
 
 	border: 1px solid var(--vp-carousel-arrow-border, transparent);
 
-	&:hover:not([disabled]):not(.has-background) {
+	&:hover:not([disabled], [aria-disabled="true"]):not(.has-background) {
 		background-color: var(--vp-carousel-arrow-background-hover, transparent);
 	}
 
-	&:hover:not([disabled]) {
+	&:hover:not([disabled], [aria-disabled="true"]) {
 		border-color: var(--vp-carousel-arrow-border-hover, transparent);
 		opacity: var(--vp-carousel-arrow-hover-opacity, 0.7);
 	}
@@ -84,7 +84,8 @@
 	}
 
 	// The end of the carousel, when it has one to run out of.
-	&[disabled] {
+	&[disabled],
+	&[aria-disabled="true"] {
 		cursor: default;
 		opacity: 0.35;
 	}
@@ -253,6 +254,10 @@
 		var(--vp-carousel-dots-shift, 0px) * var(--vp-carousel-dot-way, 1)
 	);
 	transition: translate 0.25s ease, inline-size 0.25s ease;
+
+	.is-collapsed:has(> .vp-block-loop-carousel-dot:focus-visible) > & {
+		transition: none;
+	}
 
 	&:focus {
 		outline: none;
