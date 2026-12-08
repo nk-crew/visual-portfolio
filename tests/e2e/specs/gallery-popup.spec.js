@@ -590,6 +590,58 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(second).toBeInViewport();
 	});
 
+	test('closing scripted Fade backward keeps focus on the opener when the destination stays hidden', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await page.addInitScript(() => {
+			document.addEventListener('readystatechange', () => {
+				document.documentElement.dir = 'rtl';
+			});
+		});
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - scripted Fade focus',
+			blockId: 'e2e-popup-scripted-fade-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselEffect: 'fade',
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const opener = links.nth(1);
+		await expect(list).toHaveClass(/\bvp-carousel-scripted\b/);
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await list.evaluate((element) => {
+			element.dispatchEvent(
+				new CustomEvent('vp-carousel-go-to', {
+					detail: { index: 1, behavior: 'instant' },
+				})
+			);
+		});
+		await expect(opener).toBeVisible();
+		await opener.focus();
+		await page.keyboard.press('Enter');
+		const dialog = page.locator(`${REUSE}[open]`);
+		await dialog.locator('.re-lightbox-prev').click();
+		await expectPosition(page, 1, IMAGES_COUNT);
+		await links.first().evaluate((link) => {
+			link.style.visibility = 'hidden';
+		});
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(opener).toBeFocused();
+		await expect(opener).toBeInViewport();
+	});
+
 	test('the lightbox opens one slide per item, walks with the keyboard and hands the focus back', async ({
 		page,
 		requestUtils,

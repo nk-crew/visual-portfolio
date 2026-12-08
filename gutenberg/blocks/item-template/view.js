@@ -66,8 +66,8 @@ const EDGE_FADE_CLASS = 'vp-carousel-edge-fade';
 // and holds its autoplay while it is open.
 //
 // `vp-carousel-go-to`     `detail.index`   slide to rest on.
-//                         `detail.behavior: 'instant'` moves there before
-//                                          the command returns.
+//                         `detail.behavior: 'instant'` moves and redraws a
+//                                          scripted effect before returning.
 // `vp-carousel-autoplay`  `detail.playing` false holds autoplay, true releases
 //                                          it. A hold, not a play button: the
 //                                          pointer of the visitor still pauses
@@ -2261,14 +2261,17 @@ function initCarousel(list, restore) {
 	);
 	list.addEventListener(
 		GO_TO_EVENT,
-		({ detail }) =>
-			goToSlide(
-				list,
-				detail?.index,
-				undefined,
-				detail?.behavior === 'instant' ? 'instant' : undefined
-			),
-		{ signal }
+		({ detail, target }) => {
+			if (target === list) {
+				goToSlide(
+					list,
+					detail?.index,
+					undefined,
+					detail?.behavior === 'instant' ? 'instant' : undefined
+				);
+			}
+		},
+		{ capture: true, signal }
 	);
 	list.addEventListener(PLACE_EVENT, onPlace, { signal });
 	list.addEventListener(

@@ -259,6 +259,11 @@ function drive(list, view) {
 			draw(list);
 		});
 	};
+	const drawInstant = ({ detail, target }) => {
+		if (target === list && detail?.behavior === 'instant') {
+			draw(list);
+		}
+	};
 
 	// The slides resize with the frame, and with the column count when a
 	// breakpoint is crossed - which leaves the frame as it was.
@@ -292,6 +297,7 @@ function drive(list, view) {
 	});
 
 	list.addEventListener('scroll', schedule, { passive: true });
+	list.addEventListener('vp-carousel-go-to', drawInstant);
 	changes.observe(list, {
 		childList: true,
 		attributes: true,
@@ -303,6 +309,7 @@ function drive(list, view) {
 	return () => {
 		view.cancelAnimationFrame(queued);
 		list.removeEventListener('scroll', schedule);
+		list.removeEventListener('vp-carousel-go-to', drawInstant);
 		changes.disconnect();
 		resizes.disconnect();
 		list.classList.remove(SCRIPTED_CLASS);
