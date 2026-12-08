@@ -661,10 +661,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	// An inserter entry names its layout; the chooser is for the others. Read
 	// once, so an undo that brings the attribute back does not apply it again.
 	const [entryLayout] = useState(attributes.startLayout);
-	const startLayout =
-		'layout' === step && entryLayout
-			? layouts.find(({ name }) => entryLayout === name)
-			: null;
+	const startLayout = layouts.find(({ name }) => entryLayout === name);
 
 	const choose = (layout) => {
 		const made = buildLayout(layout, attributes);
@@ -678,10 +675,10 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	chooseRef.current = choose;
 
 	useEffect(() => {
-		if (startLayout) {
+		if ('layout' === step && startLayout) {
 			chooseRef.current(startLayout);
 		}
-	}, [startLayout]);
+	}, [startLayout, step]);
 
 	if ('source' === step) {
 		return (
@@ -689,6 +686,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 				attributes={attributes}
 				setAttributes={setAttributes}
 				clientId={clientId}
+				layout={startLayout}
 				onSource={() => setStep('layout')}
 			/>
 		);

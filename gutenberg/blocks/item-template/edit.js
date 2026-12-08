@@ -69,6 +69,7 @@ import {
 	getEffectSelectOptions,
 	isDrawnEffect,
 } from './effects';
+import SkeletonItems from './skeleton-items';
 import { getTileStyles, getTilesColumns } from './tiles';
 import { TilesPresetsSelect, TilesPresetsToolbarButton } from './tiles-presets';
 import useEditorLayout from './use-editor-layout';
@@ -1886,23 +1887,10 @@ export default function BlockEdit({
 				{inspectorControls}
 				{withChrome(
 					<ul {...blockProps} aria-busy="true">
-						{Array.from(
-							{ length: skeletonCount },
-							(item, index) => (
-								<li
-									// Placeholders differ in nothing but their place.
-									key={index}
-									className={`${ITEM_CLASS_NAME} wp-block-visual-portfolio-item-template__skeleton`}
-									style={
-										tileStyles.length
-											? tileStyles[
-													index % tileStyles.length
-												]
-											: undefined
-									}
-								/>
-							)
-						)}
+						<SkeletonItems
+							count={skeletonCount}
+							styles={tileStyles}
+						/>
 					</ul>
 				)}
 			</>
