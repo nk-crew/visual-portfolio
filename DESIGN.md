@@ -34,11 +34,13 @@ In the editor, a setting a synced gallery changed shows a dot, "Changed on this 
 
 The caption sits at the bottom of the viewport, above bottom thumbnails and beside side thumbnails. Its rendered height determines how much space it takes from the photo. An empty caption takes no space. Long captions scroll, including from the keyboard. Tall photos remain pannable at their fitted width.
 
-Closing an image uses the crop of the rendered photo. When Restore Focus is enabled, the link that opened the photo receives focus again. A slideshow stops at the last photo when Loop is off.
+Closing an image uses the crop of the rendered photo. When Restore Focus is enabled, closing returns focus to the last photo's visible link, or to the visible opener when that link is unavailable. A slideshow stops at the last photo when Loop is off.
 
 Available toolbar buttons keep their order and spacing while zoomed. When Loop is off, the previous and next buttons stay in place at the ends and use the native disabled state with a dimmed appearance. Share opens a dark panel at least 11rem wide when space allows, with a visible focus outline on each link.
 
 # Gallery Loop
+
+The carousel viewport is a keyboard stop. Slide links and buttons keep their document order and stay visible when focused. An arrow button keeps focus when it reaches the end and is announced as disabled. Each dot row has one Tab stop. Left and Right move focus in the reading direction, Home and End reach the bounds, and Enter or Space selects the focused dot. The current marker follows the displayed slide.
 
 The item layout sets the space between cards. Inside a card, use the theme's block gap when it defines one. Otherwise, the media has a small gap before the caption, and the caption's title and details sit closer together. Use the theme's font size and spacing presets for these defaults. Keep the theme's fonts and colors, and let block settings set the layout, spacing and typography for each gallery.
 
