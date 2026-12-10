@@ -634,6 +634,8 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		// answer after that has to have it.
 		if ( $response['items'] || 'post-based' !== $content_source ) {
 			set_transient( $cache_key, $response, MINUTE_IN_SECONDS );
+		} else {
+			delete_transient( $cache_key );
 		}
 
 		return $this->success( $response );

@@ -633,10 +633,20 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 
 		$this->assertCount( 0, $this->get_items( $this->dispatch( $body ) ) );
 
-		$this->factory->post->create();
+		$post_id = $this->factory->post->create();
 		$this->reset_loop_state();
 
 		$this->assertCount( 1, $this->get_items( $this->dispatch( $body ) ) );
+
+		// A refresh that finds nothing replaces the cached answer too.
+		wp_delete_post( $post_id, true );
+		$this->reset_loop_state();
+
+		$this->assertCount( 0, $this->get_items( $this->dispatch( $body + array( 'fresh' => true ) ) ) );
+
+		$this->reset_loop_state();
+
+		$this->assertCount( 0, $this->get_items( $this->dispatch( $body ) ) );
 	}
 
 	/**

@@ -1873,7 +1873,7 @@ export default function BlockEdit({
 				<p {...blockProps}>
 					{'posts' === queryType
 						? __(
-								'No items to show yet. Publish some, or choose another source in the Gallery Loop settings.',
+								'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.',
 								'visual-portfolio'
 							)
 						: __('No results found.', 'visual-portfolio')}

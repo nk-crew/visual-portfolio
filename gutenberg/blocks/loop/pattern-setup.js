@@ -54,14 +54,6 @@ export const PREVIEW_MAX_ITEMS = 12;
 const getSlug = ({ name }) => name.replace('visual-portfolio/', '');
 
 /**
- * Whether a layout shows only posts.
- *
- * @param {Object} pattern - the layout, or anything with its name.
- * @return {boolean} true when it does.
- */
-export const isPostsOnly = (pattern) => POSTS_ONLY.includes(getSlug(pattern));
-
-/**
  * The loop of a pattern, whichever depth it sits at.
  *
  * A pattern is written as a whole loop block, so what is inserted is its inner
@@ -180,7 +172,11 @@ export function useLayouts(clientId, attributes) {
 						}
 					: null;
 			})
-			.filter((pattern) => pattern && (isPosts || !isPostsOnly(pattern)))
+			.filter(
+				(pattern) =>
+					pattern &&
+					(isPosts || !POSTS_ONLY.includes(getSlug(pattern)))
+			)
 			.sort((a, b) => rank(a) - rank(b));
 	}, [patterns, queryType]);
 

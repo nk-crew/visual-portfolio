@@ -178,10 +178,10 @@ still asks for its source, then applies that pattern instead of opening the
 chooser, and drops `startLayout`.
 
 Beside them are Posts Grid, and Portfolio Grid while the `portfolio` post type is
-registered. Both are the same loop with `startLayout` set to Posts Cards and
-`postsQuery.source` to their post type. A loop whose `startLayout` is a layout
-for posts alone has nothing to ask, so it takes the layout at once, and one undo
-removes it.
+registered. Both are the same loop with `postsQuery.source` set to their post
+type. They have nothing to ask, so the entry carries the blocks of the Posts
+Cards pattern and one undo removes the grid. A change to that pattern goes into
+`gutenberg/blocks/loop/variations.js` too.
 
 Every entry, the Gallery Loop's own included, sets `align` to `wide`. The
 attribute has no default in `block.json`, so a loop without it keeps the width of

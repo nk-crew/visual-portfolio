@@ -1,5 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo } from '@wordpress/element';
 
 /**
@@ -81,8 +81,6 @@ const sized = new Set();
  * @param {Function} setAttributes - attribute setter of the block.
  */
 export function useImageSizeOnInsert(clientId, columns, setAttributes) {
-	const { __unstableMarkNextChangeAsNotPersistent } =
-		useDispatch(blockEditorStore);
 	const justInserted = useSelect(
 		(select) => {
 			const { getBlockParents, wasBlockJustInserted } =
@@ -110,8 +108,6 @@ export function useImageSizeOnInsert(clientId, columns, setAttributes) {
 		}
 
 		sized.add(clientId);
-		// Part of the insertion: one undo takes both back.
-		__unstableMarkNextChangeAsNotPersistent();
 		setAttributes({ sizeSlug: getSizeSlugForColumns(columns) });
 		// Insertion is the moment this runs, and nothing about it repeats.
 		// eslint-disable-next-line react-hooks/exhaustive-deps

@@ -78,6 +78,46 @@ async function searchInserter(page, term) {
 }
 
 /**
+ * Blocks with the attributes that make their design, as they are saved: no
+ * ids, nor the image size an insert sets by its columns.
+ *
+ * @param {Array} blocks - editor or parsed blocks.
+ * @return {Array} `[ name, attributes, blocks ]` of each block.
+ */
+function getShape(blocks) {
+	return blocks.map(({ name, attributes, innerBlocks }) => {
+		const { block_id: _id, sizeSlug: _size, ...design } = attributes;
+
+		return [name, design, getShape(innerBlocks)];
+	});
+}
+
+/**
+ * The blocks of a layout of this plugin, parsed from its pattern.
+ *
+ * @param {Object} page - Playwright page.
+ * @param {string} slug - pattern slug, without the namespace.
+ * @return {Promise<Array>} blocks inside its loop.
+ */
+async function getPatternBlocks(page, slug) {
+	return page.evaluate(async (name) => {
+		const patterns = await window.wp.data
+			.resolveSelect('core')
+			.getBlockPatterns();
+		const { content } = patterns.find(
+			(pattern) => `visual-portfolio/${name}` === pattern.name
+		);
+		const clean = ({ name: blockName, attributes, innerBlocks }) => ({
+			name: blockName,
+			attributes: JSON.parse(JSON.stringify(attributes)),
+			innerBlocks: innerBlocks.map(clean),
+		});
+
+		return window.wp.blocks.parse(content)[0].innerBlocks.map(clean);
+	}, slug);
+}
+
+/**
  * Insert a grid of posts from the inserter, with its items read anew.
  *
  * The server answers the same query from a cache for a minute, which another
@@ -897,7 +937,14 @@ test.describe('Gallery Loop setup', () => {
 				.map(({ title }) => title)
 		);
 
-		expect(used).toEqual(expect.arrayContaining(names));
+		// A grid of posts is a Gallery Loop from the start, and counts as one.
+		expect(used).toEqual(
+			expect.arrayContaining(
+				names.filter(
+					(name) => !['Posts Grid', 'Portfolio Grid'].includes(name)
+				)
+			)
+		);
 	});
 
 	for (const { name, type, endpoint } of [
@@ -942,22 +989,11 @@ test.describe('Gallery Loop setup', () => {
 					queryType: 'posts',
 					postsQuery: { source: type },
 				});
-				expect(loop.attributes.startLayout).toBeUndefined();
-				expect(getNames(loop.innerBlocks[0].innerBlocks)).toEqual([
-					'item-image',
-					'item-title',
-					'item-categories',
-					'item-date',
-				]);
-
-				// The insertion sets the size of the image on its own.
-				await expect
-					.poll(
-						async () =>
-							(await editor.getBlocks())[0].innerBlocks[0]
-								.innerBlocks[0].attributes.sizeSlug
+				expect(getShape(loop.innerBlocks)).toEqual(
+					getShape(
+						await getPatternBlocks(page, 'gallery-posts-classic')
 					)
-					.toBe('vp_lg');
+				);
 
 				await page.evaluate(() =>
 					window.wp.data.dispatch('core/editor').undo()
@@ -1004,7 +1040,7 @@ test.describe('Gallery Loop setup', () => {
 
 		await expect(
 			editor.canvas.getByText(
-				'No items to show yet. Publish some, or choose another source in the Gallery Loop settings.'
+				'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.'
 			)
 		).toBeVisible();
 		await expect(editor.canvas.locator('.vpf-loop-start')).toHaveCount(0);

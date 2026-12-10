@@ -12,7 +12,6 @@ import {
 	__experimentalNumberControl as NumberControl,
 	PanelBody,
 	RangeControl,
-	Spinner,
 	ToggleControl,
 	ToolbarButton,
 	__experimentalVStack as VStack,
@@ -35,7 +34,7 @@ import {
 	keepGallerySettings,
 } from './layout-defaults';
 import LightboxPanel from './lightbox-panel';
-import PatternSetup, { isPostsOnly, useLayouts } from './pattern-setup';
+import PatternSetup, { useLayouts } from './pattern-setup';
 import { LayoutStart, SourceStart } from './start';
 
 // The protection Pro adds to a gallery, for an install without it.
@@ -655,31 +654,19 @@ function buildLayout(layout, attributes) {
  * @return {Element} component.
  */
 function LoopPlaceholder({ attributes, setAttributes, clientId }) {
-	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
-		useDispatch(blockEditorStore);
+	const [step, setStep] = useState('source');
+	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 	const { layouts } = useLayouts(clientId, attributes);
 
 	// An inserter entry names its layout; the chooser is for the others. Read
 	// once, so an undo that brings the attribute back does not apply it again.
 	const [entryLayout] = useState(attributes.startLayout);
-
-	// An entry for posts comes with its query, so there is nothing to ask.
-	const isReady = !!entryLayout && isPostsOnly({ name: entryLayout });
-	const [step, setStep] = useState(isReady ? 'layout' : 'source');
 	const startLayout = layouts.find(({ name }) => entryLayout === name);
 
 	const choose = (layout) => {
 		const made = buildLayout(layout, attributes);
 
-		// The layout of a ready entry belongs to the insert. An undo back to
-		// the loop without its blocks would only lay it out again.
-		const markChange = isReady
-			? __unstableMarkNextChangeAsNotPersistent
-			: () => {};
-
-		markChange();
 		setAttributes({ ...made.attributes, startLayout: undefined });
-		markChange();
 		replaceInnerBlocks(clientId, made.blocks);
 	};
 
@@ -707,11 +694,6 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 
 	if (startLayout) {
 		return null;
-	}
-
-	// The editor may still be loading its patterns, the layouts among them.
-	if (isReady && !layouts.length) {
-		return <Spinner />;
 	}
 
 	return (

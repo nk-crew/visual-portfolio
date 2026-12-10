@@ -8,6 +8,7 @@ import { postFeaturedImage } from '@wordpress/icons';
  * Internal dependencies
  */
 import { PostsIcon } from '../../loop-sources/icons';
+import { getSizeSlugForColumns } from '../../utils/item-image-size';
 import layouts from '../item-template/variations';
 import metadata from './block.json';
 
@@ -20,9 +21,52 @@ const PATTERNS = {
 	tiles: 'visual-portfolio/gallery-tiles-mosaic',
 	justified: 'visual-portfolio/gallery-justified-wall',
 	carousel: 'visual-portfolio/gallery-carousel-showcase',
-	'posts-grid': 'visual-portfolio/gallery-posts-classic',
-	'portfolio-grid': 'visual-portfolio/gallery-posts-classic',
 };
+
+const POSTS_COLUMNS = 3;
+
+// The blocks of `gutenberg/patterns/gallery-posts-classic.php`. A grid of posts
+// has nothing to ask, so they come with the insert rather than after it, and
+// one undo takes it all back. The image carries the size an inserted one is
+// given anyway, which would be an undo step of its own.
+const POSTS_BLOCKS = [
+	[
+		'visual-portfolio/item-template',
+		{
+			layoutType: 'grid',
+			layoutColumnsMode: 'manual',
+			layoutColumnCount: POSTS_COLUMNS,
+		},
+		[
+			[
+				'visual-portfolio/item-image',
+				{
+					aspectRatio: '4/3',
+					clickAction: 'url',
+					sizeSlug: getSizeSlugForColumns(POSTS_COLUMNS),
+				},
+			],
+			['visual-portfolio/item-title', { clickAction: 'url' }],
+			['visual-portfolio/item-categories'],
+			['visual-portfolio/item-date'],
+		],
+	],
+	[
+		'visual-portfolio/loop-no-results',
+		{},
+		[
+			[
+				'core/paragraph',
+				{
+					content: __(
+						'No items were found matching your selection.',
+						'visual-portfolio'
+					),
+				},
+			],
+		],
+	],
+];
 
 const ENTRIES = [
 	{
@@ -126,17 +170,21 @@ export default ENTRIES.map(
 			foreground: '#2540CC',
 			src: icon || layouts.find((layout) => name === layout.name).icon,
 		},
-		attributes: {
-			align: 'wide',
-			startLayout: PATTERNS[name],
-			...(source && {
-				postsQuery: {
-					...metadata.attributes.postsQuery.default,
-					source,
-				},
-			}),
-		},
-		isActive: ['startLayout', ...(source ? ['postsQuery.source'] : [])],
+		...(source
+			? {
+					attributes: {
+						align: 'wide',
+						postsQuery: {
+							...metadata.attributes.postsQuery.default,
+							source,
+						},
+					},
+					innerBlocks: POSTS_BLOCKS,
+				}
+			: {
+					attributes: { align: 'wide', startLayout: PATTERNS[name] },
+					isActive: ['startLayout'],
+				}),
 		example: {
 			attributes: {
 				preview_image_example: 'true',
