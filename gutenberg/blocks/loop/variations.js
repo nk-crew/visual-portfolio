@@ -94,13 +94,15 @@ const entries = ENTRIES.map(
 	})
 );
 
-// The default entry stands for the loop itself in the inserter.
+// The default entry stands for the loop itself in the inserter. It is active, so
+// the editor counts its use and can offer the loop among the blocks used most.
 export default [
 	{
 		name: 'gallery',
 		isDefault: true,
 		scope: ['inserter'],
 		attributes: { align: 'wide' },
+		isActive: ({ startLayout }) => !startLayout,
 	},
 	...entries,
 ];

@@ -814,6 +814,17 @@ test.describe('Gallery Loop setup', () => {
 				);
 
 		await expect.poll(aligns).toEqual(names.map((name) => [name, 'wide']));
+
+		// The editor counts each use, which the inserter orders blocks by.
+		const used = await page.evaluate(() =>
+			window.wp.data
+				.select('core/block-editor')
+				.getInserterItems()
+				.filter(({ frecency }) => frecency > 0)
+				.map(({ title }) => title)
+		);
+
+		expect(used).toEqual(expect.arrayContaining(names));
 	});
 
 	test('a gallery set back to no alignment keeps the width of the content', async ({

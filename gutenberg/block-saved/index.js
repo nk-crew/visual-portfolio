@@ -24,13 +24,15 @@ const settings = {
 
 registerBlockType(name, {
 	...settings,
-	// A new one starts wide, as the Gallery Loop does.
+	// A new one starts wide, as the Gallery Loop does. The entry is active, so the
+	// editor counts its use.
 	variations: [
 		{
 			name: 'saved',
 			isDefault: true,
 			scope: ['inserter'],
 			attributes: { align: 'wide' },
+			isActive: () => true,
 		},
 	],
 });
