@@ -72,7 +72,7 @@ const ENTRIES = [
  * A new gallery starts wide. The entries set it, not the default of `align`: a
  * saved gallery without the attribute keeps the width of the content.
  */
-const entries = ENTRIES.map(
+export default ENTRIES.map(
 	({ name, title, description, keywords = [], example = name }) => ({
 		name,
 		title,
@@ -93,16 +93,3 @@ const entries = ENTRIES.map(
 		},
 	})
 );
-
-// The default entry stands for the loop itself in the inserter. It is active, so
-// the editor counts its use and can offer the loop among the blocks used most.
-export default [
-	{
-		name: 'gallery',
-		isDefault: true,
-		scope: ['inserter'],
-		attributes: { align: 'wide' },
-		isActive: ({ startLayout }) => !startLayout,
-	},
-	...entries,
-];
