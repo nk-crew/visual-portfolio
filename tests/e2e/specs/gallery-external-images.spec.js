@@ -5,7 +5,13 @@
  * id. The manager adds it, draws it, and moves it into the library on request;
  * the page renders it from the address.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import {
+	Admin,
+	Editor,
+	expect,
+	PageUtils,
+	test,
+} from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
 import {
@@ -57,6 +63,22 @@ async function getStoredImages(editor) {
 	return loop?.attributes?.imagesQuery?.images ?? [];
 }
 
+/**
+ * Add an image by its address through the menu of the ways to add images.
+ *
+ * @param {Object} page      - Playwright page.
+ * @param {Object} container - locator of the block or the manager.
+ * @param {string} url       - address.
+ */
+async function insertFromUrl(page, container, url) {
+	await container
+		.getByRole('button', { name: 'More ways to add images' })
+		.click();
+	await page.getByRole('menuitem', { name: 'Insert from URL' }).click();
+	await page.getByPlaceholder('Paste or type URL').fill(url);
+	await page.getByRole('button', { name: 'Apply' }).click();
+}
+
 test.describe('Gallery Loop external images', () => {
 	// An image the browser can load from this site, standing in for one
 	// elsewhere: what makes an entry external is that it has no id.
@@ -93,9 +115,7 @@ test.describe('Gallery Loop external images', () => {
 
 		const manager = page.locator(MANAGER);
 
-		await manager.getByRole('button', { name: 'Insert from URL' }).click();
-		await page.getByPlaceholder('Paste or type URL').fill(url);
-		await page.getByRole('button', { name: 'Apply' }).click();
+		await insertFromUrl(page, manager, url);
 
 		await expect(manager.locator(TILE)).toHaveCount(2);
 
@@ -110,9 +130,7 @@ test.describe('Gallery Loop external images', () => {
 			});
 
 		// The same address is not added twice.
-		await manager.getByRole('button', { name: 'Insert from URL' }).click();
-		await page.getByPlaceholder('Paste or type URL').fill(url);
-		await page.getByRole('button', { name: 'Apply' }).click();
+		await insertFromUrl(page, manager, url);
 		await expect(manager.locator(TILE)).toHaveCount(2);
 
 		await editor.publishPost();
@@ -129,6 +147,121 @@ test.describe('Gallery Loop external images', () => {
 			'width',
 			String(image.media_details.width)
 		);
+	});
+
+	test('an image inserted from a URL in the block starts a gallery', async ({
+		editor,
+		page,
+	}) => {
+		const url = `${image.source_url}?external`;
+
+		await editor.insertBlock({ name: 'visual-portfolio/loop' });
+		await insertFromUrl(
+			page,
+			editor.canvas.locator('.vpf-loop-start'),
+			url
+		);
+
+		await expect(
+			editor.canvas.getByRole('heading', { name: 'Choose a layout' })
+		).toBeVisible();
+		expect(
+			(await getStoredImages(editor)).map(({ imgUrl }) => imgUrl)
+		).toEqual([url]);
+	});
+
+	test('an image of a slow URL does not take the block back from Posts', async ({
+		editor,
+		page,
+	}) => {
+		let release;
+		const isReleased = new Promise((resolve) => {
+			release = resolve;
+		});
+		const url = 'https://example.org/slow.png';
+
+		await page.route(url, async (route) => {
+			await isReleased;
+			await route.abort();
+		});
+		await editor.insertBlock({ name: 'visual-portfolio/loop' });
+
+		const start = editor.canvas.locator('.vpf-loop-start');
+
+		await insertFromUrl(page, start, url);
+		await start.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Posts/ }).click();
+		await expect(start).toHaveCount(0);
+
+		release();
+
+		await expect
+			.poll(async () => (await getStoredImages(editor)).length)
+			.toBe(1);
+		expect((await editor.getBlocks())[0].attributes.queryType).toBe(
+			'posts'
+		);
+	});
+
+	test('a user who cannot upload files adds an image by its URL', async ({
+		baseURL,
+		browser,
+		requestUtils,
+	}) => {
+		const user = {
+			username: 'vpf-contributor',
+			password: 'vpf-contributor',
+		};
+
+		await requestUtils.deleteAllUsers();
+		await requestUtils.createUser({
+			...user,
+			email: 'vpf-contributor@example.org',
+			roles: ['contributor'],
+		});
+
+		const context = await browser.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		});
+		const page = await context.newPage();
+		const editor = new Editor({ page });
+		const admin = new Admin({
+			page,
+			pageUtils: new PageUtils({ page, browserName: 'chromium' }),
+			editor,
+		});
+
+		await page.goto('/wp-login.php');
+		await page.getByLabel('Username or Email Address').fill(user.username);
+		await page.getByLabel('Password', { exact: true }).fill(user.password);
+		await page.getByRole('button', { name: 'Log In' }).click();
+		await page.waitForURL(/wp-admin/);
+		await admin.createNewPost({
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+		await editor.insertBlock({ name: 'visual-portfolio/loop' });
+
+		const start = editor.canvas.locator('.vpf-loop-start');
+		const url = `${image.source_url}?external`;
+
+		await expect(start).toContainText('Your account cannot upload files.');
+		await expect(
+			start.getByRole('button', { name: 'Upload', exact: true })
+		).toHaveCount(0);
+		await start.getByRole('button', { name: 'Insert from URL' }).click();
+		await page.getByPlaceholder('Paste or type URL').fill(url);
+		await page.getByRole('button', { name: 'Apply' }).click();
+
+		await expect
+			.poll(async () =>
+				(await getStoredImages(editor)).map(({ imgUrl }) => imgUrl)
+			)
+			.toEqual([url]);
+
+		await context.close();
+		await requestUtils.deleteAllUsers();
 	});
 
 	test('replacing a URL image in the sidebar keeps its explicitly empty text', async ({

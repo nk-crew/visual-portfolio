@@ -1,22 +1,17 @@
 /**
  * WordPress dependencies
  */
-import {
-	store as blockEditorStore,
-	MediaUpload,
-	MediaUploadCheck,
-} from '@wordpress/block-editor';
+import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	Button,
 	DropdownMenu,
 	DropZone,
-	FormFileUpload,
 	MenuGroup,
 	MenuItem,
 	Placeholder,
 } from '@wordpress/components';
 import { useRegistry } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDown, gallery } from '@wordpress/icons';
@@ -25,15 +20,14 @@ import { chevronDown, gallery } from '@wordpress/icons';
  * Internal dependencies
  */
 import { getProUrl } from '../../components/pro-teaser';
+import AddImages from '../../loop-sources/add-images';
 import {
-	ACCEPTED_FILES,
-	ImportMenu,
 	ImportProgress,
 	useDropImport,
 	useGalleryImport,
 } from '../../loop-sources/gallery-import';
 import {
-	ALLOWED_MEDIA_TYPES,
+	getImageKey,
 	prepareImage,
 } from '../../loop-sources/gallery-manager/prepare-images';
 import { useLoopSources } from '../../loop-sources/registry';
@@ -193,10 +187,20 @@ export function SourceStart({
 	const registry = useRegistry();
 	const sources = useSources(attributes.queryType);
 	const hasImagesSource = sources.some(({ name }) => 'images' === name);
-	const canDropImages = hasImagesSource && !proSource;
 	const galleryImport = useGalleryImport(clientId);
+	const { canUpload } = galleryImport;
+	const canDropImages = canUpload && hasImagesSource && !proSource;
 	const drop = useDropImport(galleryImport);
 	const imageCount = attributes.imagesQuery?.images?.length || 0;
+	const isShown = useRef(true);
+
+	useEffect(() => {
+		isShown.current = true;
+
+		return () => {
+			isShown.current = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (imageCount && 'images' === attributes.queryType) {
@@ -204,29 +208,33 @@ export function SourceStart({
 		}
 	}, [imageCount, attributes.queryType, onSource]);
 
-	const addImages = (media) => {
+	const addImages = (images) => {
 		const { getBlockAttributes } = registry.select(blockEditorStore);
-		const { imagesQuery } = getBlockAttributes(clientId);
-		const current = imagesQuery?.images || [];
-		const added = media
-			.filter(
-				(item) =>
-					item?.id &&
-					item.url &&
-					!current.some((image) => image.id === item.id)
-			)
-			.map(prepareImage);
+		const loop = getBlockAttributes(clientId);
 
-		if (added.length) {
-			registry
-				.dispatch(blockEditorStore)
-				.updateBlockAttributes(clientId, {
-					queryType: 'images',
-					imagesQuery: {
-						...imagesQuery,
-						images: [...current, ...added],
-					},
-				});
+		// The image of a URL comes once it has loaded, and the block may be gone.
+		if (!loop) {
+			return;
+		}
+
+		const { imagesQuery } = loop;
+		const current = imagesQuery?.images || [];
+		const keys = current.map(getImageKey);
+		const added = images.filter(
+			(image) => !keys.includes(getImageKey(image))
+		);
+
+		if (!added.length) {
+			return;
+		}
+
+		registry.dispatch(blockEditorStore).updateBlockAttributes(clientId, {
+			// After this step the user may have moved the loop to another source.
+			...(isShown.current ? { queryType: 'images' } : {}),
+			imagesQuery: { ...imagesQuery, images: [...current, ...added] },
+		});
+
+		if (isShown.current) {
 			onSource();
 		}
 	};
@@ -274,52 +282,37 @@ export function SourceStart({
 			<Placeholder
 				icon={gallery}
 				label={__('Add images', 'visual-portfolio')}
-				instructions={__(
-					'Upload images, a folder or a ZIP archive, choose them from the Media Library, or drop them here.',
-					'visual-portfolio'
-				)}
+				instructions={
+					canUpload
+						? __(
+								'Drop images, a folder or a ZIP archive here, or upload them.',
+								'visual-portfolio'
+							)
+						: __(
+								'Your account cannot upload files. Add an image by its URL.',
+								'visual-portfolio'
+							)
+				}
 			>
-				<div className="vpf-loop-start__actions">
-					<FormFileUpload
-						variant="primary"
-						accept={ACCEPTED_FILES}
-						multiple
-						onChange={(event) =>
-							galleryImport.importFiles(event.currentTarget.files)
+				<div className="vpf-loop-start__actions has-sources">
+					<AddImages
+						clientId={clientId}
+						galleryImport={galleryImport}
+						lead="upload"
+						buttonProps={{
+							variant: 'primary',
+							__next40pxDefaultSize: true,
+						}}
+						menuPlacement="bottom-start"
+						onSelectMedia={(media) =>
+							addImages(
+								media
+									.filter((item) => item?.id && item.url)
+									.map(prepareImage)
+							)
 						}
-						__next40pxDefaultSize
-					>
-						{__('Upload', 'visual-portfolio')}
-					</FormFileUpload>
-					<MediaUploadCheck>
-						<ImportMenu
-							clientId={clientId}
-							galleryImport={galleryImport}
-							withFiles={false}
-							icon={null}
-							toggleProps={{
-								children: __('Import', 'visual-portfolio'),
-								variant: 'secondary',
-								__next40pxDefaultSize: true,
-							}}
-						/>
-					</MediaUploadCheck>
-					<MediaUploadCheck>
-						<MediaUpload
-							multiple="add"
-							allowedTypes={ALLOWED_MEDIA_TYPES}
-							onSelect={addImages}
-							render={({ open }) => (
-								<Button
-									variant="secondary"
-									onClick={open}
-									__next40pxDefaultSize
-								>
-									{__('Media Library', 'visual-portfolio')}
-								</Button>
-							)}
-						/>
-					</MediaUploadCheck>
+						onAddUrl={(image) => addImages([image])}
+					/>
 					{others.length ? (
 						<DropdownMenu
 							icon={chevronDown}
@@ -389,7 +382,11 @@ export function SourceStart({
 				onFilesDrop={canDropImages ? drop.onFilesDrop : () => {}}
 			/>
 			<Shapes layout={layout} />
-			<div className="vpf-loop-start__card">
+			{/* The editor canvas names no language, and hyphenation needs one. */}
+			<div
+				className="vpf-loop-start__card"
+				lang={document.documentElement.lang}
+			>
 				{card}
 				<ImportProgress galleryImport={galleryImport} />
 			</div>

@@ -14,33 +14,24 @@ import {
 	SortableContext,
 	sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import {
-	MediaPlaceholder,
-	MediaUpload,
-	MediaUploadCheck,
-} from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { MediaPlaceholder } from '@wordpress/block-editor';
 import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { plus } from '@wordpress/icons';
-import { getProtocol, prependHTTPS } from '@wordpress/url';
+import { link, plus } from '@wordpress/icons';
 
 import { usePreviewUrls } from '../../utils/use-preview-urls';
+import AddImages from '../add-images';
 import {
-	ACCEPTED_FILES,
-	ImportMenu,
 	ImportProgress,
 	useDropImport,
 	useGalleryImport,
 } from '../gallery-import';
 import GalleryImage from './gallery-image';
 import ImageSettingsModal from './image-settings-modal';
-import InsertFromUrl from './insert-from-url';
 import {
 	ALLOWED_MEDIA_TYPES,
 	getImageKey,
 	mergeSelection,
-	prepareUrlImage,
 } from './prepare-images';
 
 /**
@@ -213,54 +204,69 @@ export default function GalleryManager({ images, onChange, clientId }) {
 	const galleryImport = useGalleryImport(clientId);
 	const drop = useDropImport(galleryImport);
 
-	const onSelect = (selection) =>
+	const onSelectMedia = (selection) =>
 		onChange(mergeSelection(selection, imagesRef.current));
 
-	// An address the gallery already holds is not added twice: it is what
-	// tells the image apart from the others.
-	const onSelectURL = (value) => {
-		const url = prependHTTPS(value.trim());
-		const isAdded = () =>
-			imagesRef.current.some((image) => image.imgUrl === url);
-
-		if (!/^https?:$/.test(getProtocol(url) || '') || isAdded()) {
-			return;
-		}
-
-		prepareUrlImage(url).then((image) => {
-			if (!isAdded()) {
-				onChange([...imagesRef.current, image]);
-			}
-		});
-	};
+	const addImages = (
+		<AddImages
+			clientId={clientId}
+			galleryImport={galleryImport}
+			lead="library"
+			buttonProps={{
+				className: 'vpf-component-media-picker-button',
+			}}
+			icon={galleryImport.canUpload ? plus : link}
+			menuPlacement="bottom-end"
+			selectedIds={attachmentIds}
+			onSelectMedia={onSelectMedia}
+			onAddUrl={(image) => {
+				// An address the gallery already holds is not added twice: it is
+				// what tells the image apart from the others.
+				if (
+					!imagesRef.current.some(
+						({ imgUrl }) => imgUrl === image.imgUrl
+					)
+				) {
+					onChange([...imagesRef.current, image]);
+				}
+			}}
+		/>
+	);
 
 	if (!images.length) {
 		return (
-			<MediaUploadCheck>
-				<div onDropCapture={drop.onDropCapture}>
-					<MediaPlaceholder
-						className="vpf-gallery-manager__placeholder"
-						labels={{
-							title: __('Gallery', 'visual-portfolio'),
-							instructions: __(
-								'Drag images, a folder or a ZIP archive, upload new ones or pick from your media library.',
-								'visual-portfolio'
-							),
-						}}
-						accept={ACCEPTED_FILES}
-						allowedTypes={ALLOWED_MEDIA_TYPES}
-						multiple
-						handleUpload={false}
-						onSelect={(selection) =>
-							Array.from(selection).some(isFile)
-								? drop.onFilesDrop(selection)
-								: onSelect(selection)
-						}
-						onSelectURL={onSelectURL}
-					/>
+			<>
+				<div
+					className="vpf-gallery-manager__empty"
+					onDropCapture={drop.onDropCapture}
+				>
+					{addImages}
+					{galleryImport.canUpload ? (
+						<>
+							<p className="vpf-gallery-manager__hint">
+								{__(
+									'or drop images, a folder or a ZIP here',
+									'visual-portfolio'
+								)}
+							</p>
+							{/* Core's drop area alone. It also takes an image
+							dragged from the inserter. */}
+							<MediaPlaceholder
+								disableMediaButtons
+								allowedTypes={ALLOWED_MEDIA_TYPES}
+								multiple
+								handleUpload={false}
+								onSelect={(selection) =>
+									Array.from(selection).some(isFile)
+										? drop.onFilesDrop(selection)
+										: onSelectMedia(selection)
+								}
+							/>
+						</>
+					) : null}
 				</div>
 				<ImportProgress galleryImport={galleryImport} />
-			</MediaUploadCheck>
+			</>
 		);
 	}
 
@@ -288,41 +294,7 @@ export default function GalleryManager({ images, onChange, clientId }) {
 						))}
 
 						<div className="vpf-gallery-manager__actions">
-							<MediaUploadCheck>
-								<MediaUpload
-									multiple="add"
-									allowedTypes={ALLOWED_MEDIA_TYPES}
-									value={attachmentIds}
-									onSelect={onSelect}
-									render={({ open }) => (
-										<Button
-											className="vpf-gallery-manager__add vpf-component-media-picker-button"
-											icon={plus}
-											onClick={open}
-										>
-											{__(
-												'Add media',
-												'visual-portfolio'
-											)}
-										</Button>
-									)}
-								/>
-							</MediaUploadCheck>
-							<InsertFromUrl onSelectURL={onSelectURL} />
-							<MediaUploadCheck>
-								<ImportMenu
-									clientId={clientId}
-									galleryImport={galleryImport}
-									toggleProps={{
-										className:
-											'vpf-gallery-manager__add vpf-component-media-picker-button',
-										children: __(
-											'Import',
-											'visual-portfolio'
-										),
-									}}
-								/>
-							</MediaUploadCheck>
+							{addImages}
 						</div>
 					</div>
 				</SortableContext>

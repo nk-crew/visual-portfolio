@@ -189,6 +189,29 @@
 			text-align: start;
 			white-space: normal;
 		}
+
+		// The other sources sit apart from the ways to add images.
+		.vpf-loop-start__actions.has-sources {
+			justify-content: space-between;
+			width: 100%;
+
+			> .components-dropdown {
+				max-width: calc(100% + 8px);
+				margin-inline: -4px;
+
+				.components-button {
+					padding-inline: 4px;
+				}
+			}
+		}
+
+		// In a narrow column the split button gives up its padding, and then a
+		// long word of a translation breaks.
+		.vpf-add-images__main.components-button {
+			padding-inline: min(12px, 6cqi);
+			overflow-wrap: anywhere;
+			hyphens: auto;
+		}
 	}
 }
 
