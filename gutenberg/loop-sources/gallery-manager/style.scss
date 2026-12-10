@@ -114,38 +114,24 @@
 	cursor: grab;
 }
 
-// Side by side where the sidebar is wide enough for both labels, and one
-// above the other where it is not.
 .vpf-gallery-manager__actions {
-	display: flex;
-	flex-wrap: wrap;
 	grid-column: 1 / -1;
-	gap: 8px;
 }
 
-// Side by side when both fit, one per row when they do not.
-.vpf-gallery-manager__actions .vpf-gallery-import__menu {
-	display: flex;
-	flex: 1 1 auto;
+// The whole of it takes a drop.
+.vpf-gallery-manager__empty {
+	position: relative;
+	display: grid;
+	gap: 10px;
 }
 
-.vpf-gallery-manager__actions .components-button.vpf-gallery-manager__add {
-	flex: 1 1 auto;
-	justify-content: center;
-	width: auto;
-	white-space: nowrap;
-}
-
-.vpf-gallery-manager__count {
+.vpf-gallery-manager__count,
+.vpf-gallery-manager__hint {
 	display: block;
-	margin-bottom: 16px;
+	margin: 0 0 16px;
 	font-size: 12px;
 	color: var(--wp-components-color-gray-700, #757575);
 	text-align: center;
-}
-
-.vpf-gallery-manager__placeholder {
-	margin-bottom: 16px;
 }
 
 .vpf-gallery-manager-modal {

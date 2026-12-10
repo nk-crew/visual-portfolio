@@ -43,10 +43,14 @@ the shortcode and the Saved block read; an import or a command run without a
 user is left alone. The editor previews such a user's query the same way.
 
 **Bulk import.** A gallery of images takes a whole folder or a ZIP archive at
-once. The drop zone takes files, folders and archives, and *Upload* on the
-first step of a loop takes files and archives. *Import* offers *Upload folder*
-on that step, and *Upload files or ZIP* and *Upload folder* beside *Add media*
-in the sidebar. An archive is
+once. The first step of a loop and the sidebar of an emptied gallery take drops
+of files, folders and archives. Both, and the sidebar of a filled gallery, add
+images through one split button (`loop-sources/add-images`): it leads with
+*Upload* on the first step, which takes files and archives, and with *Add media*
+in the sidebar, which opens the Media Library. The menu beside it holds the other
+ways: *Media Library* or *Upload files or ZIP*, then *Upload folder*, *Insert
+from URL* and the import sources below. A user who cannot upload files gets
+*Insert from URL* alone. An archive is
 unpacked in the browser, so its size is not bound by the site's upload limit;
 the files inside it and inside nested folders are uploaded one by one, three at
 a time, and join the gallery in the natural order of their paths (`IMG_2`
@@ -1015,8 +1019,8 @@ Settings asks the server to fetch the file (`POST /wp/v2/media` with `url`) and
 moves the entry to the new attachment, keeping everything typed into it. An
 entry whose attachment was deleted keeps its `id` and stays a No Image item.
 
-**Import sources.** The *Import* menu of a gallery lists the sources of the
-`vpf.galleryImportSources` JavaScript filter after its own items. It is given an
+**Import sources.** The menu beside *Upload* and *Add media* lists the sources of
+the `vpf.galleryImportSources` JavaScript filter after its own items. It is given an
 empty array and `{ clientId }`, and returns `{ name, label, icon, render }`
 entries. Once one is picked the menu mounts `render` as a component with
 `{ clientId, importItems, onClose }`. `importItems( items )` hands files to the

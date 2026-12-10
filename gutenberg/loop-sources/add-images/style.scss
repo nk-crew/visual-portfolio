@@ -1,0 +1,41 @@
+// A split button: the halves share an edge, and each keeps its own focus ring
+// above the other.
+.vpf-add-images {
+	display: flex;
+	max-width: 100%;
+
+	// Doubled to outrank core's rule for a button with an icon and a text.
+	.components-button.components-button {
+		justify-content: center;
+	}
+
+	> .components-dropdown {
+		flex: none;
+	}
+
+	.components-button.vpf-add-images__main {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.components-button.vpf-add-images__toggle {
+		width: auto;
+		min-width: 32px;
+		padding: 0 4px;
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+
+		&.is-primary {
+			border-inline-start: 1px solid rgba(255, 255, 255, 0.3);
+		}
+
+		&.vpf-component-media-picker-button {
+			border-inline-start: 0;
+		}
+	}
+
+	.components-button:focus-visible {
+		position: relative;
+		z-index: 1;
+	}
+}
