@@ -3906,6 +3906,120 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(clipped).toBe(false);
 	});
 
+	test('the active dot stands out on a dark section with light text', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+		const created = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Layouts - carousel dots on a dark section',
+				status: 'publish',
+				content: [
+					'<!-- wp:group {"style":{"color":{"background":"#000000","text":"#ffffff"}}} -->',
+					'<div class="wp-block-group has-text-color has-background" style="color:#ffffff;background-color:#000000">',
+					getLoopMarkup({
+						blockId: 'e2e-carousel-dots-dark',
+						images,
+						layout: {
+							layoutType: 'carousel',
+							layoutColumnsMode: 'manual',
+							layoutColumnCount: 2,
+							carouselAutoplay: true,
+							carouselAutoplayDelay: 10,
+						},
+						carousel: [
+							'loop-carousel-autoplay',
+							'loop-carousel-indicator',
+						],
+					}),
+					'</div>',
+					'<!-- /wp:group -->',
+				].join(''),
+			},
+		});
+
+		pageIds.push(created.id);
+
+		await page.goto(created.link, { waitUntil: 'domcontentloaded' });
+
+		const marks = page.locator(`${NAV} .vp-block-loop-carousel-dot-value`);
+
+		await expect(marks).toHaveCount(IMAGES_COUNT);
+
+		// Contrast ratios of the marks as painted over the black section.
+		const contrast = () =>
+			marks.evaluateAll((nodes) => {
+				const context = document
+					.createElement('canvas')
+					.getContext('2d', { willReadFrequently: true });
+				const luminance = (...colors) => {
+					for (const color of ['#000', ...colors]) {
+						context.fillStyle = color;
+						context.fillRect(0, 0, 1, 1);
+					}
+
+					const [r, g, b] = [
+						...context.getImageData(0, 0, 1, 1).data,
+					].map((value) => {
+						const channel = value / 255;
+
+						return channel <= 0.04045
+							? channel / 12.92
+							: ((channel + 0.055) / 1.055) ** 2.4;
+					});
+
+					return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				};
+				const ratio = (first, second) =>
+					(Math.max(first, second) + 0.05) /
+					(Math.min(first, second) + 0.05);
+				const background = (node) =>
+					window.getComputedStyle(node).backgroundColor;
+				const active = nodes.find((node) =>
+					node.closest('[aria-current="true"]')
+				);
+				const resting = nodes.find(
+					(node) => !node.closest('[aria-current="true"]')
+				);
+				const track = background(active);
+				const progress = background(active.firstElementChild);
+
+				return {
+					activeToResting: ratio(
+						luminance(track),
+						luminance(background(resting))
+					),
+					progressToTrack: ratio(
+						luminance(track, progress),
+						luminance(track)
+					),
+					restingToSection: ratio(
+						luminance(background(resting)),
+						luminance()
+					),
+				};
+			});
+
+		// While the carousel runs, the active dot is a track that fills up.
+		await expect(page.locator(CAROUSEL)).toHaveClass(
+			/vp-carousel-is-playing/
+		);
+		await expect
+			.poll(async () => (await contrast()).progressToTrack)
+			.toBeGreaterThan(3);
+		expect((await contrast()).restingToSection).toBeGreaterThan(1.5);
+
+		// Stopped, it is a solid mark.
+		await page.locator('.vp-block-loop-carousel-autoplay').click();
+		await expect
+			.poll(async () => (await contrast()).activeToResting)
+			.toBeGreaterThan(3);
+	});
+
 	test('an indicator given a window slides its dots under it', async ({
 		page,
 		requestUtils,
