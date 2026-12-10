@@ -209,9 +209,10 @@
 			}
 		}
 
-		// In a narrow column the split button gives up its padding, and then a
-		// long word of a translation breaks.
-		.vpf-add-images__main.components-button {
+		// In a narrow column the buttons give up their padding, and then a long
+		// word breaks.
+		.vpf-add-images__main.components-button,
+		.vpf-add-images__library.components-button {
 			padding-inline: min(12px, 6cqi);
 			overflow-wrap: anywhere;
 			hyphens: auto;
