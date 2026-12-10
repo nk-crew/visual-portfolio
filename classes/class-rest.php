@@ -630,7 +630,11 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			$response['found_items'] = $result['found_items'] ?? null;
 		}
 
-		set_transient( $cache_key, $response, MINUTE_IN_SECONDS );
+		// The editor asks for a post when a gallery of posts is empty, and the
+		// answer after that has to have it.
+		if ( $response['items'] || 'post-based' !== $content_source ) {
+			set_transient( $cache_key, $response, MINUTE_IN_SECONDS );
+		}
 
 		return $this->success( $response );
 	}

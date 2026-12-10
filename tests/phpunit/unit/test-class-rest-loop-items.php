@@ -624,6 +624,22 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A gallery that had no posts shows the first one published at once.
+	 *
+	 * @return void
+	 */
+	public function test_an_empty_posts_answer_is_not_cached() {
+		$body = $this->get_body( 'posts', 6, array( 'source' => 'post' ) );
+
+		$this->assertCount( 0, $this->get_items( $this->dispatch( $body ) ) );
+
+		$this->factory->post->create();
+		$this->reset_loop_state();
+
+		$this->assertCount( 1, $this->get_items( $this->dispatch( $body ) ) );
+	}
+
+	/**
 	 * A refresh skips the cached answer and caches what it read instead, so a
 	 * source whose items changed on the server shows them at once.
 	 *
