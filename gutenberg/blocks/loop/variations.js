@@ -68,8 +68,11 @@ const ENTRIES = [
  *
  * The loop starts as any new loop does, with its images or another source,
  * and then takes the layout of its entry rather than asking for one.
+ *
+ * A new gallery starts wide. The entries set it, not the default of `align`: a
+ * saved gallery without the attribute keeps the width of the content.
  */
-export default ENTRIES.map(
+const entries = ENTRIES.map(
 	({ name, title, description, keywords = [], example = name }) => ({
 		name,
 		title,
@@ -80,7 +83,7 @@ export default ENTRIES.map(
 			foreground: '#2540CC',
 			src: layouts.find((layout) => name === layout.name).icon,
 		},
-		attributes: { startLayout: PATTERNS[name] },
+		attributes: { align: 'wide', startLayout: PATTERNS[name] },
 		isActive: ['startLayout'],
 		example: {
 			attributes: {
@@ -90,3 +93,14 @@ export default ENTRIES.map(
 		},
 	})
 );
+
+// The default entry stands for the loop itself in the inserter.
+export default [
+	{
+		name: 'gallery',
+		isDefault: true,
+		scope: ['inserter'],
+		attributes: { align: 'wide' },
+	},
+	...entries,
+];

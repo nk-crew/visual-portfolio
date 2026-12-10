@@ -22,7 +22,18 @@ const settings = {
 	transforms,
 };
 
-registerBlockType(name, settings);
+registerBlockType(name, {
+	...settings,
+	// A new one starts wide, as the Gallery Loop does.
+	variations: [
+		{
+			name: 'saved',
+			isDefault: true,
+			scope: ['inserter'],
+			attributes: { align: 'wide' },
+		},
+	],
+});
 
 // Fallback.
 registerBlockType(legacyBlockName, {
