@@ -336,7 +336,7 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 
 ## Changelog ##
 
-**[See the full, up-to-date changelog](https://visual-portfolio.poise.support/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+**[See the full, up-to-date changelog](https://www.visualportfolio.com/docs/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
 
 = 3.12.0 - Nov 23, 2026 =
 
