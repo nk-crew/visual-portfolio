@@ -382,7 +382,11 @@ export function SourceStart({
 				onFilesDrop={canDropImages ? drop.onFilesDrop : () => {}}
 			/>
 			<Shapes layout={layout} />
-			<div className="vpf-loop-start__card">
+			{/* The editor canvas names no language, and hyphenation needs one. */}
+			<div
+				className="vpf-loop-start__card"
+				lang={document.documentElement.lang}
+			>
 				{card}
 				<ImportProgress galleryImport={galleryImport} />
 			</div>

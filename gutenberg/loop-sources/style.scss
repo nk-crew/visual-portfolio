@@ -205,10 +205,12 @@
 			}
 		}
 
-		// In a narrow column the split button gives up its padding first.
+		// In a narrow column the split button gives up its padding, and then a
+		// long word of a translation breaks.
 		.vpf-add-images__main.components-button {
 			padding-inline: min(12px, 6cqi);
 			overflow-wrap: anywhere;
+			hyphens: auto;
 		}
 	}
 }
