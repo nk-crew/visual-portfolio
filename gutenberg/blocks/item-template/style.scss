@@ -204,12 +204,15 @@ $narrow-steps: (1200px: 4, 992px: 3);
 // The blocks of an item are spaced the way core's flow layout spaces a group,
 // at the theme's block gap, with the specificity of core's rule: a margin a
 // block sets for itself still wins. The editor draws the items it is not
-// editing inside a preview box of their own.
+// editing inside a preview box of their own, where core prints a style and an
+// SVG ahead of the blocks: neither is a block the next one keeps a gap from.
+$preceding-block: ":where(:not(.wp-block-visual-portfolio-item-template__preview > :not(.block-editor-block-list__block)))";
+
 :root :where(#{$item}, #{$card}, .wp-block-visual-portfolio-item-template__preview) > * {
 	margin-block: 0;
 }
 
-:root :where(#{$item}, #{$card}, .wp-block-visual-portfolio-item-template__preview) > * + * {
+:root :where(#{$item}, #{$card}, .wp-block-visual-portfolio-item-template__preview) > #{$preceding-block} ~ * {
 	margin-block-start: var(--wp--style--block-gap, 1.5rem);
 }
 
@@ -227,7 +230,7 @@ $caption: ":is(.wp-block-visual-portfolio-item-title, .wp-block-visual-portfolio
 		line-height: 1.25;
 	}
 
-	> * + #{$caption} {
+	> #{$preceding-block} ~ #{$caption} {
 		margin-block-start: var(--wp--style--block-gap, var(--wp--preset--spacing--20, 0.375em));
 	}
 
