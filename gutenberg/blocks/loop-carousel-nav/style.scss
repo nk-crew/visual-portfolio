@@ -178,7 +178,9 @@
 	// is a direction on the screen. In a row that reads the other way the two
 	// are opposites.
 	--vp-carousel-dot-way: 1;
-	--vp-carousel-dot-ground: Canvas;
+	// See-through, because the page can be any colour. The 5% keeps the dots as
+	// strong on white as a mixture with solid white would be.
+	--vp-carousel-dot-ground: color-mix(in oklab, currentcolor 5%, transparent 95%);
 	--vp-carousel-dot-tone: 18%;
 	--vp-carousel-dot-track-tone: 42%;
 	--vp-carousel-dot-color: color-mix(in oklab, currentcolor var(--vp-carousel-dot-tone), var(--vp-carousel-dot-ground));
