@@ -336,6 +336,8 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 
 ## Changelog ##
 
+**[See the full, up-to-date changelog](https://visual-portfolio.poise.support/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
 = 3.12.1 - Nov 26, 2026 =
 
 * fixed editor compatibility with WordPress 7.2, including video previews and the image cropper
