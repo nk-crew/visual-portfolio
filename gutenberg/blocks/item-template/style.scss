@@ -206,7 +206,7 @@ $narrow-steps: (1200px: 4, 992px: 3);
 // block sets for itself still wins. The editor draws the items it is not
 // editing inside a preview box of their own, where core prints a style and an
 // SVG ahead of the blocks: neither is a block the next one keeps a gap from.
-$preceding-block: ":where(:not(.wp-block-visual-portfolio-item-template__preview > :not(.block-editor-block-list__block)))";
+$preceding-block: ":where(:not(.wp-block-visual-portfolio-item-template__preview > :not(.wp-block, .block-editor-block-list__block)))";
 
 :root :where(#{$item}, #{$card}, .wp-block-visual-portfolio-item-template__preview) > * {
 	margin-block: 0;

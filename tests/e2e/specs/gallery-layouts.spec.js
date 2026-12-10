@@ -5083,7 +5083,11 @@ test.describe('Gallery Item Template layouts', () => {
 				}, attributes);
 
 				await expect(list).toHaveClass(
-					new RegExp(`vp-layout-${attributes.layoutType}`)
+					new RegExp(
+						attributes.carouselEffect
+							? `vp-carousel-${attributes.carouselEffect}`
+							: `vp-layout-${attributes.layoutType}`
+					)
 				);
 				await expect
 					.poll(async () => (await getSpacing()).flat().length, {
