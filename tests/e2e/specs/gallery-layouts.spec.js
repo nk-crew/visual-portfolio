@@ -915,6 +915,63 @@ test.describe('Gallery Item Template layouts', () => {
 		}
 	});
 
+	test('a justified gallery keeps its rows when the gallery beside it changes page', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoops(
+			requestUtils,
+			page,
+			'Layouts - justified beside justified',
+			[
+				{
+					blockId: 'e2e-justified-paged',
+					queryId: 1,
+					images,
+					perPage: 3,
+					layout: { layoutType: 'justified' },
+					controls: ['loop-pagination-numbers'],
+				},
+				{
+					blockId: 'e2e-justified-one-row',
+					queryId: 2,
+					images,
+					layout: {
+						layoutType: 'justified',
+						justifiedRowHeight: 300,
+						justifiedMaxRowsCount: 1,
+					},
+				},
+			]
+		);
+
+		const shown = page
+			.locator(LIST)
+			.nth(1)
+			.locator(ITEM)
+			.filter({ visible: true });
+
+		await page.waitForLoadState('load');
+		const count = await shown.count();
+		expect(count).toBeLessThan(IMAGES_COUNT);
+
+		await page
+			.locator('.vp-block-loop-pagination-numbers a')
+			.filter({ hasText: '2' })
+			.first()
+			.click();
+		await expect(page).toHaveURL(/vp-\d+-page=2/);
+		await expect(page.locator(LIST).first()).toHaveAttribute(
+			'aria-busy',
+			'false'
+		);
+		await expect(shown).toHaveCount(count);
+
+		await page.goBack();
+		await expect(page).not.toHaveURL(/vp-\d+-page=2/);
+		await expect(shown).toHaveCount(count);
+	});
+
 	test('a justified gallery and a carousel work on the same page', async ({
 		page,
 		requestUtils,

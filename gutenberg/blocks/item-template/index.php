@@ -1366,7 +1366,7 @@ class Visual_Portfolio_Block_Item_Template {
 				wp_enqueue_script_module( self::LAYOUTS_MODULE );
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
 
-				if ( $items && ! wp_is_serving_rest_request() && ! wp_doing_ajax() ) {
+				if ( $items && ! wp_is_serving_rest_request() && ! wp_doing_ajax() && ! is_feed() ) {
 					$after = $this->get_justified_paint_script() . $after;
 				}
 
