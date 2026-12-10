@@ -66,8 +66,8 @@ const EDGE_FADE_CLASS = 'vp-carousel-edge-fade';
 // and holds its autoplay while it is open.
 //
 // `vp-carousel-go-to`     `detail.index`   slide to rest on.
-//                         `detail.behavior: 'instant'` moves there before
-//                                          the command returns.
+//                         `detail.behavior: 'instant'` moves and redraws a
+//                                          scripted effect before returning.
 // `vp-carousel-autoplay`  `detail.playing` false holds autoplay, true releases
 //                                          it. A hold, not a play button: the
 //                                          pointer of the visitor still pauses
@@ -142,13 +142,7 @@ const stopped = new WeakSet();
 // the last time they were started: a Load More may bring the rest.
 const askedToRepeat = new WeakSet();
 
-// The slide a dot window was last drawn for, per indicator. Sliding the dots
-// under the window is the one thing here that has to measure, so it is done
-// when the slide changes and not on every frame of a scroll.
-const dotWindows = new WeakMap();
-
-// Indicators already listening for a dot of theirs taking focus.
-const watched = new WeakSet();
+const shownThumbnails = new WeakMap();
 
 // The slides a carousel can come to rest on, per carousel. One per slide
 // unless the arrows move a frame at a time, in which case the slides between
@@ -355,8 +349,13 @@ function getControlsRoot(list) {
  *
  * @return {HTMLElement[]} Control blocks of the gallery.
  */
-function getControls(list) {
-	return Array.from(getControlsRoot(list).querySelectorAll(CONTROL_SELECTOR));
+function getControls(list, selector = CONTROL_SELECTOR) {
+	const root = getControlsRoot(list);
+	const loop = list.closest(LOOP_SELECTOR);
+
+	return Array.from(root.querySelectorAll(selector)).filter(
+		(control) => control.closest(LOOP_SELECTOR) === loop
+	);
 }
 
 /**
@@ -542,12 +541,12 @@ function syncNav(list, updateDots = true) {
 	const atStart = state ? !state.canPrev : !repeats && position <= 1;
 	const atEnd = state ? !state.canNext : !repeats && position >= end;
 
-	root.querySelectorAll(PREV_SELECTOR).forEach((prev) => {
-		prev.disabled = atStart;
+	getControls(list, PREV_SELECTOR).forEach((prev) => {
+		syncArrow(prev, atStart);
 	});
 
-	root.querySelectorAll(NEXT_SELECTOR).forEach((next) => {
-		next.disabled = atEnd;
+	getControls(list, NEXT_SELECTOR).forEach((next) => {
+		syncArrow(next, atEnd);
 	});
 
 	// The fade is an invitation to scroll on, so the end that has been reached
@@ -561,6 +560,15 @@ function syncNav(list, updateDots = true) {
 	}
 
 	syncIndicators(list, root, updateDots);
+}
+
+function syncArrow(arrow, unavailable) {
+	arrow.disabled = unavailable && arrow !== document.activeElement;
+	if (unavailable) {
+		arrow.setAttribute('aria-disabled', 'true');
+	} else {
+		arrow.removeAttribute('aria-disabled');
+	}
 }
 
 /**
@@ -616,7 +624,7 @@ function syncIndicators(list, root = getControlsRoot(list), updateDots = true) {
 	const places = getRestingPlaces(list);
 
 	if (updateDots) {
-		root.querySelectorAll(DOTS_SELECTOR).forEach((container) => {
+		getControls(list, DOTS_SELECTOR).forEach((container) => {
 			syncDotRow(container, current, places);
 		});
 	}
@@ -705,11 +713,9 @@ function setFade(list, side, reached) {
 function syncDots(list) {
 	const places = getRestingPlaces(list);
 
-	getControlsRoot(list)
-		.querySelectorAll(DOTS_SELECTOR)
-		.forEach((container) => {
-			fillDots(container, places);
-		});
+	getControls(list, DOTS_SELECTOR).forEach((container) => {
+		fillDots(container, places);
+	});
 }
 
 /**
@@ -737,6 +743,7 @@ function fillDots(container, places) {
 		const dot = document.createElement('button');
 
 		dot.type = 'button';
+		dot.tabIndex = -1;
 		dot.className = DOT_SELECTOR.slice(1);
 		dot.innerHTML = `<span class="vp-block-loop-carousel-dot-value" aria-hidden="true"><span class="${DOT_PROGRESS_CLASS}"></span></span>`;
 		container.appendChild(dot);
@@ -878,11 +885,11 @@ function getRestingPlaces(list) {
  * @param {number}      current Slide the carousel is showing.
  */
 function showThumb(strip, current) {
-	if (dotWindows.get(strip) === current) {
+	if (shownThumbnails.get(strip) === current) {
 		return;
 	}
 
-	dotWindows.set(strip, current);
+	shownThumbnails.set(strip, current);
 
 	const thumb = strip.querySelectorAll(THUMB_SELECTOR)[current];
 
@@ -917,8 +924,15 @@ function showThumb(strip, current) {
  *
  * @param {HTMLElement} container Indicator drawn as dots.
  * @param {number}      current   Slide the carousel is showing.
+ * @param {number[]}    places    Slide indexes in the row.
+ * @param {HTMLElement|null} focused Dot holding keyboard focus.
  */
-function syncDotRow(container, current, places) {
+function syncDotRow(
+	container,
+	current,
+	places,
+	focused = container.querySelector(`${DOT_SELECTOR}:focus-visible`)
+) {
 	const dots = container.querySelectorAll(DOT_SELECTOR);
 
 	if (!dots.length) {
@@ -936,13 +950,15 @@ function syncDotRow(container, current, places) {
 		}
 	});
 
+	const middle = focused ? Array.prototype.indexOf.call(dots, focused) : at;
+
 	dots.forEach((dot, index) => {
 		dot.setAttribute('aria-current', index === at ? 'true' : 'false');
+		dot.tabIndex = index === middle ? 0 : -1;
 	});
 
 	const max = parseInt(container.dataset.vpMaxDots, 10) || 0;
 	const collapsed = max > 0 && dots.length > max;
-	const geometry = getDotGeometry(container, dots.length, at);
 
 	// A row that fits is a plain row: no window, no shift, and no classes left
 	// behind by a gallery that had more slides a moment ago.
@@ -952,82 +968,34 @@ function syncDotRow(container, current, places) {
 		dots.forEach((dot) => {
 			dot.classList.remove(DOT_EDGE_CLASS, DOT_EDGE_FAR_CLASS);
 		});
-		dotWindows.delete(container);
 
 		return;
 	}
 
 	container.classList.add(DOTS_COLLAPSED_CLASS);
 
-	// The window is drawn around the dot the visitor has tabbed to, when there
-	// is one, and around the slide on screen otherwise.
-	//
-	// A press on a dot sets the carousel scrolling, and the scroll goes on
-	// reporting where it has reached for as long as it takes to get there - so
-	// a focus that landed while one was still settling had the row pulled back
-	// out from under it a frame later, and the ring was drawn on a dot nobody
-	// could see. Which is the one thing the window is here to prevent.
-	const held = container.querySelector(`${DOT_SELECTOR}:focus-visible`);
-	const middle = held ? Array.prototype.indexOf.call(dots, held) : at;
-
-	if (!watched.has(container)) {
-		watched.add(container);
-
-		// A dot the window has moved past is still a button in the page, so
-		// tabbing to it brings it back under the window - the alternative is a
-		// focus ring drawn on something nobody can see. The window alone
-		// moves: the active dot stays with the slide on screen,
-		// which a focus has not changed.
-		//
-		// Only for a visitor arriving by keyboard. A press gives the dot focus
-		// too, and moving the row then took the dot out from under the pointer
-		// between pressing and letting go - so the press never became a click
-		// and the carousel did not move.
-		container.addEventListener('focusin', (event) => {
-			const dot = event.target.closest(DOT_SELECTOR);
-
-			if (!dot?.matches(':focus-visible')) {
-				return;
-			}
-
-			const row = container.querySelectorAll(DOT_SELECTOR);
-			const lit = Math.max(
-				0,
-				Array.prototype.findIndex.call(
-					row,
-					(each) => 'true' === each.getAttribute('aria-current')
-				)
-			);
-
-			shiftDotWindow(
-				container,
-				getDotGeometry(container, row.length, lit),
-				Array.prototype.indexOf.call(row, dot)
-			);
-		});
-	}
-
-	shiftDotWindow(container, geometry, middle);
+	shiftDotWindow(
+		container,
+		dots,
+		getDotGeometry(container, dots.length, at),
+		middle
+	);
 }
 
 /**
  * Slide a collapsed row of dots so that one of them sits under its window.
  *
  * @param {HTMLElement} container Indicator drawn as dots.
+ * @param {NodeList}    dots      Buttons in the row.
  * @param {Object}      geometry  Where the dots come to rest.
  * @param {number}      middle    Dot the window is drawn around.
  */
-function shiftDotWindow(container, geometry, middle) {
-	const dots = container.querySelectorAll(DOT_SELECTOR);
+function shiftDotWindow(container, dots, geometry, middle) {
 	const width = container.clientWidth;
 
-	// A row that is not drawn yet - the controls wake after the first sync -
-	// has no window to centre, and a shift worked out for it would stick.
-	if (!width || dotWindows.get(container) === middle) {
+	if (!width) {
 		return;
 	}
-
-	dotWindows.set(container, middle);
 
 	const { centreOf, content } = geometry;
 
@@ -1961,6 +1929,7 @@ function initCarousel(list, restore) {
 	const { signal } = events;
 	const source = list.dataset.vpCarouselSrc;
 	const root = getControlsRoot(list);
+	const loop = list.closest(LOOP_SELECTOR);
 	const delay = parseFloat(list.dataset.vpCarouselAutoplay) * 1000;
 	const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	let carousel;
@@ -1976,6 +1945,86 @@ function initCarousel(list, restore) {
 	let pages;
 	let dotTimer;
 	let handlingScroll = false;
+
+	const getNavDot = (target) => {
+		const dot = target.closest(DOT_SELECTOR);
+		return dot && dot.closest(LOOP_SELECTOR) === loop ? dot : null;
+	};
+
+	root.addEventListener(
+		'focusin',
+		({ target }) => {
+			const dot = getNavDot(target);
+			if (dot?.matches(':focus-visible')) {
+				syncDotRow(
+					dot.closest(DOTS_SELECTOR),
+					getDisplayedSlide(list),
+					getRestingPlaces(list),
+					dot
+				);
+			}
+		},
+		{ signal }
+	);
+	root.addEventListener(
+		'focusout',
+		({ target, relatedTarget }) => {
+			if (target.closest(LOOP_SELECTOR) !== loop) {
+				return;
+			}
+			if (
+				target.matches(`${PREV_SELECTOR}, ${NEXT_SELECTOR}`) &&
+				target.getAttribute('aria-disabled') === 'true'
+			) {
+				target.disabled = true;
+			}
+			const row = getNavDot(target)?.closest(DOTS_SELECTOR);
+			if (row && !row.contains(relatedTarget)) {
+				syncDotRow(
+					row,
+					getDisplayedSlide(list),
+					getRestingPlaces(list),
+					null
+				);
+			}
+		},
+		{ signal }
+	);
+	root.addEventListener(
+		'keydown',
+		(event) => {
+			const dot = getNavDot(event.target);
+			if (
+				!dot ||
+				event.defaultPrevented ||
+				event.altKey ||
+				event.ctrlKey ||
+				event.metaKey ||
+				!['Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)
+			) {
+				return;
+			}
+			const row = dot.closest(DOTS_SELECTOR);
+			const dots = Array.from(row.querySelectorAll(DOT_SELECTOR));
+			const step = (event.key === 'ArrowRight') !== isRtl(row) ? 1 : -1;
+			const index =
+				event.key === 'Home'
+					? 0
+					: event.key === 'End'
+						? dots.length - 1
+						: Math.max(
+								0,
+								Math.min(
+									dots.length - 1,
+									dots.indexOf(dot) + step
+								)
+							);
+
+			event.preventDefault();
+			dots[index].focus({ preventScroll: true });
+		},
+		{ signal }
+	);
 
 	if (isRepeating(list)) {
 		askedToRepeat.add(list);
@@ -2065,6 +2114,8 @@ function initCarousel(list, restore) {
 			event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
+			event.target.closest('.re-carousel') !== list ||
+			event.target.closest(LOOP_SELECTOR) !== loop ||
 			event.target.closest(
 				'input, textarea, select, [contenteditable], [role="slider"]'
 			) ||
@@ -2081,7 +2132,11 @@ function initCarousel(list, restore) {
 		) {
 			event.preventDefault();
 			const right = 'ArrowRight' === event.key;
+			const before = carousel.getState().index;
 			slide(list, right !== isRtl(list) ? 1 : -1);
+			if (event.target !== list && carousel.getState().index !== before) {
+				list.focus({ preventScroll: true });
+			}
 		} else if (carousel && isRepeating(list)) {
 			list.dispatchEvent(new window.CustomEvent(STEP_EVENT));
 			// Let the carousel's keyboard handler move after the marquee releases.
@@ -2206,14 +2261,17 @@ function initCarousel(list, restore) {
 	);
 	list.addEventListener(
 		GO_TO_EVENT,
-		({ detail }) =>
-			goToSlide(
-				list,
-				detail?.index,
-				undefined,
-				detail?.behavior === 'instant' ? 'instant' : undefined
-			),
-		{ signal }
+		({ detail, target }) => {
+			if (target === list) {
+				goToSlide(
+					list,
+					detail?.index,
+					undefined,
+					detail?.behavior === 'instant' ? 'instant' : undefined
+				);
+			}
+		},
+		{ capture: true, signal }
 	);
 	list.addEventListener(PLACE_EVENT, onPlace, { signal });
 	list.addEventListener(
@@ -2417,7 +2475,12 @@ function initCarousel(list, restore) {
 function getListOf(element) {
 	// One item template to a loop, so the loop a control was dropped in names
 	// the list it drives - however deeply it was nested on the way there.
-	return element.closest(LOOP_SELECTOR)?.querySelector(LIST_SELECTOR) || null;
+	const loop = element.closest(LOOP_SELECTOR);
+	return loop
+		? Array.from(loop.querySelectorAll(LIST_SELECTOR)).find(
+				(list) => list.closest(LOOP_SELECTOR) === loop
+			) || null
+		: null;
 }
 
 store(LAYOUT_STORE, {
@@ -2431,9 +2494,10 @@ store(LAYOUT_STORE, {
 		 * Move a carousel back one slide.
 		 */
 		carouselPrev() {
-			const list = getListOf(getElement().ref);
+			const { ref } = getElement();
+			const list = getListOf(ref);
 
-			if (list) {
+			if (list && ref.getAttribute('aria-disabled') !== 'true') {
 				slide(list, -1);
 			}
 		},
@@ -2442,9 +2506,10 @@ store(LAYOUT_STORE, {
 		 * Move a carousel on one slide.
 		 */
 		carouselNext() {
-			const list = getListOf(getElement().ref);
+			const { ref } = getElement();
+			const list = getListOf(ref);
 
-			if (list) {
+			if (list && ref.getAttribute('aria-disabled') !== 'true') {
 				slide(list, 1);
 			}
 		},

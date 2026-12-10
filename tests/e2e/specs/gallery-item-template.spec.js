@@ -797,6 +797,120 @@ test.describe('Gallery Item Template', () => {
 		}
 	});
 
+	test('the editor preview shows new images while the gallery keeps changing', async ({
+		page,
+		admin,
+		editor,
+	}) => {
+		await admin.createNewPost({
+			title: 'Gallery Item Template - changing images',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		await editor.insertBlock(
+			getLoopBlock({
+				query: {
+					queryType: 'images',
+					imagesQuery: { images: images.slice(0, 1) },
+				},
+				perPage: IMAGES_COUNT,
+			})
+		);
+
+		const canvas = getEditorCanvas(page, editor);
+		const shown = canvas.locator(`${LIST} ${ITEM}:visible`);
+
+		await expect(shown).toHaveCount(1);
+
+		// Photos landing one by one while they upload: the gallery changes
+		// every 300 ms for four seconds, more often than the preview settles.
+		const changing = page.evaluate(async (all) => {
+			const { select, dispatch } = window.wp.data;
+			const [loop] = select('core/block-editor').getBlocks();
+
+			for (let step = 0; step < 14; step++) {
+				const { imagesQuery } = select(
+					'core/block-editor'
+				).getBlockAttributes(loop.clientId);
+
+				dispatch('core/block-editor').updateBlockAttributes(
+					loop.clientId,
+					{ imagesQuery: { ...imagesQuery, images: [...all] } }
+				);
+
+				await new Promise((resolve) => setTimeout(resolve, 300));
+			}
+		}, images);
+
+		await expect(shown).toHaveCount(IMAGES_COUNT, { timeout: 3000 });
+		await changing;
+	});
+
+	test('a late answer is not drawn after the newest request failed', async ({
+		page,
+		admin,
+		editor,
+	}) => {
+		await admin.createNewPost({
+			title: 'Gallery Item Template - failed request',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+		await editor.insertBlock(
+			getLoopBlock({
+				query: {
+					queryType: 'images',
+					imagesQuery: { images: images.slice(0, 1) },
+				},
+				perPage: IMAGES_COUNT,
+			})
+		);
+		const shown = getEditorCanvas(page, editor).locator(
+			`${LIST} ${ITEM}:visible`
+		);
+		await expect(shown).toHaveCount(1);
+
+		// The first answer comes late, after the newer question failed: the
+		// preview keeps what it shows rather than drawing an older gallery.
+		const late = page.waitForResponse(
+			(response) =>
+				response.url().includes('get_loop_items') && response.ok()
+		);
+		let n = 0;
+		await page.route(/get_loop_items/, async (route) => {
+			n++;
+			if (1 === n) {
+				await new Promise((r) => setTimeout(r, 2500));
+				return route.continue();
+			}
+			return route.fulfill({ status: 500, body: '{}' });
+		});
+
+		const changing = page.evaluate(async (all) => {
+			const { select, dispatch } = window.wp.data;
+			const [loop] = select('core/block-editor').getBlocks();
+			for (let step = 0; step < 7; step++) {
+				const list = step < 4 ? all.slice(0, 2) : all;
+				const { imagesQuery } = select(
+					'core/block-editor'
+				).getBlockAttributes(loop.clientId);
+				dispatch('core/block-editor').updateBlockAttributes(
+					loop.clientId,
+					{ imagesQuery: { ...imagesQuery, images: [...list] } }
+				);
+				await new Promise((r) => setTimeout(r, 300));
+			}
+		}, images);
+		await changing;
+		await late;
+		await page.waitForTimeout(1000);
+		expect(n).toBeGreaterThan(1);
+		await expect(shown).toHaveCount(1);
+	});
+
 	test('the gallery manager reorders and edits images from the inspector', async ({
 		page,
 		admin,

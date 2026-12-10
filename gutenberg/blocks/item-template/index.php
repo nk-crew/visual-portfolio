@@ -45,7 +45,7 @@ class Visual_Portfolio_Block_Item_Template {
 	/**
 	 * Version of the vendored carousel assets.
 	 */
-	private const CAROUSEL_VERSION = '0.2.3';
+	private const CAROUSEL_VERSION = '0.2.4';
 
 	/**
 	 * Handle of the script that keeps the timelines of an effect where the

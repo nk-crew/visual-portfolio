@@ -75,6 +75,24 @@ export function prepareImage(media) {
 	return image;
 }
 
+export function prepareImageReplacement(entry, media) {
+	const replacement = {
+		...prepareImage(media),
+		width: undefined,
+		height: undefined,
+	};
+
+	if (Object.hasOwn(entry, 'title')) {
+		delete replacement.title;
+	}
+
+	if (Object.hasOwn(entry, 'description')) {
+		delete replacement.description;
+	}
+
+	return replacement;
+}
+
 /**
  * Merge a media library selection into the gallery.
  *

@@ -37,15 +37,14 @@ async function expectGallery(editor, titles) {
 }
 
 /**
- * Pick the fixture folder through the Import menu of the first step.
+ * Pick the fixture folder through the menu of the ways to add images.
  *
- * @param {Object} page   - Playwright page.
- * @param {Object} canvas - editor canvas.
+ * @param {Object} page      - Playwright page.
+ * @param {Object} container - editor canvas or sidebar.
  */
-async function pickShootFolder(page, canvas) {
-	await canvas
-		.locator('.vpf-loop-start')
-		.getByRole('button', { name: 'Import', exact: true })
+async function pickShootFolder(page, container) {
+	await container
+		.getByRole('button', { name: 'More ways to add images' })
 		.click();
 
 	const chooser = page.waitForEvent('filechooser');
@@ -226,7 +225,7 @@ test.describe('Gallery Loop bulk import', () => {
 		await expectGallery(editor, SHOOT_TITLES);
 	});
 
-	test('a ZIP archive is unpacked in the browser', async ({
+	test('a ZIP with a footer signature in its comment is unpacked', async ({
 		editor,
 		page,
 	}) => {
@@ -238,9 +237,18 @@ test.describe('Gallery Loop bulk import', () => {
 			}
 		});
 
+		const archive = await readFile(getFixturePath('bulk-import/shoot.zip'));
+		const comment = Buffer.alloc(22);
+		comment.writeUInt32LE(0x06054b50);
+		archive.writeUInt16LE(comment.length, archive.length - 2);
+
 		await editor.canvas
 			.locator('.vpf-loop-start input[type="file"]')
-			.setInputFiles(getFixturePath('bulk-import/shoot.zip'));
+			.setInputFiles({
+				name: 'shoot.zip',
+				mimeType: 'application/zip',
+				buffer: Buffer.concat([archive, comment]),
+			});
 
 		await expectGallery(editor, SHOOT_TITLES);
 		expect(uploaded).toHaveLength(5);
@@ -267,20 +275,37 @@ test.describe('Gallery Loop bulk import', () => {
 		const status = page.locator('.vpf-gallery-import[role="status"]');
 
 		await status.getByRole('button', { name: 'Dismiss' }).click();
-		await page
-			.locator('.vpf-gallery-manager__actions')
-			.getByRole('button', { name: 'Import', exact: true })
-			.click();
-
-		const chooser = page.waitForEvent('filechooser');
-
-		await page.getByRole('menuitem', { name: 'Upload folder' }).click();
-		await (await chooser).setFiles(getFixturePath('bulk-import/shoot'));
+		await pickShootFolder(
+			page,
+			page.locator('.vpf-gallery-manager__actions')
+		);
 
 		await expect(status).toContainText(
 			'0 files added. 5 duplicates skipped. 1 unsupported file skipped.'
 		);
 		expect(await getGalleryTitles(editor)).toEqual(SHOOT_TITLES);
+	});
+
+	test('an emptied gallery takes a folder from its sidebar', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: { queryType: 'images' },
+			innerBlocks: [{ name: 'visual-portfolio/item-template' }],
+		});
+		await editor.openDocumentSettingsSidebar();
+
+		await pickShootFolder(
+			page,
+			page.getByRole('region', { name: 'Editor settings' })
+		);
+
+		await expectGallery(editor, SHOOT_TITLES);
 	});
 
 	test('a file the server refuses is listed, and Retry sends it again', async ({

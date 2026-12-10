@@ -1,24 +1,15 @@
 import './style.scss';
 
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import {
-	Button,
-	DropdownMenu,
-	MenuGroup,
-	MenuItem,
-	ProgressBar,
-} from '@wordpress/components';
+import { Button, ProgressBar } from '@wordpress/components';
 import { useRegistry, useSelect } from '@wordpress/data';
 import {
 	useCallback,
 	useMemo,
 	useRef,
-	useState,
 	useSyncExternalStore,
 } from '@wordpress/element';
-import { applyFilters } from '@wordpress/hooks';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { upload } from '@wordpress/icons';
 
 import { ALLOWED_MEDIA_TYPES } from '../gallery-manager/prepare-images';
 import {
@@ -61,7 +52,7 @@ const ERROR_MESSAGES = {
  * The import of a loop, and what starts one.
  *
  * @param {string} clientId - loop client id.
- * @return {Object} `{ state, importItems, importFiles, importEntries, cancel, retry, dismiss }`.
+ * @return {Object} `{ canUpload, state, importItems, importFiles, importEntries, cancel, retry, dismiss }`.
  */
 export function useGalleryImport(clientId) {
 	const registry = useRegistry();
@@ -87,6 +78,7 @@ export function useGalleryImport(clientId) {
 
 	return useMemo(
 		() => ({
+			canUpload: !!mediaUpload,
 			state,
 			importItems: start,
 			importFiles: (files) => start(collectFromFiles(files)),
@@ -128,130 +120,6 @@ export function useDropImport({ importFiles, importEntries }) {
 			}
 		},
 	};
-}
-
-/**
- * Open the browser's file picker.
- *
- * @param {Object}   options           - picker options.
- * @param {boolean}  options.directory - pick a folder.
- * @param {Function} onFiles           - called with the files picked.
- */
-function pickFiles({ directory }, onFiles) {
-	const input = document.createElement('input');
-
-	input.type = 'file';
-	input.hidden = true;
-	input.multiple = true;
-
-	if (directory) {
-		input.webkitdirectory = true;
-	} else {
-		input.accept = ACCEPTED_FILES;
-	}
-
-	input.addEventListener('change', () => {
-		const files = Array.from(input.files || []);
-
-		input.remove();
-
-		if (files.length) {
-			onFiles(files);
-		}
-	});
-	input.addEventListener('cancel', () => input.remove());
-
-	document.body.append(input);
-	input.click();
-}
-
-/**
- * The Import menu: files and archives, a folder, and the sources other
- * plugins add through the `vpf.galleryImportSources` filter.
- *
- * A source is `{ name, label, icon, render }`. `render` is a component the
- * menu mounts once the source is picked, with `{ clientId, importItems,
- * onClose }`; `importItems` takes the items described in `./queue.js`.
- *
- * @param {Object}  props               - component props.
- * @param {string}  props.clientId      - loop client id.
- * @param {Object}  props.galleryImport - from `useGalleryImport()`.
- * @param {boolean} props.withFiles     - offer files and archives too.
- * @param {Object}  props.toggleProps   - props of the menu's toggle.
- * @param {?Object} props.icon          - icon of the toggle.
- * @return {Element} component.
- */
-export function ImportMenu({
-	clientId,
-	galleryImport,
-	withFiles = true,
-	toggleProps,
-	icon = upload,
-}) {
-	const [source, setSource] = useState(null);
-	const sources = applyFilters('vpf.galleryImportSources', [], {
-		clientId,
-	});
-	const Source = source?.render;
-
-	return (
-		<>
-			<DropdownMenu
-				className="vpf-gallery-import__menu"
-				icon={icon}
-				label={__('Import', 'visual-portfolio')}
-				toggleProps={{ showTooltip: false, ...toggleProps }}
-				popoverProps={{ placement: 'bottom-start' }}
-			>
-				{({ onClose }) => (
-					<MenuGroup>
-						{withFiles ? (
-							<MenuItem
-								onClick={() => {
-									onClose();
-									pickFiles({}, galleryImport.importFiles);
-								}}
-							>
-								{__('Upload files or ZIP', 'visual-portfolio')}
-							</MenuItem>
-						) : null}
-						<MenuItem
-							onClick={() => {
-								onClose();
-								pickFiles(
-									{ directory: true },
-									galleryImport.importFiles
-								);
-							}}
-						>
-							{__('Upload folder', 'visual-portfolio')}
-						</MenuItem>
-						{sources.map((item) => (
-							<MenuItem
-								key={item.name}
-								icon={item.icon}
-								iconPosition="left"
-								onClick={() => {
-									onClose();
-									setSource(item);
-								}}
-							>
-								{item.label}
-							</MenuItem>
-						))}
-					</MenuGroup>
-				)}
-			</DropdownMenu>
-
-			{Source ? (
-				<Source
-					clientId={clientId}
-					importItems={galleryImport.importItems}
-					onClose={() => setSource(null)}
-				/>
-			) : null}
-		</>
-	);
 }
 
 function countBy(items) {

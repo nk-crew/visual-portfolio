@@ -1312,6 +1312,53 @@ test.describe('Gallery Item Template layouts', () => {
 			.not.toBe('0');
 	});
 
+	test('carousel arrows keep focus at either endpoint and leave the tab order on blur', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - arrow focus at endpoints',
+			blockId: 'e2e-carousel-arrow-focus',
+			images: images.slice(0, 2),
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+			},
+			carousel: [
+				'loop-carousel-previous',
+				'loop-carousel-indicator',
+				'loop-carousel-next',
+			],
+		});
+
+		const prev = page.locator(PREV_ARROW);
+		const next = page.locator(NEXT_ARROW);
+		await expect(page.locator(LIST)).toHaveClass(/\bre-carousel\b/);
+		await next.focus();
+		await page.keyboard.press('Enter');
+		await expect(next).toHaveAttribute('aria-disabled', 'true');
+		await expect(next).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(page.locator(DOT).last()).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
+		await page.keyboard.press('Shift+Tab');
+		await expect(page.locator(DOT).last()).toBeFocused();
+		await expect(next).toHaveAttribute('disabled', '');
+		await page.keyboard.press('Shift+Tab');
+		await expect(prev).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(prev).toHaveAttribute('aria-disabled', 'true');
+		await expect(prev).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.locator(DOT).first()).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
+	});
+
 	test('a swipe focuses the carousel without a ring, and a key draws one', async ({
 		page,
 		requestUtils,
@@ -3890,17 +3937,15 @@ test.describe('Gallery Item Template layouts', () => {
 		await dots.nth(1).click();
 		await expect.poll(at, { timeout: 10000 }).toBeLessThan(further);
 
-		// A dot the window has moved past is clipped, so a pointer cannot
-		// reach it - but it is still a button in the page, and tabbing to it
-		// brings it back under the window rather than drawing a focus ring on
-		// something nobody can see.
-		const last = dots.nth(IMAGES_COUNT - 1);
-
-		// Through the keyboard, which is the only way the row moves for a
-		// focus: a press gives a dot focus too, and moving the row then would
-		// take it out from under the pointer.
+		const current = dots.nth(1);
+		const last = dots.last();
+		await page.locator(PREV_ARROW).focus();
 		await page.keyboard.press('Tab');
-		await last.focus();
+		await expect(current).toBeFocused();
+		await page.keyboard.press('End');
+		await expect(last).toBeFocused();
+		await expect(current).toHaveAttribute('aria-current', 'true');
+		await expect(indicator.locator('[tabindex="0"]')).toHaveCount(1);
 		await expect
 			.poll(
 				() =>
@@ -3912,11 +3957,24 @@ test.describe('Gallery Item Template layouts', () => {
 			.toBe(false);
 		await expect.poll(shift, { timeout: 10000 }).toBeLessThan(0);
 
-		// And from there it works like any other dot.
-		await page.keyboard.press('Enter');
-		await expect
-			.poll(() => last.getAttribute('aria-current'), { timeout: 10000 })
-			.toBe('true');
+		await page.keyboard.press('Tab');
+		await expect(page.locator(NEXT_ARROW)).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(current).toBeFocused();
+		await page.keyboard.press('Home');
+		await expect(dots.first()).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(current).toBeFocused();
+		await indicator.evaluate((row) => {
+			row.dir = 'rtl';
+		});
+		await page.keyboard.press('ArrowRight');
+		await expect(dots.first()).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(current).toBeFocused();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Space');
+		await expect(last).toHaveAttribute('aria-current', 'true');
 	});
 
 	test('autoplay runs only while the carousel is on screen', async ({
@@ -4977,6 +5035,123 @@ test.describe('Gallery Item Template layouts', () => {
 		expect(drawn[0]).toBeLessThan(320);
 		expect(drawn[0]).toBeGreaterThan(0);
 	});
+
+	// The items not being edited are drawn inside a preview box, which core opens
+	// with a style and an SVG of its own.
+	for (const [first, second] of [
+		['item-cover', 'item-title'],
+		['item-title', 'item-cover'],
+	]) {
+		test(`every item in the editor starts with its ${first}, in every layout`, async ({
+			page,
+			admin,
+			editor,
+		}) => {
+			await admin.createNewPost({
+				title: `Layouts - editor items starting with ${first}`,
+				postType: 'page',
+				showWelcomeGuide: false,
+				legacyCanvas: true,
+			});
+
+			await editor.insertBlock({
+				name: 'visual-portfolio/loop',
+				attributes: {
+					baseQuery: { perPage: IMAGES_COUNT, maxPages: 1 },
+					queryType: 'images',
+					imagesQuery: {
+						images: images.map((image) => ({
+							...image,
+							title: 'Item title',
+						})),
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'visual-portfolio/item-template',
+						attributes: { layoutType: 'grid' },
+						innerBlocks: [
+							{ name: `visual-portfolio/${first}` },
+							{ name: `visual-portfolio/${second}` },
+						],
+					},
+				],
+			});
+
+			const list = getEditorCanvas(page, editor).locator(LIST);
+
+			// Where each drawn item puts its first block, and the space from that
+			// block to the next. Margins rather than boxes: an effect turns the
+			// card it is drawn on.
+			const getSpacing = () =>
+				list
+					.locator(`:scope > ${ITEM}`)
+					.evaluateAll((items) =>
+						items
+							.filter((item) => item.offsetHeight)
+							.map((item) =>
+								Array.from(
+									item.querySelectorAll(
+										'[data-type^="visual-portfolio/item-"]:not([data-type="visual-portfolio/item-cover"] *)'
+									),
+									(block) =>
+										parseFloat(
+											window.getComputedStyle(block)
+												.marginTop
+										)
+								)
+							)
+					);
+
+			for (const attributes of [
+				{ layoutType: 'grid' },
+				{ layoutType: 'masonry' },
+				{ layoutType: 'tiles' },
+				{ layoutType: 'justified' },
+				{ layoutType: 'carousel' },
+				{ layoutType: 'carousel', carouselEffect: 'coverflow' },
+			]) {
+				await page.evaluate((layout) => {
+					const { select, dispatch } = window.wp.data;
+					const [clientId] = select(
+						'core/block-editor'
+					).getBlocksByName('visual-portfolio/item-template');
+
+					dispatch('core/block-editor').updateBlockAttributes(
+						clientId,
+						layout
+					);
+				}, attributes);
+
+				await expect(list).toHaveClass(
+					new RegExp(
+						attributes.carouselEffect
+							? `vp-carousel-${attributes.carouselEffect}`
+							: `vp-layout-${attributes.layoutType}`
+					)
+				);
+				await expect
+					.poll(async () => (await getSpacing()).flat().length, {
+						timeout: 20000,
+					})
+					.toBe(IMAGES_COUNT * 2);
+
+				const spacing = await getSpacing();
+				const name = JSON.stringify(attributes);
+
+				expect(
+					spacing.map(([top]) => top),
+					name
+				).toEqual(Array(IMAGES_COUNT).fill(0));
+
+				// The space between the blocks stays, the same in every item.
+				expect(spacing[0][1], name).toBeGreaterThan(0);
+				expect(new Set(spacing.map(([, gap]) => gap)).size, name).toBe(
+					1
+				);
+			}
+		});
+	}
 
 	test('a counter in the editor names as many slides as the page does', async ({
 		page,

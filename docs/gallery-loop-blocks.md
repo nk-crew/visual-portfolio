@@ -43,10 +43,15 @@ the shortcode and the Saved block read; an import or a command run without a
 user is left alone. The editor previews such a user's query the same way.
 
 **Bulk import.** A gallery of images takes a whole folder or a ZIP archive at
-once. The drop zone takes files, folders and archives, and *Upload* on the
-first step of a loop takes files and archives. *Import* offers *Upload folder*
-on that step, and *Upload files or ZIP* and *Upload folder* beside *Add media*
-in the sidebar. An archive is
+once. The first step of a loop and the sidebar of an emptied gallery take drops
+of files, folders and archives. Both, and the sidebar of a filled gallery, add
+images through one split button (`loop-sources/add-images`): it leads with
+*Upload* on the first step, which takes files and archives, and with *Add media*
+in the sidebar, which opens the Media Library. The first step has a *Media
+Library* button right after it. The menu beside the main button holds the other
+ways: *Upload files or ZIP* in the sidebar, then *Upload folder*, *Insert from
+URL* and the import sources below. A user who cannot upload files gets
+*Insert from URL* alone. An archive is
 unpacked in the browser, so its size is not bound by the site's upload limit;
 the files inside it and inside nested folders are uploaded one by one, three at
 a time, and join the gallery in the natural order of their paths (`IMG_2`
@@ -172,6 +177,16 @@ Gallery. Each inserts a loop whose `startLayout` names its pattern: the loop
 still asks for its source, then applies that pattern instead of opening the
 chooser, and drops `startLayout`.
 
+Beside them are Posts Grid, and Portfolio Grid while the `portfolio` post type is
+registered. Both are the same loop with `postsQuery.source` set to their post
+type. They have nothing to ask, so the entry carries the blocks of the Posts
+Cards pattern and one undo removes the grid. A change to that pattern goes into
+`gutenberg/blocks/loop/variations.js` too.
+
+Every entry, the Gallery Loop's own included, sets `align` to `wide`. The
+attribute has no default in `block.json`, so a loop without it keeps the width of
+the content.
+
 Fourteen patterns ship. Eight are one per shape rather than one per skin: Grid
 Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one
@@ -206,14 +221,19 @@ count, order, categories, author and columns, and with item blocks in the order
 core prints them. Its sticky posts are set to *Ignore*, since Latest Posts lists
 by date alone.
 
-A core Query Loop becomes a posts loop too. *Inherit query from template* becomes
-the Current Query source. Otherwise the loop takes the post type, the items per
-page, the page limit, the offset, the order, the authors, sticky posts, the
-included and excluded terms, the formats, the keyword and the excluded posts. The
-terms of one taxonomy are joined by OR and the taxonomies by AND in core, while a
-loop joins all its terms one way: AND where every taxonomy names one term, OR
-otherwise. A query without a count of its own keeps the loop's default, since the
-loop cannot follow the Reading settings. The Post Template becomes the item
+A core Query Loop becomes a posts loop too. With *Inherit query from template*,
+Gallery Loop uses the Current Query source. The template's query supplies the
+posts, regardless of the block's saved post type or taxonomy filters. For a
+custom query that lists posts by type, the loop carries over the post type, the
+items per page, the page limit, the offset, the order, the authors, sticky posts,
+the included and excluded terms, the formats, the keyword and the excluded posts.
+With included terms in only one taxonomy, the loop matches any of them (OR).
+With one included term per taxonomy, it requires all of them (AND). Empty
+inclusion filters add no condition. The block switcher hides Gallery Loop when
+a custom query needs both OR and AND for included terms, such as a filter that
+requires either of two categories and a specific tag. A custom
+query without a count of its own keeps the loop's default, since the loop cannot
+follow the Reading settings. The Post Template becomes the item
 template, a grid with its column count or a single column for a list. Inside it,
 Featured Image, Title, Excerpt, Date, Terms, Author, Author Name, Read More,
 Comments Count and Time to Read become the item block of the same job, with their link, size,
@@ -998,8 +1018,8 @@ JavaScript filter (the registered sources, and `{ value }` with the loop's
 current one), so a post type that works with one source alone can offer only
 it. A source left out stays registered, and a loop saved with it keeps it.
 
-**Images from outside the Media Library.** The gallery manager adds one by its
-address, through Insert from URL beside Add media or in the empty gallery, and
+**Images from outside the Media Library.** Insert from URL, in the
+menu beside Upload and Add media, adds one by its address and
 stores it without an `id`: `{ imgUrl, imgThumbnailUrl, width, height }`, the size
 read off the picture when it loads, plus the fields of any image. An address
 the gallery already holds is not added twice. The page renders it from the
@@ -1010,8 +1030,8 @@ Settings asks the server to fetch the file (`POST /wp/v2/media` with `url`) and
 moves the entry to the new attachment, keeping everything typed into it. An
 entry whose attachment was deleted keeps its `id` and stays a No Image item.
 
-**Import sources.** The *Import* menu of a gallery lists the sources of the
-`vpf.galleryImportSources` JavaScript filter after its own items. It is given an
+**Import sources.** The menu beside *Upload* and *Add media* lists the sources of
+the `vpf.galleryImportSources` JavaScript filter after its own items. It is given an
 empty array and `{ clientId }`, and returns `{ name, label, icon, render }`
 entries. Once one is picked the menu mounts `render` as a component with
 `{ clientId, importItems, onClose }`. `importItems( items )` hands files to the

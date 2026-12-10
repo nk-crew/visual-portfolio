@@ -4,6 +4,14 @@ import { initWordPressImageLightbox } from './_wordpress-image-lightbox';
 
 const { VPData } = window;
 const { settingsPopupGallery } = VPData;
+
+// webpack takes the address of the lightbox chunk from the script's own `src`,
+// which a cache plugin can move out of the plugin. A page cached before the
+// update has no `buildUrl`.
+if (VPData.buildUrl) {
+	__webpack_public_path__ = VPData.buildUrl;
+}
+
 const templatesSupport = 'content' in document.createElement('template');
 
 const useReuse = settingsPopupGallery.vendor === 'reuse';

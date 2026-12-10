@@ -433,6 +433,215 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expectPosition(page, 1, 1);
 	});
 
+	test('carousel links keep their tab order and the lightbox reveals the photo before returning focus', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - carousel focus',
+			blockId: 'e2e-popup-carousel-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselRepeat: true,
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const visible = (link) =>
+			link.evaluate((node) => {
+				const frame = node
+					.closest('.re-carousel')
+					.getBoundingClientRect();
+				const rect = node.getBoundingClientRect();
+				return (
+					rect.right > frame.left + 1 && rect.left < frame.right - 1
+				);
+			});
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await list.focus();
+		for (let index = 0; index < IMAGES_COUNT; index++) {
+			await page.keyboard.press('Tab');
+			await expect(links.nth(index)).toBeFocused();
+			await expect.poll(() => visible(links.nth(index))).toBe(true);
+		}
+		for (let index = IMAGES_COUNT - 2; index >= 0; index--) {
+			await page.keyboard.press('Shift+Tab');
+			await expect(links.nth(index)).toBeFocused();
+			await expect.poll(() => visible(links.nth(index))).toBe(true);
+		}
+
+		await list
+			.locator(TEMPLATE)
+			.nth(1)
+			.evaluate((template) => {
+				template.remove();
+			});
+		await page.keyboard.press('Enter');
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(dialog).toBeVisible();
+		const close = dialog.locator('.re-lightbox-close');
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(dialog.locator(':focus')).toHaveCount(1);
+		await expect(close).not.toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(close).toBeFocused();
+
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(links.nth(2)).toBeFocused();
+		await expect.poll(() => visible(links.nth(2))).toBe(true);
+	});
+
+	test('closing on an offscreen grid photo returns focus to the visible opener', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - grid opener focus',
+			blockId: 'e2e-popup-grid-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'grid',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const links = page.locator(TRIGGER);
+		const opener = links.first();
+		await expect(opener).toBeInViewport();
+		await expect(links.last()).not.toBeInViewport();
+		await opener.evaluate((link) => {
+			const before = document.createElement('button');
+			before.type = 'button';
+			link.before(before);
+			before.focus({ preventScroll: true });
+			link.click();
+		});
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowLeft');
+		await expectPosition(page, IMAGES_COUNT, IMAGES_COUNT);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(opener).toBeFocused();
+		await expect(opener).toBeInViewport();
+	});
+
+	test('closing Fade reveals the destination or returns focus to the opener if the link is hidden', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - Fade focus',
+			blockId: 'e2e-popup-fade-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselEffect: 'fade',
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const second = links.nth(1);
+		const dialog = page.locator(`${REUSE}[open]`);
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await expect(second).toBeHidden();
+		await links.first().focus();
+		await page.keyboard.press('Enter');
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(second).toBeFocused();
+		await expect(second).toBeInViewport();
+
+		await page.keyboard.press('Enter');
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 3, IMAGES_COUNT);
+		await links.nth(2).evaluate((link) => {
+			link.style.visibility = 'hidden';
+		});
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(second).toBeFocused();
+		await expect(second).toBeInViewport();
+	});
+
+	test('closing scripted Fade backward keeps focus on the opener when the destination stays hidden', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await page.addInitScript(() => {
+			document.addEventListener('readystatechange', () => {
+				document.documentElement.dir = 'rtl';
+			});
+		});
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - scripted Fade focus',
+			blockId: 'e2e-popup-scripted-fade-focus',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselEffect: 'fade',
+			},
+		});
+		test.skip(!(await usesReuse(page)), 'Exercises the Reuse lightbox.');
+
+		const list = page.locator(LIST);
+		const links = list.locator(TRIGGER);
+		const opener = links.nth(1);
+		await expect(list).toHaveClass(/\bvp-carousel-scripted\b/);
+		await expect(list).toHaveClass(/\bre-carousel\b/);
+		await list.evaluate((element) => {
+			element.dispatchEvent(
+				new CustomEvent('vp-carousel-go-to', {
+					detail: { index: 1, behavior: 'instant' },
+				})
+			);
+		});
+		await expect(opener).toBeVisible();
+		await opener.focus();
+		await page.keyboard.press('Enter');
+		const dialog = page.locator(`${REUSE}[open]`);
+		await dialog.locator('.re-lightbox-prev').click();
+		await expectPosition(page, 1, IMAGES_COUNT);
+		await links.first().evaluate((link) => {
+			link.style.visibility = 'hidden';
+		});
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(opener).toBeFocused();
+		await expect(opener).toBeInViewport();
+	});
+
 	test('the lightbox opens one slide per item, walks with the keyboard and hands the focus back', async ({
 		page,
 		requestUtils,
@@ -585,6 +794,53 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		} finally {
 			releaseViewer();
 		}
+	});
+
+	test('the lightbox opens when a cache plugin serves its script from another address', async ({
+		page,
+		requestUtils,
+	}) => {
+		const cachedScript = '/wp-content/litespeed/js/abc.js';
+		let script;
+
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+			const html = await response.text();
+
+			return route.fulfill({
+				response,
+				body: html.replace(
+					/[^"']+\/build\/assets\/js\/popup-gallery-data\.js[^"']*/,
+					(src) => {
+						script = src;
+						return cachedScript;
+					}
+				),
+			});
+		});
+		await page.route(`**${cachedScript}`, async (route) =>
+			route.fulfill({ response: await route.fetch({ url: script }) })
+		);
+
+		const cachedResponse = page.waitForResponse(`**${cachedScript}`);
+		const link = await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - script served by a cache plugin',
+			blockId: 'e2e-popup-cached-script',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+		expect((await cachedResponse).ok()).toBe(true);
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+
+		await page.locator(TRIGGER).nth(1).click();
+		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await expect(page).toHaveURL(link);
 	});
 
 	test('a direct photo link opens the requested slide in the second gallery', async ({
@@ -1003,8 +1259,21 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(viewer).toHaveAttribute('data-phase', 'open');
 		await expect(caption).toContainText(title);
 		await expect(caption).toContainText(CAPTION_TEXT);
-		const longRoom = await captionRoom();
-		await expect.poll(reservedRoom).toBe(longRoom);
+		// Reuse reserves the caption, one footer gap above it and what lies
+		// under it, less the footer's bottom inset, which the photo's padding
+		// already keeps clear.
+		const captionReserve = async () =>
+			(await captionRoom()) -
+			(await viewer.locator('.re-lightbox-footer').evaluate((node) => {
+				const style = getComputedStyle(node);
+				return (
+					node.parentElement.getBoundingClientRect().bottom -
+					node.getBoundingClientRect().bottom -
+					parseFloat(style.rowGap)
+				);
+			}));
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		const longRoom = await reservedRoom();
 		expect((await strip.boundingBox()).y).toBeGreaterThan(
 			(await caption.boundingBox()).y +
 				(await caption.boundingBox()).height
@@ -1012,16 +1281,15 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 
 		await page.keyboard.press('ArrowRight');
 		await expect(caption).toHaveText('Image 2');
-		const shortRoom = await captionRoom();
-		await expect.poll(reservedRoom).toBe(shortRoom);
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		const shortRoom = await reservedRoom();
 		expect(shortRoom).toBeLessThan(longRoom);
 
 		const thumbnails = viewer.getByRole('button', { name: 'Thumbnails' });
 		await thumbnails.click();
 		await expect(strip).toHaveCount(0);
-		const roomWithoutStrip = await captionRoom();
-		await expect.poll(reservedRoom).toBe(roomWithoutStrip);
-		expect(roomWithoutStrip).toBeLessThan(shortRoom);
+		await expect.poll(reservedRoom).toBe(await captionReserve());
+		expect(await reservedRoom()).toBeLessThan(shortRoom);
 		await page.keyboard.press('ArrowRight');
 		await expect(caption).toBeHidden();
 		await expect.poll(reservedRoom).toBe(0);
@@ -1031,7 +1299,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(caption).toContainText(title);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect(strip).toBeVisible();
-		await expect.poll(reservedRoom).toBe(await captionRoom());
+		await expect.poll(reservedRoom).toBe(await captionReserve());
 		const image = await page.locator(POPUP_IMAGE).boundingBox();
 		expect(
 			(await caption.boundingBox()).y - image.y - image.height
@@ -1039,7 +1307,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 
 		await page.setViewportSize({ width: 680, height: 360 });
 		await expect(strip).toBeHidden();
-		await expect.poll(reservedRoom).toBe(await captionRoom());
+		await expect.poll(reservedRoom).toBe(await captionReserve());
 		expect(
 			await caption.evaluate((node) => node.scrollHeight)
 		).toBeGreaterThan((await caption.boundingBox()).height);
