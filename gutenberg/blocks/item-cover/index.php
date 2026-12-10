@@ -295,7 +295,7 @@ class Visual_Portfolio_Block_Item_Cover {
 		 *
 		 * @param array $effects effect names, the values of the `effect` attribute.
 		 */
-		return (array) apply_filters( 'vpf_item_cover_effects', array( 'none', 'fade', 'fly', 'emerge' ) );
+		return (array) apply_filters( 'vpf_item_cover_effects', array( 'none', 'fade', 'fly', 'emerge', 'caption-rise', 'photo-label' ) );
 	}
 
 	/**

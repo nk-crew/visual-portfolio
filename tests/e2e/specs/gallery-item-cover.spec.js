@@ -273,6 +273,37 @@ test.describe('Gallery Item Cover placement', () => {
 		expect(boxes.overlay).toEqual(boxes.inner);
 	});
 
+	test('caption rise and photo label reveal inset panels on hover and focus', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await publish(requestUtils, page, 'Cover - inset captions', [
+			{ effect: 'caption-rise', clickAction: 'popup' },
+			{ effect: 'photo-label', clickAction: 'popup' },
+		]);
+
+		const covers = page.locator(COVER);
+		for (const cover of await covers.all()) {
+			const panel = cover.locator(INNER);
+
+			await expect(panel).toHaveCSS('opacity', '0');
+			await cover.hover();
+			await expect(panel).toHaveCSS('opacity', '1');
+			await expect(panel).toHaveCSS('border-radius', '10px');
+
+			const { cover: card, inner } = await readBoxes(cover);
+
+			expect(card.bottom - inner.bottom).toBe(8);
+			expect(card.width - inner.width).toBe(16);
+
+			await page.mouse.move(0, 0);
+			await expect(panel).toHaveCSS('opacity', '0');
+			await cover.locator('a[data-vp-popup]').focus();
+			await expect(panel).toHaveCSS('opacity', '1');
+		}
+	});
+
 	test('fly leaves through the edge the pointer crossed, without fading', async ({
 		page,
 		requestUtils,

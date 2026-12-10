@@ -14,6 +14,8 @@ const EFFECT_OPTIONS = [
 	{ label: __('Fade', 'visual-portfolio'), value: 'fade' },
 	{ label: __('Fly', 'visual-portfolio'), value: 'fly' },
 	{ label: __('Emerge', 'visual-portfolio'), value: 'emerge' },
+	{ label: __('Caption rise', 'visual-portfolio'), value: 'caption-rise' },
+	{ label: __('Photo label', 'visual-portfolio'), value: 'photo-label' },
 ];
 
 // The effects Pro adds, named here so that a cover saved with one keeps it in
