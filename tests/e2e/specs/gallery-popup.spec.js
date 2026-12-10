@@ -796,6 +796,53 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		}
 	});
 
+	test('the lightbox opens when a cache plugin serves its script from another address', async ({
+		page,
+		requestUtils,
+	}) => {
+		const cachedScript = '/wp-content/litespeed/js/abc.js';
+		let script;
+
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+			const html = await response.text();
+
+			return route.fulfill({
+				response,
+				body: html.replace(
+					/[^"']+\/build\/assets\/js\/popup-gallery-data\.js[^"']*/,
+					(src) => {
+						script = src;
+						return cachedScript;
+					}
+				),
+			});
+		});
+		await page.route(`**${cachedScript}`, async (route) =>
+			route.fulfill({ response: await route.fetch({ url: script }) })
+		);
+
+		const cachedResponse = page.waitForResponse(`**${cachedScript}`);
+		const link = await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - script served by a cache plugin',
+			blockId: 'e2e-popup-cached-script',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+		expect((await cachedResponse).ok()).toBe(true);
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+
+		await page.locator(TRIGGER).nth(1).click();
+		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await expect(page).toHaveURL(link);
+	});
+
 	test('a direct photo link opens the requested slide in the second gallery', async ({
 		page,
 		requestUtils,
