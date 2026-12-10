@@ -250,6 +250,9 @@ test.describe('Gallery Loop external images', () => {
 		await expect(
 			start.getByRole('button', { name: 'Upload', exact: true })
 		).toHaveCount(0);
+		await expect(
+			start.getByRole('button', { name: 'Media Library' })
+		).toHaveCount(0);
 		await start.getByRole('button', { name: 'Insert from URL' }).click();
 		await page.getByPlaceholder('Paste or type URL').fill(url);
 		await page.getByRole('button', { name: 'Apply' }).click();

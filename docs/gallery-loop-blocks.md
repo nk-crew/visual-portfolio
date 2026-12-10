@@ -47,9 +47,10 @@ once. The first step of a loop and the sidebar of an emptied gallery take drops
 of files, folders and archives. Both, and the sidebar of a filled gallery, add
 images through one split button (`loop-sources/add-images`): it leads with
 *Upload* on the first step, which takes files and archives, and with *Add media*
-in the sidebar, which opens the Media Library. The menu beside it holds the other
-ways: *Media Library* or *Upload files or ZIP*, then *Upload folder*, *Insert
-from URL* and the import sources below. A user who cannot upload files gets
+in the sidebar, which opens the Media Library. The first step has a *Media
+Library* button right after it. The menu beside the main button holds the other
+ways: *Upload files or ZIP* in the sidebar, then *Upload folder*, *Insert from
+URL* and the import sources below. A user who cannot upload files gets
 *Insert from URL* alone. An archive is
 unpacked in the browser, so its size is not bound by the site's upload limit;
 the files inside it and inside nested folders are uploaded one by one, three at
