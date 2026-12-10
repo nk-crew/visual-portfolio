@@ -503,6 +503,14 @@ test.describe('Gallery Loop paging', () => {
 			const trigger = wrapper.locator(triggerSelector);
 			const wrapperId = await wrapper.getAttribute('data-block');
 
+			// Since 7.2 WordPress deletes a wrapper without settings together with its last block.
+			await page.evaluate(
+				(clientId) =>
+					window.wp.data
+						.dispatch('core/block-editor')
+						.updateBlockAttributes(clientId, { align: 'wide' }),
+				wrapperId
+			);
 			await expect(notice).toHaveCount(0);
 			await editor.selectBlocks(trigger);
 			await editor.clickBlockOptionsMenuItem('Delete');
