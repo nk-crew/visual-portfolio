@@ -1871,7 +1871,12 @@ export default function BlockEdit({
 				{blockControls}
 				{inspectorControls}
 				<p {...blockProps}>
-					{__('No results found.', 'visual-portfolio')}
+					{'posts' === queryType
+						? __(
+								'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.',
+								'visual-portfolio'
+							)
+						: __('No results found.', 'visual-portfolio')}
 				</p>
 			</>
 		);
