@@ -336,6 +336,8 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 
 ## Changelog ##
 
+**[See the full, up-to-date changelog](https://visual-portfolio.poise.support/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
 = 3.12.0 - Nov 23, 2026 =
 
 * improved the Gallery Loop blocks:
@@ -532,14 +534,5 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 * **Pro:**
 * added Gallery Loop support to every Pro source, so social streams, protected galleries and Pro layouts work inside the new blocks
 * fixed YouTube video backgrounds asking some visitors to sign in before playing
-
-= 3.7.1 - Jul 21, 2026 =
-
-* fixed Fancybox afterShow callback arguments so popup listeners receive the gallery instance correctly
-* **Pro:**
-* fixed Load Next Pages not running in Fancybox lightbox
-* fixed popup freeze when deep linking to slides loaded via Load Next Pages
-* fixed N+ images counter flashing when navigating Fancybox slides
-* fixed stale same-version Pro update notice after upgrade
 
 Further changelog entries can be found in the [CHANGELOG.md](https://github.com/nk-crew/visual-portfolio/blob/master/CHANGELOG.md) file.
