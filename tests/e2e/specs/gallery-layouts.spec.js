@@ -4995,6 +4995,123 @@ test.describe('Gallery Item Template layouts', () => {
 		expect(drawn[0]).toBeGreaterThan(0);
 	});
 
+	// The items not being edited are drawn inside a preview box, which core opens
+	// with a style and an SVG of its own.
+	for (const [first, second] of [
+		['item-cover', 'item-title'],
+		['item-title', 'item-cover'],
+	]) {
+		test(`every item in the editor starts with its ${first}, in every layout`, async ({
+			page,
+			admin,
+			editor,
+		}) => {
+			await admin.createNewPost({
+				title: `Layouts - editor items starting with ${first}`,
+				postType: 'page',
+				showWelcomeGuide: false,
+				legacyCanvas: true,
+			});
+
+			await editor.insertBlock({
+				name: 'visual-portfolio/loop',
+				attributes: {
+					baseQuery: { perPage: IMAGES_COUNT, maxPages: 1 },
+					queryType: 'images',
+					imagesQuery: {
+						images: images.map((image) => ({
+							...image,
+							title: 'Item title',
+						})),
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'visual-portfolio/item-template',
+						attributes: { layoutType: 'grid' },
+						innerBlocks: [
+							{ name: `visual-portfolio/${first}` },
+							{ name: `visual-portfolio/${second}` },
+						],
+					},
+				],
+			});
+
+			const list = getEditorCanvas(page, editor).locator(LIST);
+
+			// Where each drawn item puts its first block, and the space from that
+			// block to the next. Margins rather than boxes: an effect turns the
+			// card it is drawn on.
+			const getSpacing = () =>
+				list
+					.locator(`:scope > ${ITEM}`)
+					.evaluateAll((items) =>
+						items
+							.filter((item) => item.offsetHeight)
+							.map((item) =>
+								Array.from(
+									item.querySelectorAll(
+										'[data-type^="visual-portfolio/item-"]:not([data-type="visual-portfolio/item-cover"] *)'
+									),
+									(block) =>
+										parseFloat(
+											window.getComputedStyle(block)
+												.marginTop
+										)
+								)
+							)
+					);
+
+			for (const attributes of [
+				{ layoutType: 'grid' },
+				{ layoutType: 'masonry' },
+				{ layoutType: 'tiles' },
+				{ layoutType: 'justified' },
+				{ layoutType: 'carousel' },
+				{ layoutType: 'carousel', carouselEffect: 'coverflow' },
+			]) {
+				await page.evaluate((layout) => {
+					const { select, dispatch } = window.wp.data;
+					const [clientId] = select(
+						'core/block-editor'
+					).getBlocksByName('visual-portfolio/item-template');
+
+					dispatch('core/block-editor').updateBlockAttributes(
+						clientId,
+						layout
+					);
+				}, attributes);
+
+				await expect(list).toHaveClass(
+					new RegExp(
+						attributes.carouselEffect
+							? `vp-carousel-${attributes.carouselEffect}`
+							: `vp-layout-${attributes.layoutType}`
+					)
+				);
+				await expect
+					.poll(async () => (await getSpacing()).flat().length, {
+						timeout: 20000,
+					})
+					.toBe(IMAGES_COUNT * 2);
+
+				const spacing = await getSpacing();
+				const name = JSON.stringify(attributes);
+
+				expect(
+					spacing.map(([top]) => top),
+					name
+				).toEqual(Array(IMAGES_COUNT).fill(0));
+
+				// The space between the blocks stays, the same in every item.
+				expect(spacing[0][1], name).toBeGreaterThan(0);
+				expect(new Set(spacing.map(([, gap]) => gap)).size, name).toBe(
+					1
+				);
+			}
+		});
+	}
+
 	test('a counter in the editor names as many slides as the page does', async ({
 		page,
 		admin,
