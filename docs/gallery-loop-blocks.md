@@ -177,6 +177,12 @@ Gallery. Each inserts a loop whose `startLayout` names its pattern: the loop
 still asks for its source, then applies that pattern instead of opening the
 chooser, and drops `startLayout`.
 
+Beside them are Posts Grid, and Portfolio Grid while the `portfolio` post type is
+registered. Both are the same loop with `startLayout` set to Posts Cards and
+`postsQuery.source` to their post type. A loop whose `startLayout` is a layout
+for posts alone has nothing to ask, so it takes the layout at once, and one undo
+removes it.
+
 Every entry, the Gallery Loop's own included, sets `align` to `wide`. The
 attribute has no default in `block.json`, so a loop without it keeps the width of
 the content.
