@@ -60,7 +60,8 @@ function pickFiles({ directory }, onFiles) {
 /**
  * The ways to add images to a gallery: a button for the one a surface leads
  * with, and beside it a menu of the others, with the sources other plugins add
- * through the `vpf.galleryImportSources` filter.
+ * through the `vpf.galleryImportSources` filter. A surface that leads with
+ * Upload shows the Media Library as a second button, outside the menu.
  *
  * A source is `{ name, label, icon, render }`. `render` is a component mounted
  * once the source is picked, with `{ clientId, importItems, onClose }`;
@@ -107,8 +108,9 @@ export default function AddImages({
 		}
 	};
 
-	const renderSplitButton = ({ open: openLibrary }) => {
-		const isUploadLead = 'upload' === lead;
+	const isUploadLead = 'upload' === lead;
+
+	const renderSplitButton = (openLibrary) => {
 		const mainProps = {
 			...buttonProps,
 			icon,
@@ -118,22 +120,18 @@ export default function AddImages({
 			),
 		};
 		const ways = [
-			isUploadLead
-				? {
-						name: 'library',
-						label: __('Media Library', 'visual-portfolio'),
-						// The frame returns focus to what had it on opening, and
-						// the menu item is gone by the time it closes.
-						run: () => {
-							opener.current?.focus();
-							openLibrary();
+			...(isUploadLead
+				? []
+				: [
+						{
+							name: 'upload',
+							label: __(
+								'Upload files or ZIP',
+								'visual-portfolio'
+							),
+							run: () => pickFiles({}, importFiles),
 						},
-					}
-				: {
-						name: 'upload',
-						label: __('Upload files or ZIP', 'visual-portfolio'),
-						run: () => pickFiles({}, importFiles),
-					},
+					]),
 			{
 				name: 'folder',
 				label: __('Upload folder', 'visual-portfolio'),
@@ -210,7 +208,21 @@ export default function AddImages({
 					allowedTypes={ALLOWED_MEDIA_TYPES}
 					value={selectedIds}
 					onSelect={onSelectMedia}
-					render={renderSplitButton}
+					render={({ open }) => (
+						<>
+							{renderSplitButton(open)}
+							{isUploadLead ? (
+								<Button
+									{...buttonProps}
+									variant="secondary"
+									className="vpf-add-images__library"
+									onClick={open}
+								>
+									{__('Media Library', 'visual-portfolio')}
+								</Button>
+							) : null}
+						</>
+					)}
 				/>
 			) : (
 				<div ref={setAnchor} className="vpf-add-images">

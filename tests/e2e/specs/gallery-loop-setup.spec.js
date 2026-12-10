@@ -9,6 +9,11 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import {
+	confirmMediaLibrarySelection,
+	openMediaLibrary,
+	selectMediaLibraryImages,
+} from '../utils/media-library';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const PREFIX = 'visual-portfolio/';
@@ -186,6 +191,47 @@ test.describe('Gallery Loop setup', () => {
 		expect(loop.attributes.baseQuery.perPage).toBe(-1);
 		expect(getNames(loop.innerBlocks)).not.toContain('loop-pagination');
 		expect(getClickActions(loop.innerBlocks)).toEqual(['popup']);
+	});
+
+	test('the Media Library button beside Upload starts a gallery', async ({
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		const { id } = await requestUtils.uploadMedia(
+			getFixturePath('image-800x600.png')
+		);
+
+		uploaded.push(id);
+
+		const { canvas } = editor;
+		const start = canvas.locator('.vpf-loop-start');
+
+		await start
+			.getByRole('button', { name: 'More ways to add images' })
+			.click();
+		await expect(
+			page.getByRole('menuitem', { name: 'Upload folder' })
+		).toBeVisible();
+		await expect(
+			page.getByRole('menuitem', { name: 'Media Library' })
+		).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		await start.getByRole('button', { name: 'Media Library' }).click();
+		await openMediaLibrary(page);
+		await selectMediaLibraryImages(page, [id]);
+		await confirmMediaLibrarySelection(page);
+
+		await expect(
+			canvas.getByRole('heading', { name: 'Choose a layout' })
+		).toBeVisible();
+
+		const [loop] = await editor.getBlocks();
+
+		expect(
+			loop.attributes.imagesQuery.images.map((image) => image.id)
+		).toEqual([id]);
 	});
 
 	test('another source picks from every layout, and changes it later', async ({

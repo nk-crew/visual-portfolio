@@ -195,6 +195,10 @@
 			justify-content: space-between;
 			width: 100%;
 
+			> .vpf-add-images__library {
+				margin-inline-end: auto;
+			}
+
 			> .components-dropdown {
 				max-width: calc(100% + 8px);
 				margin-inline: -4px;
