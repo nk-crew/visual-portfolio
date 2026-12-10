@@ -176,6 +176,10 @@ Gallery. Each inserts a loop whose `startLayout` names its pattern: the loop
 still asks for its source, then applies that pattern instead of opening the
 chooser, and drops `startLayout`.
 
+Every entry, the Gallery Loop's own included, sets `align` to `wide`. The
+attribute has no default in `block.json`, so a loop without it keeps the width of
+the content.
+
 Fourteen patterns ship. Eight are one per shape rather than one per skin: Grid
 Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one

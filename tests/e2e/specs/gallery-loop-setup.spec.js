@@ -774,6 +774,99 @@ test.describe('Gallery Loop setup', () => {
 		}
 	});
 
+	test('every gallery entry of the inserter starts at the wide width', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		const names = [
+			'Gallery Loop',
+			'Grid Gallery',
+			'Masonry Gallery',
+			'Tiles Gallery',
+			'Justified Gallery',
+			'Carousel Gallery',
+			'Visual Portfolio (Legacy)',
+			'Visual Portfolio Saved Layout (Legacy)',
+		];
+
+		for (const name of names) {
+			const blocks = await searchInserter(page, name);
+
+			await blocks.getByRole('option', { name, exact: true }).click();
+
+			await expect
+				.poll(async () => (await editor.getBlocks()).length)
+				.toBe(names.indexOf(name) + 1);
+		}
+
+		const aligns = () =>
+			editor
+				.getBlocks()
+				.then((blocks) =>
+					blocks.map(({ attributes }, i) => [
+						names[i],
+						attributes.align,
+					])
+				);
+
+		await expect.poll(aligns).toEqual(names.map((name) => [name, 'wide']));
+
+		// The editor counts each use, which the inserter orders blocks by.
+		const used = await page.evaluate(() =>
+			window.wp.data
+				.select('core/block-editor')
+				.getInserterItems()
+				.filter(({ frecency }) => frecency > 0)
+				.map(({ title }) => title)
+		);
+
+		expect(used).toEqual(expect.arrayContaining(names));
+	});
+
+	test('a gallery set back to no alignment keeps the width of the content', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		const blocks = await searchInserter(page, 'Grid Gallery');
+
+		await blocks
+			.getByRole('option', { name: 'Grid Gallery', exact: true })
+			.click();
+
+		const loop = editor.canvas.locator('.vp-block-loop');
+
+		await expect(loop).toHaveClass(/alignwide/);
+		await editor.selectBlocks(loop);
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: /^Align( block)?$/ })
+			.click();
+		await page.getByRole('menuitemradio', { name: /^None/ }).click();
+		await loop.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Posts/ }).click();
+		await expect(
+			loop.locator('.wp-block-visual-portfolio-item-template')
+		).toBeVisible();
+
+		const pageId = await editor.publishPost();
+
+		await page.reload();
+		await expect(loop).not.toHaveClass(/alignwide/);
+
+		await page.goto(`/?page_id=${pageId}`);
+		await expect(page.locator('.vp-block-loop')).not.toHaveClass(
+			/alignwide/
+		);
+	});
+
 	for (const { pattern, count, title } of [
 		{
 			pattern: 'masonry-classic',
