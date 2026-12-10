@@ -1007,8 +1007,8 @@ JavaScript filter (the registered sources, and `{ value }` with the loop's
 current one), so a post type that works with one source alone can offer only
 it. A source left out stays registered, and a loop saved with it keeps it.
 
-**Images from outside the Media Library.** The gallery manager adds one by its
-address, through Insert from URL beside Add media or in the empty gallery, and
+**Images from outside the Media Library.** Insert from URL, in the
+menu beside Upload and Add media, adds one by its address and
 stores it without an `id`: `{ imgUrl, imgThumbnailUrl, width, height }`, the size
 read off the picture when it loads, plus the fields of any image. An address
 the gallery already holds is not added twice. The page renders it from the

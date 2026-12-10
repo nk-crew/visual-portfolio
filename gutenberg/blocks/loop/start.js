@@ -192,7 +192,15 @@ export function SourceStart({
 	const canDropImages = canUpload && hasImagesSource && !proSource;
 	const drop = useDropImport(galleryImport);
 	const imageCount = attributes.imagesQuery?.images?.length || 0;
-	const isSourceChosen = useRef(false);
+	const isShown = useRef(true);
+
+	useEffect(() => {
+		isShown.current = true;
+
+		return () => {
+			isShown.current = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (imageCount && 'images' === attributes.queryType) {
@@ -204,9 +212,8 @@ export function SourceStart({
 		const { getBlockAttributes } = registry.select(blockEditorStore);
 		const loop = getBlockAttributes(clientId);
 
-		// The image of a URL comes once it has loaded, when the block may be
-		// gone or show another source.
-		if (!loop || isSourceChosen.current) {
+		// The image of a URL comes once it has loaded, and the block may be gone.
+		if (!loop) {
 			return;
 		}
 
@@ -217,16 +224,17 @@ export function SourceStart({
 			(image) => !keys.includes(getImageKey(image))
 		);
 
-		if (added.length) {
-			registry
-				.dispatch(blockEditorStore)
-				.updateBlockAttributes(clientId, {
-					queryType: 'images',
-					imagesQuery: {
-						...imagesQuery,
-						images: [...current, ...added],
-					},
-				});
+		if (!added.length) {
+			return;
+		}
+
+		registry.dispatch(blockEditorStore).updateBlockAttributes(clientId, {
+			// After this step the user may have moved the loop to another source.
+			...(isShown.current ? { queryType: 'images' } : {}),
+			imagesQuery: { ...imagesQuery, images: [...current, ...added] },
+		});
+
+		if (isShown.current) {
 			onSource();
 		}
 	};
@@ -237,8 +245,7 @@ export function SourceStart({
 			return;
 		}
 
-		// The images still on their way would make the loop a gallery again.
-		isSourceChosen.current = true;
+		// The files still on their way would make the loop a gallery again.
 		galleryImport.cancel();
 		setAttributes({ queryType: source.name });
 		onSource();

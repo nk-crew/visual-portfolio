@@ -14,7 +14,7 @@ import {
 	SortableContext,
 	sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import { DropZone } from '@wordpress/components';
+import { MediaPlaceholder } from '@wordpress/block-editor';
 import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { link, plus } from '@wordpress/icons';
@@ -116,6 +116,10 @@ export function getUsedCategories(images) {
 	return Array.from(categories);
 }
 
+function isFile(item) {
+	return 'function' === typeof item?.arrayBuffer;
+}
+
 /**
  * The gallery of the images source: add, reorder and edit images.
  *
@@ -200,6 +204,9 @@ export default function GalleryManager({ images, onChange, clientId }) {
 	const galleryImport = useGalleryImport(clientId);
 	const drop = useDropImport(galleryImport);
 
+	const onSelectMedia = (selection) =>
+		onChange(mergeSelection(selection, imagesRef.current));
+
 	const addImages = (
 		<AddImages
 			clientId={clientId}
@@ -211,9 +218,7 @@ export default function GalleryManager({ images, onChange, clientId }) {
 			icon={galleryImport.canUpload ? plus : link}
 			menuPlacement="bottom-end"
 			selectedIds={attachmentIds}
-			onSelectMedia={(selection) =>
-				onChange(mergeSelection(selection, imagesRef.current))
-			}
+			onSelectMedia={onSelectMedia}
 			onAddUrl={(image) => {
 				// An address the gallery already holds is not added twice: it is
 				// what tells the image apart from the others.
@@ -244,12 +249,18 @@ export default function GalleryManager({ images, onChange, clientId }) {
 									'visual-portfolio'
 								)}
 							</p>
-							<DropZone
-								label={__(
-									'Drop images to add them',
-									'visual-portfolio'
-								)}
-								onFilesDrop={drop.onFilesDrop}
+							{/* Core's drop area alone. It also takes an image
+							dragged from the inserter. */}
+							<MediaPlaceholder
+								disableMediaButtons
+								allowedTypes={ALLOWED_MEDIA_TYPES}
+								multiple
+								handleUpload={false}
+								onSelect={(selection) =>
+									Array.from(selection).some(isFile)
+										? drop.onFilesDrop(selection)
+										: onSelectMedia(selection)
+								}
 							/>
 						</>
 					) : null}

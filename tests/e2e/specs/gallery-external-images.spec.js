@@ -170,6 +170,39 @@ test.describe('Gallery Loop external images', () => {
 		).toEqual([url]);
 	});
 
+	test('an image of a slow URL does not take the block back from Posts', async ({
+		editor,
+		page,
+	}) => {
+		let release;
+		const isReleased = new Promise((resolve) => {
+			release = resolve;
+		});
+		const url = 'https://example.org/slow.png';
+
+		await page.route(url, async (route) => {
+			await isReleased;
+			await route.abort();
+		});
+		await editor.insertBlock({ name: 'visual-portfolio/loop' });
+
+		const start = editor.canvas.locator('.vpf-loop-start');
+
+		await insertFromUrl(page, start, url);
+		await start.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Posts/ }).click();
+		await expect(start).toHaveCount(0);
+
+		release();
+
+		await expect
+			.poll(async () => (await getStoredImages(editor)).length)
+			.toBe(1);
+		expect((await editor.getBlocks())[0].attributes.queryType).toBe(
+			'posts'
+		);
+	});
+
 	test('a user who cannot upload files adds an image by its URL', async ({
 		baseURL,
 		browser,
