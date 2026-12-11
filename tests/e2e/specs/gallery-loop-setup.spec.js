@@ -5,9 +5,15 @@
  * layout previewed with that content. What the layout carries, set for the
  * source, ends up in the inner blocks.
  */
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import {
+	confirmMediaLibrarySelection,
+	openMediaLibrary,
+	selectMediaLibraryImages,
+} from '../utils/media-library';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const PREFIX = 'visual-portfolio/';
@@ -72,6 +78,69 @@ async function searchInserter(page, term) {
 }
 
 /**
+ * Blocks with the attributes that make their design, as they are saved: no
+ * ids, nor the image size an insert sets by its columns.
+ *
+ * @param {Array} blocks - editor or parsed blocks.
+ * @return {Array} `[ name, attributes, blocks ]` of each block.
+ */
+function getShape(blocks) {
+	return blocks.map(({ name, attributes, innerBlocks }) => {
+		const { block_id: _id, sizeSlug: _size, ...design } = attributes;
+
+		return [name, design, getShape(innerBlocks)];
+	});
+}
+
+/**
+ * The blocks of a layout of this plugin, parsed from its pattern.
+ *
+ * @param {Object} page - Playwright page.
+ * @param {string} slug - pattern slug, without the namespace.
+ * @return {Promise<Array>} blocks inside its loop.
+ */
+async function getPatternBlocks(page, slug) {
+	return page.evaluate(async (name) => {
+		const patterns = await window.wp.data
+			.resolveSelect('core')
+			.getBlockPatterns();
+		const { content } = patterns.find(
+			(pattern) => `visual-portfolio/${name}` === pattern.name
+		);
+		const clean = ({ name: blockName, attributes, innerBlocks }) => ({
+			name: blockName,
+			attributes: JSON.parse(JSON.stringify(attributes)),
+			innerBlocks: innerBlocks.map(clean),
+		});
+
+		return window.wp.blocks.parse(content)[0].innerBlocks.map(clean);
+	}, slug);
+}
+
+/**
+ * Insert a grid of posts from the inserter, with its items read anew.
+ *
+ * The server answers the same query from a cache for a minute, which another
+ * test may have filled.
+ *
+ * @param {Object} editor - editor utils.
+ * @param {Object} page   - Playwright page.
+ * @param {string} name   - title of the entry.
+ * @return {Promise<void>} resolves once the grid is inserted.
+ */
+async function insertPostsGrid(editor, page, name) {
+	const blocks = await searchInserter(page, name);
+
+	await blocks.getByRole('option', { name, exact: true }).click();
+	await expect(
+		editor.canvas.locator('.wp-block-visual-portfolio-item-template')
+	).toBeVisible();
+	await page.evaluate(() =>
+		window.wp.hooks.doAction('vpf.loopItems.refresh')
+	);
+}
+
+/**
  * Check the first loop of the post can be edited as ordinary blocks.
  *
  * @param {Object} editor - editor utils.
@@ -127,7 +196,7 @@ test.describe('Gallery Loop setup', () => {
 		await editor.insertBlock({ name: 'visual-portfolio/loop' });
 	});
 
-	test('uploaded images become the gallery of the layout picked', async ({
+	test('a masonry preview leads to the layout chooser after upload', async ({
 		editor,
 	}) => {
 		const { canvas } = editor;
@@ -135,6 +204,16 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			canvas.locator('.vpf-loop-start .components-placeholder')
 		).toContainText('Add images');
+
+		const shapes = canvas.locator('.vpf-loop-start__shapes li');
+		await expect(shapes.first()).toBeVisible();
+		await expect
+			.poll(async () => {
+				const first = await shapes.nth(0).boundingBox();
+				const second = await shapes.nth(1).boundingBox();
+				return first.height > second.height;
+			})
+			.toBe(true);
 
 		await canvas
 			.locator('.vpf-loop-start input[type="file"]')
@@ -175,6 +254,47 @@ test.describe('Gallery Loop setup', () => {
 		expect(loop.attributes.baseQuery.perPage).toBe(-1);
 		expect(getNames(loop.innerBlocks)).not.toContain('loop-pagination');
 		expect(getClickActions(loop.innerBlocks)).toEqual(['popup']);
+	});
+
+	test('the Media Library button beside Upload starts a gallery', async ({
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		const { id } = await requestUtils.uploadMedia(
+			getFixturePath('image-800x600.png')
+		);
+
+		uploaded.push(id);
+
+		const { canvas } = editor;
+		const start = canvas.locator('.vpf-loop-start');
+
+		await start
+			.getByRole('button', { name: 'More ways to add images' })
+			.click();
+		await expect(
+			page.getByRole('menuitem', { name: 'Upload folder' })
+		).toBeVisible();
+		await expect(
+			page.getByRole('menuitem', { name: 'Media Library' })
+		).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		await start.getByRole('button', { name: 'Media Library' }).click();
+		await openMediaLibrary(page);
+		await selectMediaLibraryImages(page, [id]);
+		await confirmMediaLibrarySelection(page);
+
+		await expect(
+			canvas.getByRole('heading', { name: 'Choose a layout' })
+		).toBeVisible();
+
+		const [loop] = await editor.getBlocks();
+
+		expect(
+			loop.attributes.imagesQuery.images.map((image) => image.id)
+		).toEqual([id]);
 	});
 
 	test('another source picks from every layout, and changes it later', async ({
@@ -223,6 +343,71 @@ test.describe('Gallery Loop setup', () => {
 		});
 		// The gallery keeps the pagination it has.
 		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+	});
+
+	test('a Pro source preview ignores a photo dropped over the card', async ({
+		editor,
+		page,
+	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro can use the source.'
+		);
+
+		const start = editor.canvas.locator('.vpf-loop-start');
+		const dropZone = start.locator('.components-drop-zone');
+		await start.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Taxonomies/ }).click();
+
+		const photo = await readFile(
+			getFixturePath('image-300x200.jpeg'),
+			'base64'
+		);
+		const transfer = await start.evaluateHandle((node, data) => {
+			const view = node.ownerDocument.defaultView;
+			const files = new view.DataTransfer();
+			const bytes = view.Uint8Array.from(view.atob(data), (character) =>
+				character.charCodeAt(0)
+			);
+			files.items.add(
+				new view.File([bytes], 'photo.jpeg', { type: 'image/jpeg' })
+			);
+			return files;
+		}, photo);
+		await start.dispatchEvent('dragenter', { dataTransfer: transfer });
+		await expect(dropZone).toBeVisible();
+		await expect(
+			dropZone.getByText('Drop images to add them')
+		).toBeHidden();
+		const consumed = await start.evaluate((node, files) => {
+			const doc = node.ownerDocument;
+			const view = doc.defaultView;
+			const card = node.querySelector('.vpf-loop-start__card');
+			const { left, top, width, height } = card.getBoundingClientRect();
+			const x = left + width / 2;
+			const y = top + height / 2;
+			const target = doc.elementFromPoint(x, y);
+			return !target.dispatchEvent(
+				new view.DragEvent('drop', {
+					bubbles: true,
+					cancelable: true,
+					clientX: x,
+					clientY: y,
+					dataTransfer: files,
+				})
+			);
+		}, transfer);
+		await transfer.dispose();
+		expect(consumed).toBe(true);
+		expect((await editor.getBlocks()).map(({ name }) => name)).toEqual([
+			'visual-portfolio/loop',
+		]);
+
+		await start.getByRole('button', { name: 'Back' }).click();
+		await expect(
+			start.getByRole('button', { name: 'Upload', exact: true })
+		).toBeVisible();
 	});
 
 	test('a new layout keeps what the gallery was set to', async ({
@@ -677,6 +862,8 @@ test.describe('Gallery Loop setup', () => {
 			'Tiles Gallery',
 			'Justified Gallery',
 			'Carousel Gallery',
+			'Posts Grid',
+			'Portfolio Grid',
 			'Visual Portfolio (Legacy)',
 		]) {
 			await expect(
@@ -698,7 +885,294 @@ test.describe('Gallery Loop setup', () => {
 		}
 	});
 
-	test('a gallery from the inserter takes its layout without the chooser', async ({
+	test('every gallery entry of the inserter starts at the wide width', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		const names = [
+			'Gallery Loop',
+			'Grid Gallery',
+			'Masonry Gallery',
+			'Tiles Gallery',
+			'Justified Gallery',
+			'Carousel Gallery',
+			'Posts Grid',
+			'Portfolio Grid',
+			'Visual Portfolio (Legacy)',
+			'Visual Portfolio Saved Layout (Legacy)',
+		];
+
+		for (const name of names) {
+			const blocks = await searchInserter(page, name);
+
+			await blocks.getByRole('option', { name, exact: true }).click();
+
+			await expect
+				.poll(async () => (await editor.getBlocks()).length)
+				.toBe(names.indexOf(name) + 1);
+		}
+
+		const aligns = () =>
+			editor
+				.getBlocks()
+				.then((blocks) =>
+					blocks.map(({ attributes }, i) => [
+						names[i],
+						attributes.align,
+					])
+				);
+
+		await expect.poll(aligns).toEqual(names.map((name) => [name, 'wide']));
+
+		// The editor counts each use, which the inserter orders blocks by.
+		const used = await page.evaluate(() =>
+			window.wp.data
+				.select('core/block-editor')
+				.getInserterItems()
+				.filter(({ frecency }) => frecency > 0)
+				.map(({ title }) => title)
+		);
+
+		// A grid of posts is a Gallery Loop from the start, and counts as one.
+		expect(used).toEqual(
+			expect.arrayContaining(
+				names.filter(
+					(name) => !['Posts Grid', 'Portfolio Grid'].includes(name)
+				)
+			)
+		);
+	});
+
+	for (const { name, type, endpoint } of [
+		{ name: 'Posts Grid', type: 'post', endpoint: 'posts' },
+		{ name: 'Portfolio Grid', type: 'portfolio', endpoint: 'portfolio' },
+	]) {
+		test(`${name} inserts a finished grid, which one undo removes`, async ({
+			admin,
+			editor,
+			page,
+			requestUtils,
+		}) => {
+			const title = `${name} item ${Date.now()}`;
+			const { id } = await requestUtils.rest({
+				path: `/wp/v2/${endpoint}`,
+				method: 'POST',
+				data: { title, status: 'publish' },
+			});
+
+			try {
+				// A post of its own, so the history holds only this loop.
+				await admin.createNewPost({
+					title: name,
+					postType: 'page',
+					showWelcomeGuide: false,
+					legacyCanvas: true,
+				});
+
+				await insertPostsGrid(editor, page, name);
+
+				const itemTitle = editor.canvas
+					.locator('.wp-block-visual-portfolio-item-title')
+					.filter({ visible: true, hasText: title });
+
+				await expect(itemTitle).toBeVisible();
+
+				const [loop] = await editor.getBlocks();
+
+				expect(loop.name).toBe('visual-portfolio/loop');
+				expect(loop.attributes).toMatchObject({
+					align: 'wide',
+					queryType: 'posts',
+					postsQuery: { source: type },
+				});
+				expect(getShape(loop.innerBlocks)).toEqual(
+					getShape(
+						await getPatternBlocks(page, 'gallery-posts-classic')
+					)
+				);
+
+				await page.evaluate(() =>
+					window.wp.data.dispatch('core/editor').undo()
+				);
+				await expect
+					.poll(async () => (await editor.getBlocks()).length)
+					.toBe(0);
+
+				await page.evaluate(() =>
+					window.wp.data.dispatch('core/editor').redo()
+				);
+				await expect(itemTitle).toBeVisible();
+
+				const pageId = await editor.publishPost();
+
+				await page.goto(`/?page_id=${pageId}`);
+				await expect(
+					page
+						.locator('.vp-block-loop.alignwide')
+						.getByRole('link', { name: title, exact: true })
+						.first()
+				).toBeVisible();
+			} finally {
+				await requestUtils.rest({
+					path: `/wp/v2/${endpoint}/${id}`,
+					method: 'DELETE',
+					params: { force: true },
+				});
+			}
+		});
+	}
+
+	test('a grid with nothing to show says what to do, without asking for images', async ({
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		await requestUtils.deleteAllPosts();
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		await insertPostsGrid(editor, page, 'Posts Grid');
+
+		await expect(
+			editor.canvas.getByText(
+				'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.'
+			)
+		).toBeVisible();
+		await expect(editor.canvas.locator('.vpf-loop-start')).toHaveCount(0);
+	});
+
+	test('Portfolio Grid is offered only with the portfolio post type', async ({
+		admin,
+		page,
+	}) => {
+		await admin.visitAdminPage(
+			'edit.php?post_type=portfolio&page=visual-portfolio-settings#vp_general'
+		);
+
+		const settings = await page
+			.locator('#vp_general form')
+			.evaluate((form) => Object.fromEntries(new FormData(form)));
+		const save = async (form) => {
+			const response = await page.request.post('/wp-admin/options.php', {
+				form,
+			});
+
+			expect(response.ok()).toBe(true);
+		};
+
+		await save({
+			...settings,
+			'vp_general[register_portfolio_post_type]': 'off',
+		});
+
+		try {
+			await admin.createNewPost({
+				postType: 'page',
+				showWelcomeGuide: false,
+				legacyCanvas: true,
+			});
+
+			const blocks = await searchInserter(page, 'grid');
+
+			await expect(
+				blocks.getByRole('option', { name: 'Posts Grid', exact: true })
+			).toBeVisible();
+			await expect(
+				blocks.getByRole('option', {
+					name: 'Portfolio Grid',
+					exact: true,
+				})
+			).toHaveCount(0);
+		} finally {
+			await save(settings);
+		}
+	});
+
+	test('a gallery set back to no alignment keeps the width of the content', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+
+		const blocks = await searchInserter(page, 'Grid Gallery');
+
+		await blocks
+			.getByRole('option', { name: 'Grid Gallery', exact: true })
+			.click();
+
+		const loop = editor.canvas.locator('.vp-block-loop');
+
+		await expect(loop).toHaveClass(/alignwide/);
+		await editor.selectBlocks(loop);
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: /^Align( block)?$/ })
+			.click();
+		await page.getByRole('menuitemradio', { name: /^None/ }).click();
+		await loop.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Posts/ }).click();
+		await expect(
+			loop.locator('.wp-block-visual-portfolio-item-template')
+		).toBeVisible();
+
+		const pageId = await editor.publishPost();
+
+		await page.reload();
+		await expect(loop).not.toHaveClass(/alignwide/);
+
+		await page.goto(`/?page_id=${pageId}`);
+		await expect(page.locator('.vp-block-loop')).not.toHaveClass(
+			/alignwide/
+		);
+	});
+
+	for (const { pattern, count, title } of [
+		{
+			pattern: 'masonry-classic',
+			count: 4,
+			title: 'Masonry uses the four columns of its inserter entry',
+		},
+		{
+			pattern: 'justified-wall',
+			count: 3,
+			title: 'Justified keeps three pictures in the first row of the preview',
+		},
+	]) {
+		test(title, async ({ editor, page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await editor.insertBlock({
+				name: 'visual-portfolio/loop',
+				attributes: {
+					startLayout: `visual-portfolio/gallery-${pattern}`,
+				},
+			});
+
+			const shapes = editor.canvas
+				.locator('.vpf-loop-start__shapes')
+				.last()
+				.locator('li');
+			await expect(shapes.first()).toBeVisible();
+			await expect
+				.poll(() =>
+					shapes.evaluateAll((items) => {
+						const first = items[0].getBoundingClientRect().top;
+						return items.filter(
+							(item) => item.getBoundingClientRect().top === first
+						).length;
+					})
+				)
+				.toBe(count);
+		});
+	}
+
+	test('the Tiles inserter entry previews and applies Tiles without the chooser', async ({
 		editor,
 		page,
 	}) => {
@@ -717,6 +1191,16 @@ test.describe('Gallery Loop setup', () => {
 		await expect(
 			canvas.locator('.vpf-loop-start .components-placeholder')
 		).toContainText('Add images');
+
+		const shapes = canvas.locator('.vpf-loop-start__shapes li');
+		await expect(shapes.first()).toBeVisible();
+		await expect
+			.poll(async () => {
+				const first = await shapes.nth(0).boundingBox();
+				const second = await shapes.nth(1).boundingBox();
+				return second.width > first.width;
+			})
+			.toBe(true);
 
 		await canvas
 			.locator('.vpf-loop-start input[type="file"]')

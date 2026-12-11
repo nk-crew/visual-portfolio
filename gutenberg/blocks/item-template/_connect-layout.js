@@ -9,6 +9,14 @@ export function connectLayout() {
 
 	const relayout = () => {
 		const type = ref.dataset.vpLayout;
+
+		// Started anew, a justified gallery would break every row again around
+		// the items Load More appended. Kept, it breaks them from its last row.
+		if ('justified' === type && layout?.refresh) {
+			layout.refresh();
+			return;
+		}
+
 		const showing =
 			'carousel' === type ? layout?.getCurrentSlide?.() : undefined;
 		layout?.destroy();

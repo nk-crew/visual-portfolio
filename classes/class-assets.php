@@ -756,6 +756,7 @@ class Visual_Portfolio_Assets {
 		$data = array(
 			'version'              => VISUAL_PORTFOLIO_VERSION,
 			'pro'                  => visual_portfolio()->is_pro(),
+			'buildUrl'             => visual_portfolio()->plugin_url . 'build/',
 			'__'                   => array(
 				// translators: %s - plugin name.
 				'couldnt_retrieve_vp'  => sprintf( __( 'Couldn\'t retrieve %s ID.', 'visual-portfolio' ), visual_portfolio()->plugin_name ),

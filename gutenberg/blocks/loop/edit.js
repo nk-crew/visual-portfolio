@@ -6,6 +6,7 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import { createBlock } from '@wordpress/blocks';
 import {
 	Notice,
 	__experimentalNumberControl as NumberControl,
@@ -78,6 +79,14 @@ const NOTICE_LIMIT = parseInt(itemsCountNoticeLimit, 10);
 const NOTICE_AFTER = NOTICE_LIMIT + 5;
 
 const PER_PAGE_ALL = -1;
+
+const PAGINATION_WRAPPER = 'visual-portfolio/loop-pagination';
+const PAGINATION_TRIGGER = 'visual-portfolio/loop-pagination-trigger';
+const PAGINATION_CONTROLS = [
+	PAGINATION_TRIGGER,
+	'visual-portfolio/loop-pagination-numbers',
+	'visual-portfolio/loop-pagination-next',
+];
 
 // The patterns this plugin ships, named the way their files register them.
 const LAYOUT_PREFIX = 'visual-portfolio/';
@@ -245,6 +254,98 @@ function ItemsCountNotice({ perPage, queryType, imagesCount }) {
 	);
 }
 
+function getLoopPagination(blocks) {
+	let wrapperId;
+
+	function hasControl(descendants) {
+		return descendants.some(({ name, clientId, innerBlocks }) => {
+			if ('visual-portfolio/loop' === name) {
+				return false;
+			}
+
+			if (PAGINATION_WRAPPER === name) {
+				wrapperId ??= clientId;
+			}
+
+			return (
+				PAGINATION_CONTROLS.includes(name) || hasControl(innerBlocks)
+			);
+		});
+	}
+
+	return { hasPagination: hasControl(blocks), wrapperId };
+}
+
+function PaginationNotice({ clientId, perPage, queryType, imagesCount }) {
+	const needsPagination =
+		Number.isFinite(perPage) &&
+		perPage > 0 &&
+		('images' !== queryType || imagesCount > perPage);
+	const hasPagination = useSelect(
+		(select) =>
+			needsPagination &&
+			getLoopPagination(select(blockEditorStore).getBlocks(clientId))
+				.hasPagination,
+		[clientId, needsPagination]
+	);
+	const registry = useRegistry();
+	const { insertBlock } = useDispatch(blockEditorStore);
+
+	if (!needsPagination || hasPagination) {
+		return null;
+	}
+
+	const addLoadMore = () => {
+		const { getBlocks } = registry.select(blockEditorStore);
+		const blocks = getBlocks(clientId);
+		const pagination = getLoopPagination(blocks);
+
+		if (pagination.hasPagination) {
+			return;
+		}
+
+		const trigger = createBlock(PAGINATION_TRIGGER);
+
+		if (pagination.wrapperId) {
+			insertBlock(trigger, undefined, pagination.wrapperId, false);
+			return;
+		}
+
+		const templateIndex = blocks.findIndex(
+			({ name }) => 'visual-portfolio/item-template' === name
+		);
+
+		insertBlock(
+			createBlock(PAGINATION_WRAPPER, {}, [trigger]),
+			templateIndex < 0 ? blocks.length : templateIndex + 1,
+			clientId,
+			false
+		);
+	};
+
+	return (
+		<Notice
+			status="info"
+			isDismissible={false}
+			actions={[
+				{
+					label: __('Add Load More', 'visual-portfolio'),
+					onClick: addLoadMore,
+				},
+			]}
+		>
+			{sprintf(
+				// translators: %d: number of items shown on the first page.
+				__(
+					'Only the first %d items show. Visitors cannot reach the rest without pagination.',
+					'visual-portfolio'
+				),
+				perPage
+			)}
+		</Notice>
+	);
+}
+
 /**
  * Warn about a random order that is also paged.
  *
@@ -290,11 +391,13 @@ function RandomOrderNotice({ attributes }) {
  * @param {Object}   props               - component props.
  * @param {Object}   props.attributes    - block attributes.
  * @param {Function} props.setAttributes - block attribute setter.
+ * @param {string}   props.clientId      - block client id.
  * @return {Element} component.
  */
-function DisplayPanel({ attributes, setAttributes }) {
+function DisplayPanel({ attributes, setAttributes, clientId }) {
 	const { baseQuery, queryType, imagesQuery, postsQuery } = attributes;
 	const perPage = baseQuery?.perPage;
+	const imagesCount = imagesQuery?.images?.length || 0;
 	const isPosts = 'images' !== queryType;
 
 	const setBase = (values) =>
@@ -351,10 +454,17 @@ function DisplayPanel({ attributes, setAttributes }) {
 						/>
 					)}
 
+					<PaginationNotice
+						clientId={clientId}
+						perPage={perPage}
+						queryType={queryType}
+						imagesCount={imagesCount}
+					/>
+
 					<ItemsCountNotice
 						perPage={perPage}
 						queryType={queryType}
-						imagesCount={imagesQuery?.images?.length || 0}
+						imagesCount={imagesCount}
 					/>
 
 					<RandomOrderNotice attributes={attributes} />
@@ -551,10 +661,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	// An inserter entry names its layout; the chooser is for the others. Read
 	// once, so an undo that brings the attribute back does not apply it again.
 	const [entryLayout] = useState(attributes.startLayout);
-	const startLayout =
-		'layout' === step && entryLayout
-			? layouts.find(({ name }) => entryLayout === name)
-			: null;
+	const startLayout = layouts.find(({ name }) => entryLayout === name);
 
 	const choose = (layout) => {
 		const made = buildLayout(layout, attributes);
@@ -568,10 +675,10 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	chooseRef.current = choose;
 
 	useEffect(() => {
-		if (startLayout) {
+		if ('layout' === step && startLayout) {
 			chooseRef.current(startLayout);
 		}
-	}, [startLayout]);
+	}, [startLayout, step]);
 
 	if ('source' === step) {
 		return (
@@ -579,6 +686,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 				attributes={attributes}
 				setAttributes={setAttributes}
 				clientId={clientId}
+				layout={startLayout}
 				onSource={() => setStep('layout')}
 			/>
 		);
@@ -739,6 +847,7 @@ export default function BlockEdit(props) {
 				<DisplayPanel
 					attributes={attributes}
 					setAttributes={setAttributes}
+					clientId={clientId}
 				/>
 
 				<SourceFiltersPanel

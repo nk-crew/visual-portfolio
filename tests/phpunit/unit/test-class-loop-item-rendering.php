@@ -1390,6 +1390,28 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A page lays its justified rows out as it is parsed. A feed carries the
+	 * items alone.
+	 *
+	 * @return void
+	 */
+	public function test_justified_rows_script_stays_out_of_feeds() {
+		global $wp_query;
+
+		$layout = array( 'layoutType' => 'justified' );
+		$block  = '<!-- wp:visual-portfolio/item-image /-->';
+
+		$this->assertStringContainsString( '</ul><script', $this->render_loop( $block, $layout ) );
+
+		$wp_query->is_feed = true;
+		$feed              = $this->render_loop( $block, $layout );
+		$wp_query->is_feed = false;
+
+		$this->assertStringContainsString( 're-justified', $feed );
+		$this->assertStringNotContainsString( '<script', $feed );
+	}
+
+	/**
 	 * An item without a picture, or with a picture of no size, carries no
 	 * proportion, and the library falls back to its own.
 	 *
@@ -1401,7 +1423,11 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 			array( 'layoutType' => 'justified' )
 		);
 
-		$this->assertStringNotContainsString( '--re-ratio', $output );
+		preg_match_all( '/<li\b[^>]*>/', $output, $tags );
+		$this->assertCount( count( self::$images ), $tags[0] );
+		foreach ( $tags[0] as $tag ) {
+			$this->assertStringNotContainsString( '--re-ratio', $tag );
+		}
 
 		$method = new ReflectionMethod( Visual_Portfolio_Block_Item_Template::class, 'get_item_ratio_style' );
 		$method->setAccessible( true );

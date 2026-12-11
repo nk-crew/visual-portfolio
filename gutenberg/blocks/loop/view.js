@@ -138,21 +138,22 @@ function isPlainActivation(event) {
  * Hand the focus to the first link or button inside an element, or to the
  * element itself when it holds none.
  *
- * @param {HTMLElement} element The list after a swap, or the first item a Load
- *                             More appended.
+ * @param {HTMLElement} element   The list after a swap, or the first item a
+ *                               Load More appended.
+ * @param {Object}      [options] Focus options.
  */
-function focusIn(element) {
+function focusIn(element, options) {
 	const target = element.querySelector('a[href], button');
 
 	if (target) {
-		target.focus();
+		target.focus(options);
 		return;
 	}
 
 	// Items that hold no link at all still have to catch the focus rather than
 	// drop it on the body.
 	element.setAttribute('tabindex', '-1');
-	element.focus();
+	element.focus(options);
 }
 
 /**
@@ -595,6 +596,13 @@ async function loadNextPage(trigger, context, byClick) {
 			throw new Error('The loaded page carries no gallery items.');
 		}
 
+		// Laying the list out again moves its items for a moment, and Chrome's
+		// scroll anchoring moves the page after the item it anchors to. The
+		// last item shown so far, next to where the reader is, is read first,
+		// so a page the browser scrolled can bring it back to the same place.
+		const shown = list.lastElementChild;
+		const shownTop = shown?.getBoundingClientRect().top;
+		const { scrollY } = window;
 		const added = appendItems(list, nextList);
 
 		registerUndo(loop, () => {
@@ -610,6 +618,10 @@ async function loadNextPage(trigger, context, byClick) {
 		// the view to the new items.
 		const hadFocus =
 			byClick && trigger.contains(window.document.activeElement);
+		const followsFocus =
+			window.document.activeElement.matches(':focus-visible') ||
+			trigger.compareDocumentPosition(list) &
+				window.Node.DOCUMENT_POSITION_FOLLOWING;
 
 		getLoopTriggers(loop).forEach((loopTrigger) => {
 			// On the last page, the pagination of an earlier one may have taken
@@ -621,12 +633,29 @@ async function loadNextPage(trigger, context, byClick) {
 		advanceRanges(loop, nextLoop);
 		advanceThumbnails(loop, nextLoop);
 		refreshLayout(list);
+
+		const shift = shown ? shown.getBoundingClientRect().top - shownTop : 0;
+
+		if (window.scrollY !== scrollY && Math.abs(shift) >= 1) {
+			window.scrollTo({
+				left: window.scrollX,
+				top: window.scrollY + shift,
+				behavior: 'instant',
+			});
+		}
+
 		announceUpdate(context);
 
 		// The last page took the trigger away. The first of the items that
-		// arrived is where the visitor was going.
+		// arrived is where the visitor was going. When it arrived below the
+		// screen, the view follows it for a keyboard and from a Load More above
+		// the items. A click under the items leaves the reader where they are.
 		if (hadFocus && !trigger.isConnected && added.length) {
-			focusIn(added[0]);
+			focusIn(added[0], {
+				preventScroll:
+					!followsFocus ||
+					added[0].getBoundingClientRect().top < window.innerHeight,
+			});
 		}
 
 		announceLoaded(loop, href, 'append');

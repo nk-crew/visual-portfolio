@@ -874,6 +874,104 @@ test.describe('Gallery Item Template layouts', () => {
 	// ignores the proportion it was laid out with.
 	const shapedImages = [];
 
+	test('justified paints the settled opening row before its module loads', async ({
+		page,
+		requestUtils,
+	}) => {
+		const url = await publishLoop(requestUtils, page, {
+			title: 'Layouts - justified first paint',
+			blockId: 'e2e-justified-first-paint',
+			images: await getShapedImages(requestUtils),
+			layout: {
+				layoutType: 'justified',
+				justifiedRowHeight: 460,
+				style: { spacing: { blockGap: '10px' } },
+			},
+		});
+
+		let loadLayout;
+		const pending = new Promise((resolve) => {
+			loadLayout = resolve;
+		});
+		await page.route('**/item-template/layouts-view.js*', async (route) => {
+			await pending;
+			await route.continue();
+		});
+		try {
+			await page.reload({ waitUntil: 'commit' });
+			const list = page.locator(LIST);
+			await expect(list).toBeVisible();
+			await page.evaluate(() => new Promise(requestAnimationFrame));
+			const before = await getItemBoxes(page);
+			expect(before[0].y).toBe(before[1].y);
+
+			loadLayout();
+			await page.waitForLoadState('domcontentloaded');
+			await expect(page).toHaveURL(url);
+			const after = await getItemBoxes(page);
+			expect(after).toEqual(before);
+		} finally {
+			loadLayout();
+		}
+	});
+
+	test('a justified gallery keeps its rows when the gallery beside it changes page', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoops(
+			requestUtils,
+			page,
+			'Layouts - justified beside justified',
+			[
+				{
+					blockId: 'e2e-justified-paged',
+					queryId: 1,
+					images,
+					perPage: 3,
+					layout: { layoutType: 'justified' },
+					controls: ['loop-pagination-numbers'],
+				},
+				{
+					blockId: 'e2e-justified-one-row',
+					queryId: 2,
+					images,
+					layout: {
+						layoutType: 'justified',
+						justifiedRowHeight: 300,
+						justifiedMaxRowsCount: 1,
+					},
+				},
+			]
+		);
+
+		const shown = page
+			.locator(LIST)
+			.nth(1)
+			.locator(ITEM)
+			.filter({ visible: true });
+
+		await page.waitForLoadState('load');
+		const count = await shown.count();
+		expect(count).toBeLessThan(IMAGES_COUNT);
+
+		await page
+			.locator('.vp-block-loop-pagination-numbers a')
+			.filter({ hasText: '2' })
+			.first()
+			.click();
+		await expect(page).toHaveURL(/vp-\d+-page=2/);
+		await expect(page.locator(LIST).first()).toHaveAttribute(
+			'aria-busy',
+			'false'
+		);
+		await expect(shown).toHaveCount(count);
+
+		await page.goBack();
+		await expect(page).not.toHaveURL(/vp-\d+-page=2/);
+		await expect(shown).toHaveCount(count);
+	});
+
 	test('a justified gallery and a carousel work on the same page', async ({
 		page,
 		requestUtils,
@@ -1269,6 +1367,53 @@ test.describe('Gallery Item Template layouts', () => {
 					.getAttribute('data-vp-slide')
 			)
 			.not.toBe('0');
+	});
+
+	test('carousel arrows keep focus at either endpoint and leave the tab order on blur', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - arrow focus at endpoints',
+			blockId: 'e2e-carousel-arrow-focus',
+			images: images.slice(0, 2),
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+			},
+			carousel: [
+				'loop-carousel-previous',
+				'loop-carousel-indicator',
+				'loop-carousel-next',
+			],
+		});
+
+		const prev = page.locator(PREV_ARROW);
+		const next = page.locator(NEXT_ARROW);
+		await expect(page.locator(LIST)).toHaveClass(/\bre-carousel\b/);
+		await next.focus();
+		await page.keyboard.press('Enter');
+		await expect(next).toHaveAttribute('aria-disabled', 'true');
+		await expect(next).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(page.locator(DOT).last()).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
+		await page.keyboard.press('Shift+Tab');
+		await expect(page.locator(DOT).last()).toBeFocused();
+		await expect(next).toHaveAttribute('disabled', '');
+		await page.keyboard.press('Shift+Tab');
+		await expect(prev).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(prev).toHaveAttribute('aria-disabled', 'true');
+		await expect(prev).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.locator(DOT).first()).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
 	});
 
 	test('a swipe focuses the carousel without a ring, and a key draws one', async ({
@@ -3761,6 +3906,120 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(clipped).toBe(false);
 	});
 
+	test('the active dot stands out on a dark section with light text', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+		const created = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Layouts - carousel dots on a dark section',
+				status: 'publish',
+				content: [
+					'<!-- wp:group {"style":{"color":{"background":"#000000","text":"#ffffff"}}} -->',
+					'<div class="wp-block-group has-text-color has-background" style="color:#ffffff;background-color:#000000">',
+					getLoopMarkup({
+						blockId: 'e2e-carousel-dots-dark',
+						images,
+						layout: {
+							layoutType: 'carousel',
+							layoutColumnsMode: 'manual',
+							layoutColumnCount: 2,
+							carouselAutoplay: true,
+							carouselAutoplayDelay: 10,
+						},
+						carousel: [
+							'loop-carousel-autoplay',
+							'loop-carousel-indicator',
+						],
+					}),
+					'</div>',
+					'<!-- /wp:group -->',
+				].join(''),
+			},
+		});
+
+		pageIds.push(created.id);
+
+		await page.goto(created.link, { waitUntil: 'domcontentloaded' });
+
+		const marks = page.locator(`${NAV} .vp-block-loop-carousel-dot-value`);
+
+		await expect(marks).toHaveCount(IMAGES_COUNT);
+
+		// Contrast ratios of the marks as painted over the black section.
+		const contrast = () =>
+			marks.evaluateAll((nodes) => {
+				const context = document
+					.createElement('canvas')
+					.getContext('2d', { willReadFrequently: true });
+				const luminance = (...colors) => {
+					for (const color of ['#000', ...colors]) {
+						context.fillStyle = color;
+						context.fillRect(0, 0, 1, 1);
+					}
+
+					const [r, g, b] = [
+						...context.getImageData(0, 0, 1, 1).data,
+					].map((value) => {
+						const channel = value / 255;
+
+						return channel <= 0.04045
+							? channel / 12.92
+							: ((channel + 0.055) / 1.055) ** 2.4;
+					});
+
+					return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				};
+				const ratio = (first, second) =>
+					(Math.max(first, second) + 0.05) /
+					(Math.min(first, second) + 0.05);
+				const background = (node) =>
+					window.getComputedStyle(node).backgroundColor;
+				const active = nodes.find((node) =>
+					node.closest('[aria-current="true"]')
+				);
+				const resting = nodes.find(
+					(node) => !node.closest('[aria-current="true"]')
+				);
+				const track = background(active);
+				const progress = background(active.firstElementChild);
+
+				return {
+					activeToResting: ratio(
+						luminance(track),
+						luminance(background(resting))
+					),
+					progressToTrack: ratio(
+						luminance(track, progress),
+						luminance(track)
+					),
+					restingToSection: ratio(
+						luminance(background(resting)),
+						luminance()
+					),
+				};
+			});
+
+		// While the carousel runs, the active dot is a track that fills up.
+		await expect(page.locator(CAROUSEL)).toHaveClass(
+			/vp-carousel-is-playing/
+		);
+		await expect
+			.poll(async () => (await contrast()).progressToTrack)
+			.toBeGreaterThan(3);
+		expect((await contrast()).restingToSection).toBeGreaterThan(1.5);
+
+		// Stopped, it is a solid mark.
+		await page.locator('.vp-block-loop-carousel-autoplay').click();
+		await expect
+			.poll(async () => (await contrast()).activeToResting)
+			.toBeGreaterThan(3);
+	});
+
 	test('an indicator given a window slides its dots under it', async ({
 		page,
 		requestUtils,
@@ -3849,17 +4108,15 @@ test.describe('Gallery Item Template layouts', () => {
 		await dots.nth(1).click();
 		await expect.poll(at, { timeout: 10000 }).toBeLessThan(further);
 
-		// A dot the window has moved past is clipped, so a pointer cannot
-		// reach it - but it is still a button in the page, and tabbing to it
-		// brings it back under the window rather than drawing a focus ring on
-		// something nobody can see.
-		const last = dots.nth(IMAGES_COUNT - 1);
-
-		// Through the keyboard, which is the only way the row moves for a
-		// focus: a press gives a dot focus too, and moving the row then would
-		// take it out from under the pointer.
+		const current = dots.nth(1);
+		const last = dots.last();
+		await page.locator(PREV_ARROW).focus();
 		await page.keyboard.press('Tab');
-		await last.focus();
+		await expect(current).toBeFocused();
+		await page.keyboard.press('End');
+		await expect(last).toBeFocused();
+		await expect(current).toHaveAttribute('aria-current', 'true');
+		await expect(indicator.locator('[tabindex="0"]')).toHaveCount(1);
 		await expect
 			.poll(
 				() =>
@@ -3871,11 +4128,24 @@ test.describe('Gallery Item Template layouts', () => {
 			.toBe(false);
 		await expect.poll(shift, { timeout: 10000 }).toBeLessThan(0);
 
-		// And from there it works like any other dot.
-		await page.keyboard.press('Enter');
-		await expect
-			.poll(() => last.getAttribute('aria-current'), { timeout: 10000 })
-			.toBe('true');
+		await page.keyboard.press('Tab');
+		await expect(page.locator(NEXT_ARROW)).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(current).toBeFocused();
+		await page.keyboard.press('Home');
+		await expect(dots.first()).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(current).toBeFocused();
+		await indicator.evaluate((row) => {
+			row.dir = 'rtl';
+		});
+		await page.keyboard.press('ArrowRight');
+		await expect(dots.first()).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(current).toBeFocused();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Space');
+		await expect(last).toHaveAttribute('aria-current', 'true');
 	});
 
 	test('autoplay runs only while the carousel is on screen', async ({
@@ -4936,6 +5206,123 @@ test.describe('Gallery Item Template layouts', () => {
 		expect(drawn[0]).toBeLessThan(320);
 		expect(drawn[0]).toBeGreaterThan(0);
 	});
+
+	// The items not being edited are drawn inside a preview box, which core opens
+	// with a style and an SVG of its own.
+	for (const [first, second] of [
+		['item-cover', 'item-title'],
+		['item-title', 'item-cover'],
+	]) {
+		test(`every item in the editor starts with its ${first}, in every layout`, async ({
+			page,
+			admin,
+			editor,
+		}) => {
+			await admin.createNewPost({
+				title: `Layouts - editor items starting with ${first}`,
+				postType: 'page',
+				showWelcomeGuide: false,
+				legacyCanvas: true,
+			});
+
+			await editor.insertBlock({
+				name: 'visual-portfolio/loop',
+				attributes: {
+					baseQuery: { perPage: IMAGES_COUNT, maxPages: 1 },
+					queryType: 'images',
+					imagesQuery: {
+						images: images.map((image) => ({
+							...image,
+							title: 'Item title',
+						})),
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'visual-portfolio/item-template',
+						attributes: { layoutType: 'grid' },
+						innerBlocks: [
+							{ name: `visual-portfolio/${first}` },
+							{ name: `visual-portfolio/${second}` },
+						],
+					},
+				],
+			});
+
+			const list = getEditorCanvas(page, editor).locator(LIST);
+
+			// Where each drawn item puts its first block, and the space from that
+			// block to the next. Margins rather than boxes: an effect turns the
+			// card it is drawn on.
+			const getSpacing = () =>
+				list
+					.locator(`:scope > ${ITEM}`)
+					.evaluateAll((items) =>
+						items
+							.filter((item) => item.offsetHeight)
+							.map((item) =>
+								Array.from(
+									item.querySelectorAll(
+										'[data-type^="visual-portfolio/item-"]:not([data-type="visual-portfolio/item-cover"] *)'
+									),
+									(block) =>
+										parseFloat(
+											window.getComputedStyle(block)
+												.marginTop
+										)
+								)
+							)
+					);
+
+			for (const attributes of [
+				{ layoutType: 'grid' },
+				{ layoutType: 'masonry' },
+				{ layoutType: 'tiles' },
+				{ layoutType: 'justified' },
+				{ layoutType: 'carousel' },
+				{ layoutType: 'carousel', carouselEffect: 'coverflow' },
+			]) {
+				await page.evaluate((layout) => {
+					const { select, dispatch } = window.wp.data;
+					const [clientId] = select(
+						'core/block-editor'
+					).getBlocksByName('visual-portfolio/item-template');
+
+					dispatch('core/block-editor').updateBlockAttributes(
+						clientId,
+						layout
+					);
+				}, attributes);
+
+				await expect(list).toHaveClass(
+					new RegExp(
+						attributes.carouselEffect
+							? `vp-carousel-${attributes.carouselEffect}`
+							: `vp-layout-${attributes.layoutType}`
+					)
+				);
+				await expect
+					.poll(async () => (await getSpacing()).flat().length, {
+						timeout: 20000,
+					})
+					.toBe(IMAGES_COUNT * 2);
+
+				const spacing = await getSpacing();
+				const name = JSON.stringify(attributes);
+
+				expect(
+					spacing.map(([top]) => top),
+					name
+				).toEqual(Array(IMAGES_COUNT).fill(0));
+
+				// The space between the blocks stays, the same in every item.
+				expect(spacing[0][1], name).toBeGreaterThan(0);
+				expect(new Set(spacing.map(([, gap]) => gap)).size, name).toBe(
+					1
+				);
+			}
+		});
+	}
 
 	test('a counter in the editor names as many slides as the page does', async ({
 		page,

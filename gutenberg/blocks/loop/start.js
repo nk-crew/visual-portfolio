@@ -1,22 +1,17 @@
 /**
  * WordPress dependencies
  */
-import {
-	store as blockEditorStore,
-	MediaUpload,
-	MediaUploadCheck,
-} from '@wordpress/block-editor';
+import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	Button,
 	DropdownMenu,
 	DropZone,
-	FormFileUpload,
 	MenuGroup,
 	MenuItem,
 	Placeholder,
 } from '@wordpress/components';
 import { useRegistry } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDown, gallery } from '@wordpress/icons';
@@ -25,19 +20,21 @@ import { chevronDown, gallery } from '@wordpress/icons';
  * Internal dependencies
  */
 import { getProUrl } from '../../components/pro-teaser';
+import AddImages from '../../loop-sources/add-images';
 import {
-	ACCEPTED_FILES,
-	ImportMenu,
 	ImportProgress,
 	useDropImport,
 	useGalleryImport,
 } from '../../loop-sources/gallery-import';
 import {
-	ALLOWED_MEDIA_TYPES,
+	getImageKey,
 	prepareImage,
 } from '../../loop-sources/gallery-manager/prepare-images';
 import { useLoopSources } from '../../loop-sources/registry';
 import SourcePicker from '../../loop-sources/source-picker';
+import SkeletonItems from '../item-template/skeleton-items';
+import { getTileStyles, getTilesColumns } from '../item-template/tiles';
+import useEditorLayout from '../item-template/use-editor-layout';
 import PatternSetup, {
 	LayoutList,
 	PREVIEW_MAX_ITEMS,
@@ -65,28 +62,51 @@ const SOURCE_LINES = {
 	),
 };
 
-// Heights of the masonry shapes, column by column.
-const SHAPES = [
-	[300, 200, 240],
-	[210, 280, 220],
-	[250, 190, 290],
-];
-
 /**
  * The shapes of a gallery, fading out, behind the first step.
  *
+ * @param {Object} props        - component props.
+ * @param {Object} props.layout - the layout pattern, if chosen in the inserter.
  * @return {Element} component.
  */
-function Shapes() {
+function Shapes({ layout }) {
+	const template = layout?.innerBlocks.find(
+		({ name }) => 'visual-portfolio/item-template' === name
+	)?.attributes;
+	const {
+		layoutType = 'masonry',
+		layoutColumnCount = 3,
+		layoutTiles,
+	} = template || {};
+	const tiles = 'tiles' === layoutType;
+	const count = 'carousel' === layoutType ? 4 : 12;
+	const ref = useEditorLayout({
+		layoutType,
+		justified: {
+			rowHeightTolerance: template?.justifiedRowHeightTolerance,
+			lastRow: 'justify',
+		},
+		itemsCount:
+			'masonry' === layoutType || 'justified' === layoutType ? count : 0,
+	});
+
 	return (
 		<div className="vpf-loop-start__shapes" aria-hidden="true">
-			{SHAPES.map((column, c) => (
-				<div key={c}>
-					{column.map((height, t) => (
-						<span key={t} style={{ height }} />
-					))}
-				</div>
-			))}
+			<ul
+				ref={ref}
+				className={`wp-block-visual-portfolio-item-template vp-layout-${layoutType}`}
+				aria-busy="true"
+				style={{
+					'--vp-layout-columns': tiles
+						? getTilesColumns(layoutTiles)
+						: layoutColumnCount,
+				}}
+			>
+				<SkeletonItems
+					count={count}
+					styles={tiles ? getTileStyles(layoutTiles) : undefined}
+				/>
+			</ul>
 		</div>
 	);
 }
@@ -152,16 +172,35 @@ function ProSource({ source, onBack }) {
  * @param {Object}   props.attributes    - block attributes.
  * @param {Function} props.setAttributes - block attribute setter.
  * @param {string}   props.clientId      - block client id.
+ * @param {Object}   props.layout        - the layout pattern, if chosen in the inserter.
  * @param {Function} props.onSource      - called once the source has its items.
  * @return {Element} component.
  */
-export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
+export function SourceStart({
+	attributes,
+	setAttributes,
+	clientId,
+	layout,
+	onSource,
+}) {
 	const [proSource, setProSource] = useState(null);
 	const registry = useRegistry();
 	const sources = useSources(attributes.queryType);
+	const hasImagesSource = sources.some(({ name }) => 'images' === name);
 	const galleryImport = useGalleryImport(clientId);
+	const { canUpload } = galleryImport;
+	const canDropImages = canUpload && hasImagesSource && !proSource;
 	const drop = useDropImport(galleryImport);
 	const imageCount = attributes.imagesQuery?.images?.length || 0;
+	const isShown = useRef(true);
+
+	useEffect(() => {
+		isShown.current = true;
+
+		return () => {
+			isShown.current = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (imageCount && 'images' === attributes.queryType) {
@@ -169,29 +208,33 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 		}
 	}, [imageCount, attributes.queryType, onSource]);
 
-	const addImages = (media) => {
+	const addImages = (images) => {
 		const { getBlockAttributes } = registry.select(blockEditorStore);
-		const { imagesQuery } = getBlockAttributes(clientId);
-		const current = imagesQuery?.images || [];
-		const added = media
-			.filter(
-				(item) =>
-					item?.id &&
-					item.url &&
-					!current.some((image) => image.id === item.id)
-			)
-			.map(prepareImage);
+		const loop = getBlockAttributes(clientId);
 
-		if (added.length) {
-			registry
-				.dispatch(blockEditorStore)
-				.updateBlockAttributes(clientId, {
-					queryType: 'images',
-					imagesQuery: {
-						...imagesQuery,
-						images: [...current, ...added],
-					},
-				});
+		// The image of a URL comes once it has loaded, and the block may be gone.
+		if (!loop) {
+			return;
+		}
+
+		const { imagesQuery } = loop;
+		const current = imagesQuery?.images || [];
+		const keys = current.map(getImageKey);
+		const added = images.filter(
+			(image) => !keys.includes(getImageKey(image))
+		);
+
+		if (!added.length) {
+			return;
+		}
+
+		registry.dispatch(blockEditorStore).updateBlockAttributes(clientId, {
+			// After this step the user may have moved the loop to another source.
+			...(isShown.current ? { queryType: 'images' } : {}),
+			imagesQuery: { ...imagesQuery, images: [...current, ...added] },
+		});
+
+		if (isShown.current) {
 			onSource();
 		}
 	};
@@ -214,7 +257,7 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 		card = (
 			<ProSource source={proSource} onBack={() => setProSource(null)} />
 		);
-	} else if (!sources.some(({ name }) => 'images' === name)) {
+	} else if (!hasImagesSource) {
 		// A loop narrowed to other sources has no images to lead with.
 		card = (
 			<Placeholder
@@ -239,52 +282,37 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 			<Placeholder
 				icon={gallery}
 				label={__('Add images', 'visual-portfolio')}
-				instructions={__(
-					'Upload images, a folder or a ZIP archive, choose them from the Media Library, or drop them here.',
-					'visual-portfolio'
-				)}
+				instructions={
+					canUpload
+						? __(
+								'Drop images, a folder or a ZIP archive here, or upload them.',
+								'visual-portfolio'
+							)
+						: __(
+								'Your account cannot upload files. Add an image by its URL.',
+								'visual-portfolio'
+							)
+				}
 			>
-				<div className="vpf-loop-start__actions">
-					<FormFileUpload
-						variant="primary"
-						accept={ACCEPTED_FILES}
-						multiple
-						onChange={(event) =>
-							galleryImport.importFiles(event.currentTarget.files)
+				<div className="vpf-loop-start__actions has-sources">
+					<AddImages
+						clientId={clientId}
+						galleryImport={galleryImport}
+						lead="upload"
+						buttonProps={{
+							variant: 'primary',
+							__next40pxDefaultSize: true,
+						}}
+						menuPlacement="bottom-start"
+						onSelectMedia={(media) =>
+							addImages(
+								media
+									.filter((item) => item?.id && item.url)
+									.map(prepareImage)
+							)
 						}
-						__next40pxDefaultSize
-					>
-						{__('Upload', 'visual-portfolio')}
-					</FormFileUpload>
-					<MediaUploadCheck>
-						<ImportMenu
-							clientId={clientId}
-							galleryImport={galleryImport}
-							withFiles={false}
-							icon={null}
-							toggleProps={{
-								children: __('Import', 'visual-portfolio'),
-								variant: 'secondary',
-								__next40pxDefaultSize: true,
-							}}
-						/>
-					</MediaUploadCheck>
-					<MediaUploadCheck>
-						<MediaUpload
-							multiple="add"
-							allowedTypes={ALLOWED_MEDIA_TYPES}
-							onSelect={addImages}
-							render={({ open }) => (
-								<Button
-									variant="secondary"
-									onClick={open}
-									__next40pxDefaultSize
-								>
-									{__('Media Library', 'visual-portfolio')}
-								</Button>
-							)}
-						/>
-					</MediaUploadCheck>
+						onAddUrl={(image) => addImages([image])}
+					/>
 					{others.length ? (
 						<DropdownMenu
 							icon={chevronDown}
@@ -341,13 +369,24 @@ export function SourceStart({ attributes, setAttributes, clientId, onSource }) {
 	}
 
 	return (
-		<div className="vpf-loop-start" onDropCapture={drop.onDropCapture}>
+		<div
+			className="vpf-loop-start"
+			onDropCapture={canDropImages ? drop.onDropCapture : undefined}
+		>
+			{/* Gutenberg inserts an Image block if the drop reaches its outer zone. */}
 			<DropZone
+				className={
+					canDropImages ? undefined : 'vpf-loop-start__drop-guard'
+				}
 				label={__('Drop images to add them', 'visual-portfolio')}
-				onFilesDrop={drop.onFilesDrop}
+				onFilesDrop={canDropImages ? drop.onFilesDrop : () => {}}
 			/>
-			<Shapes />
-			<div className="vpf-loop-start__card">
+			<Shapes layout={layout} />
+			{/* The editor canvas names no language, and hyphenation needs one. */}
+			<div
+				className="vpf-loop-start__card"
+				lang={document.documentElement.lang}
+			>
 				{card}
 				<ImportProgress galleryImport={galleryImport} />
 			</div>
