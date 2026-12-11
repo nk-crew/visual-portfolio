@@ -24,15 +24,14 @@ class Visual_Portfolio_Security {
 	}
 
 	/**
-	 * Write square brackets left in a printed URL as entities, which browsers
-	 * read as brackets.
+	 * Percent-encode square brackets left in a printed URL, which servers read
+	 * as brackets.
 	 *
 	 * Gallery links are built on the requested URL, core runs shortcodes over
 	 * the rendered blocks, attributes included, and `esc_url()` may leave
 	 * brackets in. An author may write a shortcode as the host of a link, so
-	 * brackets of a host stay where the request has none. The hexadecimal
-	 * form matters: core turns `&#91;` back into a bracket in what a shortcode
-	 * returns, and `wp_kses()` of WordPress 7.2 writes `&#091;` that way.
+	 * brackets of a host stay where the request has none. No entity would do:
+	 * `wp_kses()` of WordPress 7.1 decodes every entity of an attribute.
 	 *
 	 * @param string $url          - escaped URL.
 	 * @param string $original_url - URL before escaping.
@@ -53,7 +52,7 @@ class Visual_Portfolio_Security {
 			$origin = '';
 		}
 
-		return $origin . str_replace( array( '[', ']' ), array( '&#x5B;', '&#x5D;' ), substr( $url, strlen( $origin ) ) );
+		return $origin . str_replace( array( '[', ']' ), array( '%5B', '%5D' ), substr( $url, strlen( $origin ) ) );
 	}
 
 	/**
