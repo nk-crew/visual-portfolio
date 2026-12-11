@@ -945,6 +945,10 @@ on the item template, an object whose settings belong to the extension, turns
 setAttributes }`) where the delay was. The page runs it through the autoplay
 events below.
 
+`vpf.carouselAutoplayModes` filters the options of the *Mode* select, `step` and
+`marquee`, each `{ label, value, disabled }`. An option set to `disabled` cannot
+be chosen, and a carousel that already uses it keeps it.
+
 ### Sitemap
 
 `vpf_parse_sitemap_images_from_blocks` filters the images a post contributes.

@@ -297,6 +297,26 @@ function getRepeatHelp(attributes) {
 }
 
 /**
+ * The modes of the carousel's autoplay.
+ *
+ * @param {boolean} repeatable - whether the carousel can run round.
+ *
+ * @return {Array} select options.
+ */
+function getAutoplayModeOptions(repeatable) {
+	const marquee = __('Marquee', 'visual-portfolio');
+
+	return applyFilters('vpf.carouselAutoplayModes', [
+		{ label: __('Slide by slide', 'visual-portfolio'), value: 'step' },
+		{
+			label: isProPlugin ? marquee : getProLabel(marquee),
+			value: 'marquee',
+			disabled: !isProPlugin || !repeatable,
+		},
+	]);
+}
+
+/**
  * What the autoplay mode does, or why it cannot be a marquee.
  *
  * @param {boolean} repeatable - whether the carousel can run round.
@@ -1491,27 +1511,7 @@ export default function BlockEdit({
 							label={__('Mode', 'visual-portfolio')}
 							help={getAutoplayModeHelp(repeatable)}
 							value={marquee ? 'marquee' : 'step'}
-							options={[
-								{
-									label: __(
-										'Slide by slide',
-										'visual-portfolio'
-									),
-									value: 'step',
-								},
-								{
-									label: isProPlugin
-										? __('Marquee', 'visual-portfolio')
-										: getProLabel(
-												__(
-													'Marquee',
-													'visual-portfolio'
-												)
-											),
-									value: 'marquee',
-									disabled: !isProPlugin || !repeatable,
-								},
-							]}
+							options={getAutoplayModeOptions(repeatable)}
 							onChange={(value) =>
 								setAttributes(
 									'marquee' === value
