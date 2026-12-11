@@ -20,6 +20,80 @@ class Visual_Portfolio_Security {
 		add_filter( 'wp_kses_allowed_html', array( $this, 'wp_kses_vp_popup' ), 9, 2 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'wp_kses_vp_svg' ), 9, 2 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'wp_kses_vp_image' ), 9, 2 );
+		add_filter( 'clean_url', array( $this, 'encode_url_brackets' ), PHP_INT_MAX, 3 );
+	}
+
+	/**
+	 * Write square brackets left in a printed URL as entities, which browsers
+	 * read as brackets.
+	 *
+	 * Gallery links are built on the requested URL, core runs shortcodes over
+	 * the rendered blocks, attributes included, and `esc_url()` may leave
+	 * brackets in. An author may write a shortcode as the host of a link, so
+	 * brackets of a host stay where the request has none. The leading zero
+	 * matters: core turns `&#91;` back into a bracket in what a shortcode
+	 * returns.
+	 *
+	 * @param string $url          - escaped URL.
+	 * @param string $original_url - URL before escaping.
+	 * @param string $context      - `display` for a URL to print.
+	 *
+	 * @return string
+	 */
+	public function encode_url_brackets( $url, $original_url, $context ) {
+		if ( 'display' !== $context || false === strpbrk( $url, '[]' ) ) {
+			return $url;
+		}
+
+		preg_match( '~^([^/?#\[\]]*//)?([^/?#]*)~', $url, $matches );
+
+		list( $origin, $scheme, $host ) = $matches;
+
+		if ( '' === $scheme || ( false !== strpbrk( $host, '[]' ) && ! self::is_ipv6_host( $host ) && self::has_brackets_in_request() ) ) {
+			$origin = '';
+		}
+
+		return $origin . str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), substr( $url, strlen( $origin ) ) );
+	}
+
+	/**
+	 * Whether a host is an IPv6 address, which is written in brackets.
+	 *
+	 * @param string $host - host with an optional port.
+	 *
+	 * @return bool
+	 */
+	private static function is_ipv6_host( $host ) {
+		return (bool) preg_match( '/^\[[0-9a-f.]*:[0-9a-f:.]+\](:\d+)?$/i', $host );
+	}
+
+	/**
+	 * Whether the requested URL has square brackets, encoded ones included.
+	 *
+	 * @return bool
+	 */
+	private static function has_brackets_in_request() {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only searched for brackets.
+		$request = ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' );
+
+		// Every edit of a link may decode it once more, and escaping drops the
+		// characters a URL cannot have. The pagination of a gallery reads its
+		// links back with the entities decoded.
+		for ( $depth = 0; $depth < 10; $depth++ ) {
+			if ( false !== strpbrk( $request, '[]' ) ) {
+				return true;
+			}
+
+			$decoded = preg_replace( '/[^a-z0-9\-~+_.?#=!&;,\/:%@$|*\'()\[\]\x80-\xff]/i', '', html_entity_decode( rawurldecode( $request ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+
+			if ( $decoded === $request ) {
+				return false;
+			}
+
+			$request = $decoded;
+		}
+
+		return true;
 	}
 
 	/**

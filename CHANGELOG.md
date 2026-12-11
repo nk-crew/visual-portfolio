@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+= 3.12.2 - Dec 11, 2026 =
+
+* security: fixed shortcode execution in gallery links and in Gallery Loop filter and sort dropdowns
+* **Pro:**
+* security: fixed shortcode execution in search, gallery protection and Photo Proofing
+
 = 3.12.1 - Nov 26, 2026 =
 
 * fixed editor compatibility with WordPress 7.2, including video previews and the image cropper
