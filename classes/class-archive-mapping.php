@@ -440,14 +440,18 @@ class Visual_Portfolio_Archive_Mapping {
 
 			if ( isset( $wp_query->query['vp_category'] ) ) {
 				$category = get_term_by( 'slug', $wp_query->query['vp_category'], 'portfolio_category' );
-				// translators: %s - taxonomy name.
-				$title = sprintf( esc_html__( 'Portfolio Category: %s', 'visual-portfolio' ), esc_html( ucfirst( $category->name ) ) );
+				if ( $category ) {
+					// translators: %s - taxonomy name.
+					$title = sprintf( esc_html__( 'Portfolio Category: %s', 'visual-portfolio' ), esc_html( ucfirst( $category->name ) ) );
+				}
 			}
 
 			if ( isset( $wp_query->query['portfolio_tag'] ) ) {
 				$tag = get_term_by( 'slug', $wp_query->query['portfolio_tag'], 'portfolio_tag' );
-				// translators: %s - taxonomy name.
-				$title = sprintf( esc_html__( 'Portfolio Tag: %s', 'visual-portfolio' ), esc_html( ucfirst( $tag->name ) ) );
+				if ( $tag ) {
+					// translators: %s - taxonomy name.
+					$title = sprintf( esc_html__( 'Portfolio Tag: %s', 'visual-portfolio' ), esc_html( ucfirst( $tag->name ) ) );
+				}
 			}
 		}
 		return $title;
@@ -875,6 +879,24 @@ class Visual_Portfolio_Archive_Mapping {
 	}
 
 	/**
+	 * Whether the query asks for a portfolio category or tag that does not exist.
+	 *
+	 * @param WP_Query $query - The query to check.
+	 * @return bool
+	 */
+	private static function has_unknown_term( $query ) {
+		// The front page stays a page whatever term its address carries.
+		if ( ! $query->is_tax || ( empty( $query->query['portfolio_category'] ) && empty( $query->query['portfolio_tag'] ) ) ) {
+			return false;
+		}
+
+		// The query remembers its queried object, and the archive page replaces it later.
+		$term_query = clone $query;
+
+		return ! $term_query->get_queried_object() instanceof WP_Term;
+	}
+
+	/**
 	 * Override an archive page based on passed query arguments.
 	 *
 	 * @param WP_Query $query The query to check.
@@ -911,6 +933,11 @@ class Visual_Portfolio_Archive_Mapping {
 			) &&
 			'' !== $this->archive_page && $query->is_main_query() && ! is_feed()
 		) {
+			// Left as it is, a query for an unknown term gets a 404 from WordPress.
+			if ( self::has_unknown_term( $query ) ) {
+				return;
+			}
+
 			$post_id = absint( $this->archive_page );
 			$post_id = Visual_Portfolio_3rd_WPML::get_object_id( $post_id );
 			$query->set( 'post_type', 'page' );
@@ -1649,7 +1676,7 @@ class Visual_Portfolio_Archive_Mapping {
 	 * This feature is used in third-party SEO plugins.
 	 *
 	 * @param WP_Query $query - Term Query to get term link.
-	 * @return string
+	 * @return string|null
 	 */
 	public static function get_current_term_link( $query = null ) {
 		global $wp_query;
@@ -1658,10 +1685,10 @@ class Visual_Portfolio_Archive_Mapping {
 
 		if ( isset( $query->query['portfolio_category'] ) ) {
 			$category  = get_term_by( 'slug', $query->query['portfolio_category'], 'portfolio_category' );
-			$canonical = get_term_link( $category );
+			$canonical = $category ? get_term_link( $category ) : null;
 		} elseif ( isset( $query->query['portfolio_tag'] ) ) {
 			$tag       = get_term_by( 'slug', $query->query['portfolio_tag'], 'portfolio_tag' );
-			$canonical = get_term_link( $tag );
+			$canonical = $tag ? get_term_link( $tag ) : null;
 		}
 
 		return $canonical ?? null;
@@ -1672,7 +1699,7 @@ class Visual_Portfolio_Archive_Mapping {
 	 * This feature is used in third-party SEO plugins.
 	 *
 	 * @param WP_Query $query - Term Query to get term link.
-	 * @return string
+	 * @return string|null
 	 */
 	public static function get_current_term_title( $query = null ) {
 		global $wp_query;
@@ -1681,12 +1708,16 @@ class Visual_Portfolio_Archive_Mapping {
 
 		if ( isset( $query->query['portfolio_category'] ) ) {
 			$category = get_term_by( 'slug', $query->query['portfolio_category'], 'portfolio_category' );
-			// translators: %s - taxonomy name.
-			$title = sprintf( esc_html__( 'Portfolio Category: %s', 'visual-portfolio' ), esc_html( ucfirst( $category->name ) ) );
+			if ( $category ) {
+				// translators: %s - taxonomy name.
+				$title = sprintf( esc_html__( 'Portfolio Category: %s', 'visual-portfolio' ), esc_html( ucfirst( $category->name ) ) );
+			}
 		} elseif ( isset( $query->query['portfolio_tag'] ) ) {
 			$tag = get_term_by( 'slug', $query->query['portfolio_tag'], 'portfolio_tag' );
-			// translators: %s - taxonomy name.
-			$title = sprintf( esc_html__( 'Portfolio Tag: %s', 'visual-portfolio' ), esc_html( ucfirst( $tag->name ) ) );
+			if ( $tag ) {
+				// translators: %s - taxonomy name.
+				$title = sprintf( esc_html__( 'Portfolio Tag: %s', 'visual-portfolio' ), esc_html( ucfirst( $tag->name ) ) );
+			}
 		} elseif (
 			! is_front_page() &&
 			isset( $wp_query->query_vars['original_archive_id'] ) &&
