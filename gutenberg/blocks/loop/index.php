@@ -462,10 +462,18 @@ class Visual_Portfolio_Block_Loop {
 				continue;
 			}
 
-			$html .= sprintf(
-				'<input type="hidden" name="%1$s" value="%2$s" />',
-				esc_attr( $field ),
-				esc_attr( sanitize_text_field( (string) $value ) )
+			// Core runs shortcodes over the rendered blocks, attributes
+			// included, so brackets from the URL are written as entities. The
+			// leading zero matters: core turns `&#91;` back into a bracket in
+			// what a shortcode returns.
+			$html .= str_replace(
+				array( '[', ']' ),
+				array( '&#091;', '&#093;' ),
+				sprintf(
+					'<input type="hidden" name="%1$s" value="%2$s" />',
+					esc_attr( $field ),
+					esc_attr( sanitize_text_field( (string) $value ) )
+				)
 			);
 		}
 

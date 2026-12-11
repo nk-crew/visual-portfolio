@@ -265,6 +265,142 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Brackets of the requested address stay text in the links of a gallery,
+	 * where core runs shortcodes over the rendered blocks.
+	 *
+	 * @dataProvider data_addresses_with_a_shortcode
+	 *
+	 * @param string $host  - host the request names.
+	 * @param string $query - query string.
+	 * @param string $link  - start of a link, as a browser reads it.
+	 *
+	 * @return void
+	 */
+	public function test_a_shortcode_in_the_address_stays_text_in_links( $host, $query, $link ) {
+		self::factory()->post->create_many( 2 );
+
+		$this->visit( $query );
+
+		$_SERVER['HTTP_HOST'] = $host;
+
+		$shortcode_ran = false;
+
+		add_shortcode(
+			'vp_test',
+			function () use ( &$shortcode_ran ) {
+				$shortcode_ran = true;
+			}
+		);
+
+		$html = apply_filters(
+			'the_content',
+			'<!-- wp:visual-portfolio/block {"block_id":"address","content_source":"post-based","posts_source":"post","items_count":1,"pagination":"paged","layout_elements":{"items":{"elements":["items"]},"bottom":{"elements":["pagination"],"align":"center"}}} /-->'
+		);
+
+		remove_shortcode( 'vp_test' );
+
+		$this->assertFalse( $shortcode_ran );
+		$this->assertStringContainsString( 'href="' . $link, html_entity_decode( $html ) );
+	}
+
+	/**
+	 * Addresses with a shortcode in them.
+	 *
+	 * @return array
+	 */
+	public function data_addresses_with_a_shortcode() {
+		return array(
+			'host'                              => array( '[vp_test]', 'vp_sort=title', 'http://[vp_test]/gallery/?vp_sort=title&vp_page=2"' ),
+			'parameter beside the site address' => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5Bvp_test%2F%5D=1&c%5D=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B[vp_test/%5D=1&c]=1&vp_page=2"' ),
+			'parameter with a line break'       => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5%0dBvp_test%2F%5D=1&c%5%0dD=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B[vp_test/%5D=1&c]=1&vp_page=2"' ),
+		);
+	}
+
+	/**
+	 * Brackets of the query string are text in a link wherever a rewrite of the
+	 * link, such as the one of the archive page, moves them.
+	 *
+	 * @return void
+	 */
+	public function test_brackets_of_the_query_stay_text_in_a_rewritten_link() {
+		$this->visit( 'a%255Bvp_test%255D=1' );
+
+		$this->assertSame( 'http://example.org&#091;vp_test&#093;/', esc_url( 'http://example.org[vp_test]/' ) );
+	}
+
+	/**
+	 * A shortcode an author wrote as the host of a link still runs.
+	 *
+	 * @return void
+	 */
+	public function test_a_shortcode_an_author_wrote_as_a_host_runs() {
+		$this->visit( 'vp_sort=title' );
+
+		add_shortcode(
+			'vp_test',
+			function () {
+				return 'other.example';
+			}
+		);
+
+		$link = do_shortcode( '<a href="' . esc_url( 'http://[vp_test]/about/' ) . '">' );
+
+		remove_shortcode( 'vp_test' );
+
+		$this->assertSame( '<a href="http://other.example/about/">', $link );
+	}
+
+	/**
+	 * Brackets of a host the request writes as entities are text as well. The
+	 * pagination of a gallery reads its links back with entities decoded, and
+	 * prints them again.
+	 *
+	 * @dataProvider data_hosts_with_an_encoded_shortcode
+	 *
+	 * @param string $host - host the request names.
+	 *
+	 * @return void
+	 */
+	public function test_brackets_of_an_encoded_host_stay_text( $host ) {
+		$this->visit();
+
+		$_SERVER['HTTP_HOST'] = $host;
+
+		$this->assertSame( 'http://&#091;vp_test&#093;/portfolio/page/2/', esc_url( 'http://[vp_test]/portfolio/page/2/' ) );
+	}
+
+	/**
+	 * Hosts that name a shortcode without writing its brackets.
+	 *
+	 * @return array
+	 */
+	public function data_hosts_with_an_encoded_shortcode() {
+		return array(
+			'decimal'     => array( '&#91;vp_test&#93;' ),
+			'padded'      => array( '&#091;vp_test&#093;' ),
+			'hexadecimal' => array( '&#x5B;vp_test&#x5D;' ),
+			'named'       => array( '&lsqb;vp_test&rsqb;' ),
+			'percent'     => array( '%5Bvp_test%5D' ),
+		);
+	}
+
+	/**
+	 * An address on an IPv6 host stays as it is, such as the one of an image
+	 * on another server, for scripts too.
+	 *
+	 * @return void
+	 */
+	public function test_the_address_of_an_ipv6_site_stays_as_it_is() {
+		$this->visit( 'tags%5B%5D=a' );
+
+		$_SERVER['HTTP_HOST'] = '[::1]:8080';
+
+		$url = esc_url( 'http://[::1]:8080/photo.jpg' );
+
+		$this->assertSame( 'http://[::1]:8080/photo.jpg', $url );
+	}
+
+	/**
 	 * The query hooks learn which loop asks.
 	 *
 	 * @return void
