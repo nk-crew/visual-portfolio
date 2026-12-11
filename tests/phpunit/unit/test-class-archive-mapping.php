@@ -138,6 +138,113 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An archive address answers 404 for a term that does not exist, and the
+	 * archive page for one that does.
+	 *
+	 * @dataProvider term_addresses
+	 * @param string $address - Requested path.
+	 * @param bool   $found   - Whether the address exists.
+	 * @return void
+	 */
+	public function test_term_address_answers_404_only_for_an_unknown_term( $address, $found ) {
+		global $wp_rewrite;
+
+		$previous_rewrite = $wp_rewrite;
+		$wp_rewrite       = new WP_Rewrite();
+
+		try {
+			$archive = self::factory()->post->create(
+				array(
+					'post_type'   => 'page',
+					'post_name'   => 'portfolio',
+					'post_status' => 'publish',
+				)
+			);
+			update_post_meta( $archive, '_vp_post_type_mapped', 'portfolio' );
+			update_option(
+				'vp_general',
+				array(
+					'register_portfolio_post_type' => 'on',
+					'portfolio_archive_page'       => $archive,
+				)
+			);
+			$this->set_permalink_structure( '/%postname%/' );
+
+			$post_type = new Visual_Portfolio_Custom_Post_Type();
+			$post_type->add_custom_post_type();
+			$mapping = new Visual_Portfolio_Archive_Mapping();
+			$mapping->init();
+
+			self::factory()->term->create( array( 'taxonomy' => 'portfolio_category', 'slug' => 'wildlife' ) );
+			self::factory()->term->create( array( 'taxonomy' => 'portfolio_category', 'slug' => 'nature' ) );
+			self::factory()->term->create( array( 'taxonomy' => 'portfolio_tag', 'slug' => 'red' ) );
+			flush_rewrite_rules( false );
+
+			$this->go_to( home_url( $address ) );
+
+			$this->assertSame( ! $found, is_404() );
+			$this->assertSame( $found ? $archive : 0, (int) get_query_var( 'page_id' ) );
+		} finally {
+			$wp_rewrite = $previous_rewrite;
+		}
+	}
+
+	/**
+	 * Category and tag addresses, and whether they exist.
+	 *
+	 * @return array
+	 */
+	public function term_addresses() {
+		return array(
+			'empty category'           => array( '/portfolio-category/wildlife/', true ),
+			'page of a category'       => array( '/portfolio-category/wildlife/page/2/', true ),
+			'two categories'           => array( '/portfolio-category/wildlife,nature/', true ),
+			'tag'                      => array( '/portfolio-tag/red/', true ),
+			'unknown category'         => array( '/portfolio-category/x/', false ),
+			'page of unknown category' => array( '/portfolio-category/x/page/2/', false ),
+			'unknown tag'              => array( '/portfolio-tag/x/', false ),
+			'page of unknown tag'      => array( '/portfolio-tag/x/page/2/', false ),
+			'unknown tag on archive'   => array( '/portfolio/?portfolio_tag=x', false ),
+		);
+	}
+
+	/**
+	 * SEO plugins print the canonical URL as a string, so an address whose term
+	 * does not exist keeps the URL and the title they already have.
+	 *
+	 * @dataProvider unknown_term_queries
+	 * @param array $query - Query of the request.
+	 * @return void
+	 */
+	public function test_unknown_term_keeps_the_canonical_url_and_title( $query ) {
+		global $wp_query;
+
+		$wp_query->query = $query;
+
+		$this->assertSame( 'https://example.org/item/', Visual_Portfolio_Archive_Mapping::get_canonical( 'https://example.org/item/' ) );
+		$this->assertNull( Visual_Portfolio_Archive_Mapping::get_current_term_title() );
+	}
+
+	/**
+	 * Queries that name a term that does not exist.
+	 *
+	 * @return array
+	 */
+	public function unknown_term_queries() {
+		return array(
+			'category'                => array( array( 'portfolio_category' => 'x' ) ),
+			'tag'                     => array( array( 'portfolio_tag' => 'x' ) ),
+			'item without a category' => array(
+				array(
+					'post_type'          => 'portfolio',
+					'name'               => 'item',
+					'portfolio_category' => 'no-portfolio_category',
+				),
+			),
+		);
+	}
+
+	/**
 	 * Saving a portfolio base must preserve static paths and repair a post name base.
 	 *
 	 * @dataProvider saved_portfolio_bases
