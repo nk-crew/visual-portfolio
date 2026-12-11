@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Visual Portfolio
  * Description:  Gallery and portfolio plugin with gallery blocks and layouts for the editor.
- * Version:      3.12.1
+ * Version:      3.12.2
  * Requires at least: 6.6
  * Plugin URI:   https://www.visualportfolio.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=byline
  * Author:       Visual Portfolio Team
@@ -80,7 +80,7 @@ if (
 unset( $vpf_active_plugins );
 
 if ( ! defined( 'VISUAL_PORTFOLIO_VERSION' ) ) {
-	define( 'VISUAL_PORTFOLIO_VERSION', '3.12.1' );
+	define( 'VISUAL_PORTFOLIO_VERSION', '3.12.2' );
 }
 
 if ( ! class_exists( 'Visual_Portfolio' ) ) :

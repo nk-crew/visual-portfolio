@@ -6,7 +6,7 @@
 * Requires at least: 6.6
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 3.12.1
+* Stable tag: 3.12.2
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -338,6 +338,12 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 
 **[See the full, up-to-date changelog](https://visual-portfolio.poise.support/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
 
+= 3.12.2 - Dec 11, 2026 =
+
+* security: fixed shortcode execution in gallery links and in Gallery Loop filter and sort dropdowns
+* **Pro:**
+* security: fixed shortcode execution in search, gallery protection and Photo Proofing
+
 = 3.12.1 - Nov 26, 2026 =
 
 * fixed editor compatibility with WordPress 7.2, including video previews and the image cropper
@@ -527,18 +533,5 @@ For more information, feel free to visit [Visual Portfolio official website](htt
 
 * changed Visual Portfolio to stay active next to Visual Portfolio Pro instead of being deactivated
 * fixed Pro gallery templates and styles being ignored on networks where Visual Portfolio and Visual Portfolio Pro are activated at different scopes
-
-= 3.8.0 - Aug 26, 2026 =
-
-* added Gallery Item blocks for building the item template inside the experimental Gallery Loop: Image, Title, Description, Date, Author, Categories, Read More, Cover and Meta
-* added WordPress 7.1 compatibility
-* improved gallery loading speed on portfolios with many images
-* fixed Load More fetching the next page and adding nothing, on sites whose markup contains `<body` inside inline CSS or JavaScript
-* fixed the block editor preview jumping while it resized
-* fixed the Elementor widget preview rendering without its styles
-* raised the minimum PHP requirement to 7.4
-* **Pro:**
-* added Gallery Loop support to every Pro source, so social streams, protected galleries and Pro layouts work inside the new blocks
-* fixed YouTube video backgrounds asking some visitors to sign in before playing
 
 Further changelog entries can be found in the [CHANGELOG.md](https://github.com/nk-crew/visual-portfolio/blob/release-3.12.x/CHANGELOG.md) file.
