@@ -493,12 +493,11 @@ class Visual_Portfolio_Block_Loop {
 			}
 
 			// Core runs shortcodes over the rendered blocks, attributes
-			// included, so brackets from the URL are written as entities. The
-			// leading zero matters: core turns `&#91;` back into a bracket in
-			// what a shortcode returns.
+			// included, so brackets from the URL are written as entities, in the
+			// form `Visual_Portfolio_Security::encode_url_brackets()` explains.
 			$html .= str_replace(
 				array( '[', ']' ),
-				array( '&#091;', '&#093;' ),
+				array( '&#x5B;', '&#x5D;' ),
 				sprintf(
 					'<input type="hidden" name="%1$s" value="%2$s" />',
 					esc_attr( $field ),

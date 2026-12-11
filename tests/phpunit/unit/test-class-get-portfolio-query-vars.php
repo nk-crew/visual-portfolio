@@ -325,7 +325,7 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 	public function test_brackets_of_the_query_stay_text_in_a_rewritten_link() {
 		$this->visit( 'a%255Bvp_test%255D=1' );
 
-		$this->assertSame( 'http://example.org&#091;vp_test&#093;/', esc_url( 'http://example.org[vp_test]/' ) );
+		$this->assertSame( 'http://example.org&#x5B;vp_test&#x5D;/', esc_url( 'http://example.org[vp_test]/' ) );
 	}
 
 	/**
@@ -366,7 +366,7 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 
 		$_SERVER['HTTP_HOST'] = $host;
 
-		$this->assertSame( 'http://&#091;vp_test&#093;/portfolio/page/2/', esc_url( 'http://[vp_test]/portfolio/page/2/' ) );
+		$this->assertSame( 'http://&#x5B;vp_test&#x5D;/portfolio/page/2/', esc_url( 'http://[vp_test]/portfolio/page/2/' ) );
 	}
 
 	/**

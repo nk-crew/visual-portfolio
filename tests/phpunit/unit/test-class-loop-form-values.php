@@ -172,6 +172,43 @@ class ClassLoopFormValues extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A gallery whose markup a shortcode filters before it returns it, such as
+	 * a card of a theme, in content that runs shortcodes again.
+	 *
+	 * @return void
+	 */
+	public function test_a_shortcode_in_the_query_string_stays_text_after_kses() {
+		if ( '7.1' === substr( get_bloginfo( 'version' ), 0, 3 ) ) {
+			$this->markTestSkipped( 'WordPress 7.1 decodes every entity of an attribute in wp_kses().' );
+		}
+
+		$_GET = array( 'zz' => '[vp_test id=url]' );
+
+		add_shortcode(
+			'vp_card',
+			function () {
+				return wp_kses(
+					do_blocks( $this->get_loop( self::SORT ) ),
+					array(
+						'input' => array(
+							'type'  => true,
+							'name'  => true,
+							'value' => true,
+						),
+					)
+				);
+			}
+		);
+
+		$html = do_shortcode( do_shortcode( '[vp_card]' ) );
+
+		remove_shortcode( 'vp_card' );
+
+		$this->assertSame( array(), $this->shortcodes );
+		$this->assertSame( array( array( 'zz', '[vp_test id=url]' ) ), $this->read_hidden_inputs( $html ) );
+	}
+
+	/**
 	 * The rest of the query string reaches the next request under the same
 	 * names, with the same values, arrays included.
 	 *
