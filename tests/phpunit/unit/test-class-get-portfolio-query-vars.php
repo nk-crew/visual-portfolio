@@ -304,15 +304,56 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Links of a gallery whose markup a shortcode filters before it returns it,
+	 * such as a card of a theme, in content that runs shortcodes again.
+	 * `wp_kses()` of WordPress 7.1 decodes every entity of an attribute.
+	 *
+	 * @dataProvider data_addresses_with_a_shortcode
+	 *
+	 * @param string $host  - host the request names.
+	 * @param string $query - query string.
+	 * @param string $link  - start of a link, as a browser reads it.
+	 *
+	 * @return void
+	 */
+	public function test_a_shortcode_in_the_address_stays_text_in_links_after_kses( $host, $query, $link ) {
+		self::factory()->post->create_many( 2 );
+
+		$this->visit( $query );
+
+		$_SERVER['HTTP_HOST'] = $host;
+
+		$shortcode_ran = false;
+
+		add_shortcode(
+			'vp_test',
+			function () use ( &$shortcode_ran ) {
+				$shortcode_ran = true;
+			}
+		);
+
+		$html = do_shortcode(
+			wp_kses_post(
+				do_blocks( '<!-- wp:visual-portfolio/block {"block_id":"address","content_source":"post-based","posts_source":"post","items_count":1,"pagination":"paged","layout_elements":{"items":{"elements":["items"]},"bottom":{"elements":["pagination"],"align":"center"}}} /-->' )
+			)
+		);
+
+		remove_shortcode( 'vp_test' );
+
+		$this->assertFalse( $shortcode_ran );
+		$this->assertStringContainsString( 'href="' . $link, html_entity_decode( $html ) );
+	}
+
+	/**
 	 * Addresses with a shortcode in them.
 	 *
 	 * @return array
 	 */
 	public function data_addresses_with_a_shortcode() {
 		return array(
-			'host'                              => array( '[vp_test]', 'vp_sort=title', 'http://[vp_test]/gallery/?vp_sort=title&vp_page=2"' ),
-			'parameter beside the site address' => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5Bvp_test%2F%5D=1&c%5D=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B[vp_test/%5D=1&c]=1&vp_page=2"' ),
-			'parameter with a line break'       => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5%0dBvp_test%2F%5D=1&c%5%0dD=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B[vp_test/%5D=1&c]=1&vp_page=2"' ),
+			'host'                              => array( '[vp_test]', 'vp_sort=title', 'http://%5Bvp_test%5D/gallery/?vp_sort=title&vp_page=2"' ),
+			'parameter beside the site address' => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5Bvp_test%2F%5D=1&c%5D=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B%5Bvp_test/%5D=1&c%5D=1&vp_page=2"' ),
+			'parameter with a line break'       => array( 'example.org', 'a%5Bhttp%3A%2F%2Fexample.org%5D=1&b%5B%5%0dBvp_test%2F%5D=1&c%5%0dD=1', 'http://example.org/gallery/?a%5Bhttp://example.org%5D=1&b%5B%5Bvp_test/%5D=1&c%5D=1&vp_page=2"' ),
 		);
 	}
 
@@ -325,7 +366,7 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 	public function test_brackets_of_the_query_stay_text_in_a_rewritten_link() {
 		$this->visit( 'a%255Bvp_test%255D=1' );
 
-		$this->assertSame( 'http://example.org&#x5B;vp_test&#x5D;/', esc_url( 'http://example.org[vp_test]/' ) );
+		$this->assertSame( 'http://example.org%5Bvp_test%5D/', esc_url( 'http://example.org[vp_test]/' ) );
 	}
 
 	/**
@@ -366,7 +407,7 @@ class ClassGetPortfolioQueryVars extends WP_UnitTestCase {
 
 		$_SERVER['HTTP_HOST'] = $host;
 
-		$this->assertSame( 'http://&#x5B;vp_test&#x5D;/portfolio/page/2/', esc_url( 'http://[vp_test]/portfolio/page/2/' ) );
+		$this->assertSame( 'http://%5Bvp_test%5D/portfolio/page/2/', esc_url( 'http://[vp_test]/portfolio/page/2/' ) );
 	}
 
 	/**
