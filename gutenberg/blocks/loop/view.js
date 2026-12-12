@@ -26,8 +26,9 @@ const PAGINATION_SELECTOR = '.vp-block-loop-pagination';
 const TRIGGER_SELECTOR = '.vp-block-loop-pagination-trigger';
 const END_SELECTOR = '.vp-block-loop-pagination-end';
 const RANGE_SELECTOR = '.vp-block-loop-query-total[data-vp-range-text]';
-const THUMBS_SELECTOR = '.vp-block-loop-carousel-thumbnails';
-const THUMB_SELECTOR = '.vp-block-loop-carousel-thumb';
+const SLIDE_CONTROLS_SELECTOR =
+	'.vp-block-loop-carousel-thumbnails, [data-vp-carousel-control][data-vp-append-slides]';
+const SLIDE_TARGET_SELECTOR = ':scope > [data-vp-slide]';
 
 // What a fetch of the next page came to. Only the infinite observer reads them:
 // it has to know whether asking again could ever answer differently.
@@ -461,20 +462,15 @@ function advanceRanges(loop, nextLoop) {
 }
 
 /**
- * Give every Carousel Thumbnails strip of a loop the thumbnails of the page
- * just loaded.
- *
- * The fetched page rendered a strip for its own items, with the pictures,
- * sizes and loading attributes the server gives this one, so its buttons are
- * moved over and only renamed: the slides they name follow the ones already
- * here.
+ * Each strip renders one target per slide, numbered from zero on every
+ * page. Keep the server markup, but count from the end of the current strip.
  *
  * @param {HTMLElement} loop     Loop wrapper.
  * @param {HTMLElement} nextLoop Loop of the fetched page.
  */
-function advanceThumbnails(loop, nextLoop) {
+function advanceSlideControls(loop, nextLoop) {
 	const own = (root) =>
-		Array.from(root.querySelectorAll(THUMBS_SELECTOR)).filter(
+		Array.from(root.querySelectorAll(SLIDE_CONTROLS_SELECTOR)).filter(
 			(strip) => strip.closest(LOOP_SELECTOR) === root
 		);
 	const nextStrips = own(nextLoop);
@@ -482,29 +478,34 @@ function advanceThumbnails(loop, nextLoop) {
 	own(loop).forEach((strip, index) => {
 		const next = nextStrips[index];
 
-		if (!next) {
+		if (
+			!next ||
+			next.dataset.vpCarouselControl !== strip.dataset.vpCarouselControl
+		) {
 			return;
 		}
 
-		const offset = strip.querySelectorAll(THUMB_SELECTOR).length;
-		const label = strip.dataset.vpThumbLabel || '';
-		const added = Array.from(next.querySelectorAll(THUMB_SELECTOR));
+		const offset = strip.querySelectorAll(SLIDE_TARGET_SELECTOR).length;
+		const label = strip.dataset.vpThumbLabel;
+		const added = Array.from(next.querySelectorAll(SLIDE_TARGET_SELECTOR));
 
-		added.forEach((thumb, position) => {
+		added.forEach((target, position) => {
 			const slide = offset + position;
 
-			thumb.dataset.vpSlide = String(slide);
-			thumb.setAttribute('aria-current', 'false');
-			thumb.setAttribute(
-				'aria-label',
-				label.replace('%d', String(slide + 1))
-			);
-			strip.appendChild(thumb);
+			target.dataset.vpSlide = String(slide);
+			target.setAttribute('aria-current', 'false');
+			if (label) {
+				target.setAttribute(
+					'aria-label',
+					label.replace('%d', String(slide + 1))
+				);
+			}
+			strip.appendChild(target);
 		});
 
 		registerUndo(loop, () => {
-			added.forEach((thumb) => {
-				thumb.remove();
+			added.forEach((target) => {
+				target.remove();
 			});
 		});
 	});
@@ -631,7 +632,7 @@ async function loadNextPage(trigger, context, byClick) {
 			}
 		});
 		advanceRanges(loop, nextLoop);
-		advanceThumbnails(loop, nextLoop);
+		advanceSlideControls(loop, nextLoop);
 		refreshLayout(list);
 
 		const shift = shown ? shown.getBoundingClientRect().top - shownTop : 0;
