@@ -217,14 +217,20 @@ test.describe('Gallery Item Image toolbar', () => {
 
 		const attachments = [image, spare, third, fourth];
 
-		await editor.insertBlock(
-			getLoopBlock({
-				queryType: 'images',
-				imagesQuery: {
-					images: attachments.map(({ id }) => ({ id })),
-				},
-			})
-		);
+		const loop = getLoopBlock({
+			queryType: 'images',
+			imagesQuery: {
+				images: attachments.map(({ id }, index) => ({
+					id,
+					title: `Photo ${index + 1}`,
+				})),
+			},
+		});
+		loop.innerBlocks[0].innerBlocks.push({
+			name: 'visual-portfolio/item-title',
+			attributes: { className: 'is-style-vp-numbered' },
+		});
+		await editor.insertBlock(loop);
 
 		const canvas = getEditorCanvas(page, editor);
 
@@ -254,6 +260,13 @@ test.describe('Gallery Item Image toolbar', () => {
 		await expect
 			.poll(() => getShownOrder(canvas, attachments))
 			.toEqual([image.id, third.id, spare.id, fourth.id]);
+
+		await expect(canvas.locator('.vp-item-number:visible')).toHaveText([
+			'01',
+			'02',
+			'03',
+			'04',
+		]);
 
 		// Two more, both read off the gallery the click before left.
 		await toolbar.getByRole('button', { name: 'Move right' }).click();

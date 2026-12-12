@@ -33,6 +33,7 @@
 			"default": {}
 		}
 	},
+	"styles": [{ "name": "vp-underline", "label": "Animated underline" }],
 	"example": {
 		"viewportWidth": 350
 	},

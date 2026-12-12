@@ -239,6 +239,31 @@ $caption: ":is(.wp-block-visual-portfolio-item-title, .wp-block-visual-portfolio
 	}
 }
 
+:is(.wp-block-visual-portfolio-item-categories, .wp-block-visual-portfolio-item-title).is-style-vp-underline a {
+	text-decoration: none;
+}
+
+.wp-block-visual-portfolio-item-categories.is-style-vp-underline a,
+.wp-block-visual-portfolio-item-title.is-style-vp-underline .vp-item-title-text {
+	background-image: linear-gradient(currentcolor, currentcolor);
+	background-position: left bottom;
+	background-repeat: no-repeat;
+	background-size: 0% 1px;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: background-size 280ms cubic-bezier(0.22, 0.75, 0.22, 1);
+	}
+}
+
+.wp-block-visual-portfolio-item-categories.is-style-vp-underline a:is(:hover, :focus-visible),
+.wp-block-visual-portfolio-item-title.is-style-vp-underline:is(:hover, :has(:focus-visible)) .vp-item-title-text,
+#{$item}:has(
+	:is(.wp-block-visual-portfolio-item-image, .wp-block-visual-portfolio-item-cover):hover,
+	:is(.wp-block-visual-portfolio-item-image, .wp-block-visual-portfolio-item-cover) :focus-visible
+) .is-style-vp-underline .vp-item-title-text {
+	background-size: 100% 1px;
+}
+
 // The loop is fetching its next state. The controls stay clickable - a second
 // click aborts the first request and starts over.
 .vp-is-loading .wp-block-visual-portfolio-item-template {

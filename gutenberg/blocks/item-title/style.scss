@@ -15,3 +15,23 @@
 		text-decoration: inherit;
 	}
 }
+
+.wp-block-visual-portfolio-item-title .vp-numbered-title {
+	display: inline-flex;
+	max-width: 100%;
+	vertical-align: top;
+	align-items: flex-start;
+	gap: 12px;
+
+	> a,
+	> span {
+		text-box: trim-start cap alphabetic;
+	}
+
+	> .vp-item-number {
+		flex: none;
+		font: 12px monospace;
+		letter-spacing: normal;
+		opacity: 0.65;
+	}
+}

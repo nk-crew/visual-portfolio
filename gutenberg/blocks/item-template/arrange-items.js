@@ -108,6 +108,7 @@ export function arrangeItems({ items, answeredQuery, query }) {
 		return null;
 	}
 
+	const positions = new Map(keys.map((key, index) => [key, index + 1]));
 	const { orderBy = 'default', order = 'asc' } = rest;
 	let shown;
 
@@ -130,14 +131,15 @@ export function arrangeItems({ items, answeredQuery, query }) {
 		// them, and a descending one compares that order as text.
 		return null;
 	} else {
-		const remaining = new Set(keys);
-
-		shown = Array.from(known.keys()).filter((key) => remaining.has(key));
+		shown = Array.from(known.keys()).filter((key) => positions.has(key));
 	}
 
 	const arranged = shown
 		.filter((key) => known.has(key))
-		.map((key) => known.get(key));
+		.map((key) => ({
+			...known.get(key),
+			'vp/itemNumber': positions.get(key),
+		}));
 
 	// Nothing known left to show is not an empty gallery: the answer brings
 	// what comes next, and until then the items in hand stay.
