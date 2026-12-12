@@ -4,12 +4,15 @@ const { globSync } = require('glob');
 const vendorFiles = require('./vendor-files');
 
 function getRuntimeFiles() {
-	const templateStyles = globSync('templates/**/style.scss', {
-		posix: true,
-	}).flatMap((file) => [
-		file.replace(/\.scss$/, '.css'),
-		file.replace(/\.scss$/, '-rtl.css'),
-	]);
+	const styleEntries = [
+		'build/assets/css/main',
+		'build/assets/admin/pages/saved-layouts',
+		'build/gutenberg/index',
+		'build/gutenberg/blocks/loop/style',
+		...globSync('templates/**/style.scss', { posix: true }).map((file) =>
+			file.replace(/\.scss$/, '')
+		),
+	];
 
 	return [
 		'build/assets/js/main.js',
@@ -21,7 +24,10 @@ function getRuntimeFiles() {
 		'build/gutenberg/blocks/loop/view.js',
 		'build/gutenberg/blocks/loop/view.asset.php',
 		...vendorFiles.map(({ destination }) => destination),
-		...templateStyles,
+		...styleEntries.flatMap((entry) => [
+			`${entry}.css`,
+			`${entry}-rtl.css`,
+		]),
 	];
 }
 
