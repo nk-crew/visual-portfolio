@@ -28,6 +28,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install SVN
         run: |
@@ -35,8 +38,15 @@ jobs:
           sudo apt-get install -y subversion
 
       - name: Check that the readme targets the published version
+        id: published
+        env:
+          BEFORE: ${{ github.event.before }}
         shell: bash
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- . ':!readme.txt' ':!.wordpress-org/**' ':!*.md'; then
+            echo "The push includes plugin changes. The release workflow will publish the readme."
+            exit 0
+          fi
           stable_tag_pattern='s/^([*+-][[:space:]]+)?Stable tag:[[:space:]]+([^[:space:]]+)[[:space:]]*$/\2/p'
           local_tag=$(sed -nE "$stable_tag_pattern" readme.txt)
           published_tag=$(svn cat https://plugins.svn.wordpress.org/visual-portfolio/trunk/readme.txt | sed -nE "$stable_tag_pattern")
@@ -44,8 +54,10 @@ jobs:
             echo "::error::The local readme must use the current WordPress.org stable tag."
             exit 1
           fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: WordPress.org plugin asset/readme update
+        if: steps.published.outputs.ready == 'true'
         uses: nk-crew/action-wordpress-plugin-asset-update@develop
         env:
           SLUG: visual-portfolio
