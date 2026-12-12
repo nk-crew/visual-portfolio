@@ -1,5 +1,5 @@
 {
-  "bootstrap": "npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env && npm run build",
+  "bootstrap": "npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env",
   "servers": [
     {
       "name": "dev",

@@ -86,10 +86,11 @@ test, and check again after restoring it. A restart can leave a manual `wp-confi
 
 ## Worktrees
 
-Parallel work happens in `git worktree` checkouts. The setup in `.claude/worktree.json`
-installs dependencies and builds the assets. In a checkout without that setup, run
-`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env` and
-`npm run build`. Use `npm run env:start` when you need WordPress.
+Parallel work happens in `git worktree` checkouts. Run
+`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup` in a fresh checkout.
+It installs dependencies and starts WordPress. The setup in `.claude/worktree.json`
+installs dependencies only. `npm run env:start` and `npm run play` build any missing
+runtime assets before starting WordPress.
 
 `wp-env` already gives every checkout its own containers and database. Ports are the
 only thing that would collide, so linked worktrees automatically get their own pair

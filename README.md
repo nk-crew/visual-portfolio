@@ -43,13 +43,12 @@ Visual Portfolio provides powerful tools to showcase your works and photo galler
 Clone the repository, then run:
 
 ```bash
-npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env
-npm run build
-npm run env:start
+npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup
 ```
 
-The same setup works in a fresh `git worktree`. Run the build before opening WordPress
-or running the tests. Compiled assets are generated locally and in CI.
+The same setup works in a fresh `git worktree`. It installs dependencies, builds
+the plugin, and starts WordPress. For development without Docker, pass `--no-env`
+to the setup command and run `npm run play`.
 
 ### Development Commands
 
