@@ -28,11 +28,11 @@ runs:
           uses: actions/cache@v4
           with:
               path: node_modules
-              key: node_modules-${{ runner.os }}-${{ steps.node-version.outputs.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
+              key: node_modules-with-peers-${{ runner.os }}-${{ steps.node-version.outputs.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
 
         - name: Install npm dependencies
           if: ${{ steps.cache-node_modules.outputs.cache-hit != 'true' }}
-          run: npm ci --no-audit --prefer-offline --legacy-peer-deps
+          run: npm ci --no-audit --prefer-offline
           shell: bash
 
         # On cache hit, we run the post-install script to match the native `npm ci` behavior.

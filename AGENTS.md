@@ -10,7 +10,7 @@ WordPress plugin: portfolio / gallery layouts and Gutenberg integration. PHP bac
 
 - PHP (project minimum in `composer.json` / readme), WPCS
 - JS/React (Gutenberg), SCSS, `@wordpress/scripts`
-- Sources: `assets/`, `gutenberg/`, `classes/`; compiled assets in `build/`
+- Sources: `assets/`, `gutenberg/`, `classes/`; compiled assets in `build/`, `templates/` and `assets/vendor/`
 
 ## Rules
 
@@ -22,7 +22,7 @@ WordPress plugin: portfolio / gallery layouts and Gutenberg integration. PHP bac
   script is worth writing only when nothing in the plugin, WordPress or the
   browser already does it — say so in the code when that is the case.
 - WordPress: sanitize/escape; AJAX with nonces; capability checks.
-- `build/` is generated — edit sources, never the bundles.
+- Edit the sources. Build outputs and generated translation catalogs are ignored by Git.
 - AI agents reach the Gallery Loop through the abilities in `classes/class-abilities.php`.
   A change to what a loop can be made of (a block attribute, a layout type, a content
   source, a default the editor applies) changes them in the same diff;
@@ -87,10 +87,10 @@ test, and check again after restoring it. A restart can leave a manual `wp-confi
 ## Worktrees
 
 Parallel work happens in `git worktree` checkouts. Run
-`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup` once in a fresh
-worktree; it installs dependencies and starts an isolated environment (`--no-env` skips
-the start). `.claude/worktree.json` runs it with `--no-env` for the worktrees Claude Code
-creates, so there only `npm run env:start` is left.
+`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup` in a fresh checkout.
+It installs dependencies and starts WordPress. The setup in `.claude/worktree.json`
+installs dependencies only. `npm run env:start` and `npm run play` build any missing
+runtime assets before starting WordPress.
 
 `wp-env` already gives every checkout its own containers and database. Ports are the
 only thing that would collide, so linked worktrees automatically get their own pair
@@ -99,8 +99,8 @@ only thing that would collide, so linked worktrees automatically get their own p
 
 ## CI
 
-`npm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
+`npm run ci:local` is the gate before a pull request. It builds and verifies the release ZIP,
+then runs the linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
 the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
@@ -108,6 +108,9 @@ WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk
 failure does not block the deploy. After any other failure the release is not
 out: rerun a flaky failure with `gh run rerun <run-id> --failed`, and release a
 real fix as a new version.
+
+Readme and directory asset updates use the published stable tag. They copy only
+`readme.txt` and `.wordpress-org/`; the tagged release workflow publishes the plugin files.
 
 ## WordPress.org changelog
 

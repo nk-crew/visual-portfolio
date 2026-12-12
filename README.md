@@ -45,8 +45,9 @@ Clone the repository, then run:
 npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup
 ```
 
-That installs dependencies and starts a local WordPress environment. The same command
-prepares a fresh `git worktree`.
+The same setup works in a fresh `git worktree`. It installs dependencies, builds
+the plugin, and starts WordPress. For development without Docker, pass `--no-env`
+to the setup command and run `npm run play`.
 
 ### Development Commands
 
@@ -57,9 +58,15 @@ npm run dev
 # Build for production
 npm run build
 
-# Create plugin zip
+# Create an installable ZIP (stop the watch build first)
 npm run build:prod
 ```
+
+`npm run build:prod` (also available as `npm run zip`) makes a clean build,
+regenerates the translation catalogs, and verifies `dist-zip/visual-portfolio.zip`.
+The WordPress.org release workflow runs the same command and publishes the files
+staged in `dist-zip/visual-portfolio/`. Install the published plugin from WordPress.org
+or use the built ZIP. GitHub's automatic source archives require a build.
 
 ### Code Quality
 

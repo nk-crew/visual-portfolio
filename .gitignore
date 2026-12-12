@@ -23,14 +23,20 @@ coverage
 # Plugin ZIP production build
 dist-zip
 
-# Webpack dev build
-build/**/runtime*
-build/**/*.hot-update.json
-build/**/*.hot-update.js
-build/**/*.hot-update.js.map
-
-# Compiled binary addons (https://nodejs.org/api/addons.html)
-build/Release
+# Generated plugin assets and translation catalogs
+/build/
+/templates/**/style.css
+/templates/**/style-rtl.css
+/assets/vendor/fancybox/
+/assets/vendor/flickr-justified-gallery/
+/assets/vendor/isotope-layout/
+/assets/vendor/lazysizes/
+/assets/vendor/photoswipe/
+/assets/vendor/reuse-carousel/
+/assets/vendor/simplebar/
+/assets/vendor/swiper/
+/languages/visual-portfolio.json
+/languages/visual-portfolio.pot
 
 # Composer directories. Anchored: an unanchored `vendor` also swallows
 # `assets/vendor/`, where the vendored front-end libraries live. No trailing

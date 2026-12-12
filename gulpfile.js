@@ -3,11 +3,13 @@ const path = require('path');
 const gulp = require('gulp');
 const zip = require('gulp-zip');
 const del = require('del');
+const { globSync } = require('glob');
 const changeFileContent = require('gulp-change-file-content');
 const yargs = require('yargs');
 const parseVersionString = require('parse-version-string').default;
 
 const pkg = require('./package.json');
+const vendorFiles = require('./build-tools/vendor-files');
 
 const currentVersion = pkg.version;
 const currentVersionData = parseVersionString(pkg.version);
@@ -27,15 +29,22 @@ const bumpFiles = {
 
 const zipPluginName = 'visual-portfolio';
 const zipDist = 'dist-zip';
+const vendorDestinations = vendorFiles.map(({ destination }) => destination);
 const zipFiles = [
-	'assets/**/*',
+	'assets/{admin,css,images,js}/**/*',
+	'assets/vendor/{conditionize,select2,swiper-5-3-6}/**/*',
+	'assets/vendor/readme.md',
+	...vendorDestinations,
 	'classes/**/*',
 	'gutenberg/**/*',
 	'templates/**/*',
 	'vendors/**/*',
 	'build/**/*',
-	'languages/**/*',
+	'languages/visual-portfolio.pot',
+	'languages/visual-portfolio.json',
 	'index.php',
+	'uninstall.php',
+	'CHANGELOG.md',
 	'class-visual-portfolio.php',
 	'LICENSE.txt',
 	'README.md',
@@ -113,18 +122,26 @@ gulp.task('bump', (done) => {
 });
 
 gulp.task('zip-clean', () => {
-	return del(`${zipDist}/**`, { force: true });
+	return del([
+		zipDist,
+		'build',
+		'templates/**/style{,-rtl}.css',
+		...vendorDestinations,
+	]);
 });
 
 gulp.task('zip-copy-files', () => {
 	return gulp
-		.src(zipFiles, { base: './', encoding: false })
-		.pipe(gulp.dest(`dist-zip/${zipPluginName}`));
+		.src(globSync(zipFiles, { nodir: true, posix: true }), {
+			base: './',
+			encoding: false,
+		})
+		.pipe(gulp.dest(`${zipDist}/${zipPluginName}`));
 });
 
 gulp.task('zip-pack', () => {
 	return gulp
-		.src(`${zipDist}/**/*`, {
+		.src(`${zipDist}/${zipPluginName}/**/*`, {
 			nodir: true,
 			base: zipDist,
 			encoding: false,
@@ -133,4 +150,4 @@ gulp.task('zip-pack', () => {
 		.pipe(gulp.dest(zipDist));
 });
 
-gulp.task('zip', gulp.series('zip-clean', 'zip-copy-files', 'zip-pack'));
+gulp.task('zip', gulp.series('zip-copy-files', 'zip-pack'));
