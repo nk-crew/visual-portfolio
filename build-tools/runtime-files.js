@@ -39,21 +39,34 @@ function getRuntimeFiles() {
 
 if (require.main === module) {
 	const recording = process.argv[2] === '--record';
-	if (!recording && existsSync('build/runtime.js')) {
-		// WordPress uses this file to detect the hot reload server.
-		process.exit(0);
-	}
+
 	const missing = getRuntimeFiles().find(
 		(file) => !statSync(file, { throwIfNoEntry: false })?.size
 	);
 	const stamp = 'node_modules/.build-inputs';
+	const previous = existsSync(stamp) ? readFileSync(stamp, 'utf8') : '';
+	if (!recording && existsSync('build/runtime.js')) {
+		// Webpack leaves runtime.js on disk when the dev server stops.
+		const watch = /^watch:([1-9]\d*)$/.exec(previous);
+		if (watch) {
+			try {
+				process.kill(Number(watch[1]), 0);
+				process.exit(0);
+			} catch (error) {
+				if (error.code !== 'ESRCH') throw error;
+			}
+		}
+		process.exit(1);
+	}
+
 	const hash = createHash('sha256');
 	for (const file of globSync(
 		[
 			'package.json',
 			'package-lock.json',
 			'webpack.config.js',
-			'{assets,gutenberg,templates,build-tools}/**/*.{js,jsx,ts,tsx,json,scss,svg}',
+			'babel.config.js',
+			'{assets,gutenberg,templates,build-tools}/**/*.{js,jsx,mjs,cjs,ts,tsx,json,scss,svg}',
 		],
 		{
 			nodir: true,
@@ -68,11 +81,7 @@ if (require.main === module) {
 			throw new Error(`Missing build output: ${missing}`);
 		}
 		writeFileSync(stamp, inputs);
-	} else if (
-		missing ||
-		!existsSync(stamp) ||
-		readFileSync(stamp, 'utf8') !== inputs
-	) {
+	} else if (missing || previous !== inputs) {
 		process.exitCode = 1;
 	}
 }

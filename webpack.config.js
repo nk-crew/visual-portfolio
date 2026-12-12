@@ -1,3 +1,4 @@
+const { writeFileSync } = require('node:fs');
 const scopeSwiperCss = require('./build-tools/scope-swiper-css');
 const vendorFiles = require('./build-tools/vendor-files');
 /**
@@ -755,6 +756,9 @@ if (!isProduction) {
 
 	newConfig.devServer = {
 		...newConfig.devServer,
+		onListening() {
+			writeFileSync('node_modules/.build-inputs', `watch:${process.pid}`);
+		},
 		allowedHosts: 'all',
 		proxy: transformDevServerProxy(
 			newConfig.devServer?.proxy,
