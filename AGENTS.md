@@ -108,6 +108,9 @@ failure does not block the deploy. After any other failure the release is not
 out: rerun a flaky failure with `gh run rerun <run-id> --failed`, and release a
 real fix as a new version.
 
+Readme and directory asset updates use the published stable tag. They copy only
+`readme.txt` and `.wordpress-org/`; the tagged release workflow publishes the plugin files.
+
 ## WordPress.org changelog
 
 Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding

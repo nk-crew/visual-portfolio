@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - master
+    paths:
+      - readme.txt
+      - .wordpress-org/**
 
 permissions:
   contents: read
@@ -31,9 +34,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y subversion
 
+      - name: Check that the readme targets the published version
+        shell: bash
+        run: |
+          stable_tag_pattern='s/^([*+-][[:space:]]+)?Stable tag:[[:space:]]+([^[:space:]]+)[[:space:]]*$/\2/p'
+          local_tag=$(sed -nE "$stable_tag_pattern" readme.txt)
+          published_tag=$(svn cat https://plugins.svn.wordpress.org/visual-portfolio/trunk/readme.txt | sed -nE "$stable_tag_pattern")
+          if [[ -z "$local_tag" || "$local_tag" != "$published_tag" ]]; then
+            echo "::error::The local readme must use the current WordPress.org stable tag."
+            exit 1
+          fi
+
       - name: WordPress.org plugin asset/readme update
         uses: nk-crew/action-wordpress-plugin-asset-update@develop
         env:
           SLUG: visual-portfolio
+          IGNORE_OTHER_FILES: "true"
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
