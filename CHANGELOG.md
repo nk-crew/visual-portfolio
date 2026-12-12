@@ -21,8 +21,7 @@ All notable changes to this project will be documented in this file.
   * fixed galleries showing unrelated posts when their content source was unavailable
   * fixed missing gallery styles on blank page builder templates and in Elementor previews
   * reduced the scripts and styles loaded by galleries without a carousel and by Saved Layout shortcodes
-* Gallery Loop uses Reuse Carousel and Reuse Lightbox. The Legacy slider keeps Swiper, and Legacy galleries still offer Fancybox and PhotoSwipe
-* made Visual Portfolio Lightbox the default for Legacy galleries and WordPress image links, keeping saved Fancybox and PhotoSwipe choices
+* made the built-in lightbox the default for older galleries and WordPress image links, keeping existing lightbox choices
 * fixed gallery links opening the image file instead of the lightbox when a cache plugin combines scripts
 * fixed unpublished Saved Layouts appearing on public pages
 * fixed shortcodes, Elementor and WPBakery showing the original Saved Layout on translated WPML pages
