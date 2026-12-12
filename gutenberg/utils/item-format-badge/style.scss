@@ -11,7 +11,7 @@
 	color: #fff;
 	font-size: 15px;
 	pointer-events: none;
-	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+	filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.18));
 
 	.vp-svg-icon {
 		width: 1.25em;
@@ -19,22 +19,22 @@
 	}
 
 	&.is-position-top-left {
-		top: 0.75em;
-		left: 0.75em;
+		top: 1em;
+		left: 1em;
 	}
 
 	&.is-position-top-right {
-		top: 0.75em;
-		right: 0.75em;
+		top: 1em;
+		right: 1em;
 	}
 
 	&.is-position-bottom-left {
-		bottom: 0.75em;
-		left: 0.75em;
+		bottom: 1em;
+		left: 1em;
 	}
 
 	&.is-position-bottom-right {
-		right: 0.75em;
-		bottom: 0.75em;
+		right: 1em;
+		bottom: 1em;
 	}
 }
