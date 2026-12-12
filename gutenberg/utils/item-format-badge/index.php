@@ -20,9 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function visual_portfolio_get_item_format_badge( $format, $position, $formats = array() ) {
 	$badges = array(
-		'video'   => __( 'Video', 'visual-portfolio' ),
-		'audio'   => __( 'Audio', 'visual-portfolio' ),
-		'gallery' => __( 'Gallery', 'visual-portfolio' ),
+		'video'   => array( 'icons/play', __( 'Video', 'visual-portfolio' ) ),
+		'audio'   => array( 'icons/music', __( 'Audio', 'visual-portfolio' ) ),
+		'gallery' => array( 'icons/gallery', __( 'Gallery', 'visual-portfolio' ) ),
 	);
 
 	if ( ! isset( $badges[ $format ] ) ) {
@@ -40,13 +40,13 @@ function visual_portfolio_get_item_format_badge( $format, $position, $formats = 
 	$position  = in_array( $position, $positions, true ) ? $position : 'top-right';
 
 	ob_start();
-	include __DIR__ . '/' . $format . '.svg';
+	visual_portfolio()->include_template( $badges[ $format ][0], array( 'is_format_badge' => true ) );
 	$icon = ob_get_clean();
 
 	return sprintf(
 		'<span class="vp-item-format-badge is-position-%1$s" role="img" aria-label="%2$s">%3$s</span>',
 		esc_attr( $position ),
-		esc_attr( $badges[ $format ] ),
+		esc_attr( $badges[ $format ][1] ),
 		$icon
 	);
 }

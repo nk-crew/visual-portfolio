@@ -207,6 +207,26 @@ class ClassLoopItemMedia extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @return void
+	 */
+	public function test_format_badge_honors_icon_template_overrides() {
+		$override = static function ( $template, $name ) {
+			return 'icons/play' === $name ? visual_portfolio()->plugin_path . 'templates/icons/book.php' : $template;
+		};
+		add_filter( 'vpf_include_template', $override, 10, 2 );
+
+		try {
+			$badge = visual_portfolio_get_item_format_badge( 'video', 'top-right' );
+		} finally {
+			remove_filter( 'vpf_include_template', $override );
+		}
+
+		ob_start();
+		visual_portfolio()->include_template( 'icons/book' );
+		$this->assertStringContainsString( trim( ob_get_clean() ), $badge );
+	}
+
+	/**
 	 * The badge names a video, in the corner asked for, and leaves a still
 	 * picture alone.
 	 *
