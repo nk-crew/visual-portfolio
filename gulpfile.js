@@ -132,7 +132,7 @@ gulp.task('zip-clean', () => {
 
 gulp.task('zip-copy-files', () => {
 	return gulp
-		.src(globSync(zipFiles, { nodir: true }), {
+		.src(globSync(zipFiles, { nodir: true, posix: true }), {
 			base: './',
 			encoding: false,
 		})

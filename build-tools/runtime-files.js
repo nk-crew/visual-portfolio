@@ -4,12 +4,12 @@ const { globSync } = require('glob');
 const vendorFiles = require('./vendor-files');
 
 function getRuntimeFiles() {
-	const templateStyles = globSync('templates/**/style.scss').flatMap(
-		(file) => [
-			file.replace(/\.scss$/, '.css'),
-			file.replace(/\.scss$/, '-rtl.css'),
-		]
-	);
+	const templateStyles = globSync('templates/**/style.scss', {
+		posix: true,
+	}).flatMap((file) => [
+		file.replace(/\.scss$/, '.css'),
+		file.replace(/\.scss$/, '-rtl.css'),
+	]);
 
 	return [
 		'build/assets/js/main.js',
