@@ -44,6 +44,7 @@ const TILES = '3|1,1|2,1|1,1|2,0.5|1,1|';
  * @param {number} [options.perPage]  - items per page.
  * @param {Array}  [options.controls] - inner blocks of the pagination block.
  * @param {Array}  [options.carousel] - carousel controls, `name` or `[name, attributes]`.
+ * @param {string} [options.loopBlocks] - additional blocks next to the item template.
  * @param {boolean} [options.carouselOverlay] - put the controls inside the item template, over the slides.
  * @param {number} [options.queryId]  - id the URL parameters of the loop are named after.
  * @return {string} serialized blocks.
@@ -55,6 +56,7 @@ function getLoopMarkup({
 	perPage = IMAGES_COUNT,
 	controls = [],
 	carousel = [],
+	loopBlocks = '',
 	carouselOverlay = false,
 	queryId = 1,
 	itemBlocks = '',
@@ -102,6 +104,7 @@ function getLoopMarkup({
 		carouselOverlay ? carouselNav : '',
 		'<!-- /wp:visual-portfolio/item-template -->',
 		carouselOverlay ? '' : carouselNav,
+		loopBlocks,
 		pagination,
 		'</div>',
 		'<!-- /wp:visual-portfolio/loop -->',
@@ -2494,7 +2497,7 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(current, { timeout: 10000 }).toBe(4);
 	});
 
-	test('a load more gives its slides their thumbnails', async ({
+	test('a load more gives its slides their thumbnails and other slide controls', async ({
 		page,
 		requestUtils,
 	}) => {
@@ -2510,6 +2513,13 @@ test.describe('Gallery Item Template layouts', () => {
 			},
 			controls: ['loop-pagination-trigger'],
 			carousel: ['loop-carousel-thumbnails'],
+			loopBlocks: [
+				'<!-- wp:html --><div data-vp-carousel-control="labels" data-vp-append-slides="true">',
+				'<span data-vp-slide="0" aria-current="true">First</span>',
+				'<span data-vp-slide="1">Second</span>',
+				'<span data-vp-slide="2">Third</span>',
+				'</div><!-- /wp:html -->',
+			].join(''),
 		});
 
 		const list = page.locator(LIST);
@@ -2522,12 +2532,19 @@ test.describe('Gallery Item Template layouts', () => {
 				)
 			);
 
+		const labels = page.locator(
+			'[data-vp-carousel-control="labels"] > span'
+		);
+		await expect(labels).toHaveCount(3);
 		await expect(thumbs).toHaveCount(3);
 		await expect(list).toHaveClass(/vp-has-script/);
 
 		await page.locator(LOAD_MORE).click();
 		await expect(items).toHaveCount(IMAGES_COUNT);
 		await expect(thumbs).toHaveCount(IMAGES_COUNT);
+		await expect(labels).toHaveCount(IMAGES_COUNT);
+		await expect(labels.nth(4)).toHaveAttribute('data-vp-slide', '4');
+		await expect(labels.nth(4)).not.toHaveAttribute('aria-label');
 
 		// Each names its own slide, with a picture of the size the server
 		// gives the first page's.
@@ -2561,6 +2578,8 @@ test.describe('Gallery Item Template layouts', () => {
 		await thumbs.nth(4).click();
 		await expect.poll(current, { timeout: 10000 }).toBe(4);
 		await expect.poll(slideInView, { timeout: 10000 }).toBe(true);
+		await expect(labels.nth(4)).toHaveAttribute('aria-current', 'true');
+		await expect(labels.nth(1)).toHaveAttribute('aria-current', 'false');
 	});
 
 	test('an RTL carousel steps back from its end at any width', async ({
