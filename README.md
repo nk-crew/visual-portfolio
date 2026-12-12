@@ -35,6 +35,7 @@ Visual Portfolio provides powerful tools to showcase your works and photo galler
 - PHP >= 8.3
 - Node.js 22 LTS, at least 22.22.2
 - Composer >= 2.0
+- `unzip` (to verify the release archive)
 - Docker (for the local WordPress environment)
 
 ### Getting Started
@@ -42,11 +43,13 @@ Visual Portfolio provides powerful tools to showcase your works and photo galler
 Clone the repository, then run:
 
 ```bash
-npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup
+npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env
+npm run build
+npm run env:start
 ```
 
-That installs dependencies and starts a local WordPress environment. The same command
-prepares a fresh `git worktree`.
+The same setup works in a fresh `git worktree`. Run the build before opening WordPress
+or running the tests. Compiled assets are generated locally and in CI.
 
 ### Development Commands
 
@@ -57,9 +60,15 @@ npm run dev
 # Build for production
 npm run build
 
-# Create plugin zip
+# Create an installable ZIP (stop the watch build first)
 npm run build:prod
 ```
+
+`npm run build:prod` (also available as `npm run zip`) makes a clean build,
+regenerates the translation catalogs, and verifies `dist-zip/visual-portfolio.zip`.
+The WordPress.org release workflow runs the same command and publishes the files
+staged in `dist-zip/visual-portfolio/`. Install the published plugin from WordPress.org
+or use the built ZIP. GitHub's automatic source archives require a build.
 
 ### Code Quality
 
