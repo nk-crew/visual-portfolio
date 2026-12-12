@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
   * fixed galleries showing unrelated posts when their content source was unavailable
   * fixed missing gallery styles on blank page builder templates and in Elementor previews
   * reduced the scripts and styles loaded by galleries without a carousel and by Saved Layout shortcodes
+* Gallery Loop uses Reuse Carousel and Reuse Lightbox. The Legacy slider keeps Swiper, and Legacy galleries still offer Fancybox and PhotoSwipe
 * made Visual Portfolio Lightbox the default for Legacy galleries and WordPress image links, keeping saved Fancybox and PhotoSwipe choices
 * fixed gallery links opening the image file instead of the lightbox when a cache plugin combines scripts
 * fixed unpublished Saved Layouts appearing on public pages
@@ -30,7 +31,7 @@ All notable changes to this project will be documented in this file.
 * fixed unknown portfolio category and tag URLs showing an archive instead of a 404 page
 * security: kept square brackets in gallery links as text when a theme or plugin filters the gallery markup
 * **Pro:**
-* made Pro settings read-only without an active license after the grace period. Published galleries keep working
+* made Pro settings read-only without an active license after the 14-day grace period. Published galleries keep working
 * added Carousel Caption to show the current slide's category and title beside the controls, with optional animation
 * added Focus, Folio and Hybrid styles for Justified galleries
 * improved Photo Proofing:
