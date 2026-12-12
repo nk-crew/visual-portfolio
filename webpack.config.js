@@ -1,3 +1,4 @@
+const { writeFileSync } = require('node:fs');
 const scopeSwiperCss = require('./build-tools/scope-swiper-css');
 const vendorFiles = require('./build-tools/vendor-files');
 /**
@@ -753,8 +754,16 @@ if (!isProduction) {
 		newConfig.devServer?.server === 'https' ? 'https' : 'http';
 	const fallbackTarget = `${devServerProtocol}://${devServerHost}:${devServerPort}`;
 
+	const buildId = require('node:crypto').randomUUID();
 	newConfig.devServer = {
 		...newConfig.devServer,
+		headers: { ...newConfig.devServer.headers, 'X-Webpack-Build': buildId },
+		onListening({ server }) {
+			writeFileSync(
+				'node_modules/.webpack-watch',
+				`watch:${server.address().port}:${buildId}`
+			);
+		},
 		allowedHosts: 'all',
 		proxy: transformDevServerProxy(
 			newConfig.devServer?.proxy,
