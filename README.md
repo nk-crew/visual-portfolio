@@ -27,6 +27,8 @@ Visual Portfolio requires WordPress 6.6 or later and PHP 8.3 or later. **Gallery
 
 Existing galleries keep their settings. The older blocks now appear as **Visual Portfolio (Legacy)** and **Visual Portfolio Saved Layout (Legacy)**. To convert a gallery, select its block and choose **Gallery Loop** in the block switcher. Preview the page before saving.
 
+Converting a Saved Layout copies it into the page. Keep the Legacy block if you want later changes to the shared layout to appear on this page.
+
 See the [release notes](CHANGELOG.md) and the [Gallery Loop developer guide](docs/gallery-loop-blocks.md).
 
 ## Development
