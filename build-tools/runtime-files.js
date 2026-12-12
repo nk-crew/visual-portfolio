@@ -1,4 +1,10 @@
-const { statSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const {
+	existsSync,
+	statSync,
+	readFileSync,
+	writeFileSync,
+} = require('node:fs');
 const { globSync } = require('glob');
 
 const vendorFiles = require('./vendor-files');
@@ -32,11 +38,43 @@ function getRuntimeFiles() {
 }
 
 if (require.main === module) {
-	process.exitCode = Number(
-		getRuntimeFiles().some(
-			(file) => !statSync(file, { throwIfNoEntry: false })?.isFile()
-		)
+	const recording = process.argv[2] === '--record';
+	if (!recording && existsSync('build/runtime.js')) {
+		// WordPress uses this file to detect the hot reload server.
+		process.exit(0);
+	}
+	const missing = getRuntimeFiles().find(
+		(file) => !statSync(file, { throwIfNoEntry: false })?.size
 	);
+	const stamp = 'node_modules/.build-inputs';
+	const hash = createHash('sha256');
+	for (const file of globSync(
+		[
+			'package.json',
+			'package-lock.json',
+			'webpack.config.js',
+			'{assets,gutenberg,templates,build-tools}/**/*.{js,jsx,ts,tsx,json,scss,svg}',
+		],
+		{
+			nodir: true,
+			ignore: ['**/node_modules/**', '**/vendor/**', '**/build/**'],
+		}
+	).sort()) {
+		hash.update(file).update(readFileSync(file));
+	}
+	const inputs = hash.digest('hex');
+	if (recording) {
+		if (missing) {
+			throw new Error(`Missing build output: ${missing}`);
+		}
+		writeFileSync(stamp, inputs);
+	} else if (
+		missing ||
+		!existsSync(stamp) ||
+		readFileSync(stamp, 'utf8') !== inputs
+	) {
+		process.exitCode = 1;
+	}
 }
 
 module.exports = getRuntimeFiles;

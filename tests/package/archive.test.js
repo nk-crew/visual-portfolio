@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { readFileSync, statSync } = require('node:fs');
 const { test } = require('node:test');
+const AdmZip = require('adm-zip');
 const { globSync } = require('glob');
 
 const getRuntimeFiles = require('../../build-tools/runtime-files');
@@ -8,18 +9,23 @@ const getRuntimeFiles = require('../../build-tools/runtime-files');
 const plugin = 'visual-portfolio';
 const stage = `dist-zip/${plugin}`;
 const zip = `dist-zip/${plugin}.zip`;
-const zipFiles = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' })
-	.trimEnd()
-	.split(/\r?\n/)
-	.filter((file) => !file.endsWith('/'))
-	.sort();
+const entries = new AdmZip(zip)
+	.getEntries()
+	.filter((entry) => !entry.isDirectory);
+const zipFiles = entries.map((entry) => entry.entryName).sort();
 
 test('the ZIP contains the same files staged for WordPress.org', () => {
-	execFileSync('unzip', ['-tq', zip]);
 	const staged = globSync('**/*', { cwd: stage, nodir: true, posix: true })
 		.map((file) => `${plugin}/${file}`)
 		.sort();
 	assert.deepEqual(zipFiles, staged);
+	for (const entry of entries) {
+		const contents = readFileSync(`dist-zip/${entry.entryName}`);
+		assert(
+			entry.getData().equals(contents),
+			`Wrong contents in ${entry.entryName}`
+		);
+	}
 });
 
 test('the package contains the plugin entry points and generated runtime files', () => {
@@ -37,5 +43,6 @@ test('the package contains the plugin entry points and generated runtime files',
 		...getRuntimeFiles(),
 	]) {
 		assert(files.has(`${plugin}/${file}`), `Missing ${file}`);
+		assert(statSync(`${stage}/${file}`).size, `Empty ${file}`);
 	}
 });
