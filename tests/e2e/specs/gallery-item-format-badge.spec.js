@@ -151,7 +151,10 @@ test.describe('Gallery Loop format badge', () => {
 
 		await openPublished({ editor, page });
 
-		await expect(page.getByRole('img', { name: 'Video' })).toHaveCount(1);
+		const video = page.getByRole('img', { name: 'Video' });
+		await expect(video).toHaveCount(1);
+		await expect(video.locator('svg')).toBeVisible();
+		await expect(video).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 		await expect(page.getByRole('img', { name: 'Gallery' })).toHaveCount(1);
 		await expect(
 			page.locator('.vp-item-format-badge.is-position-bottom-left')
