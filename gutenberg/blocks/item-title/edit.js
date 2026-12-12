@@ -28,7 +28,11 @@ import { useIsPreview } from '../../utils/use-is-preview';
 export default function ItemTitleEdit({
 	attributes,
 	setAttributes,
-	context: { 'vp/itemTitle': itemTitle, 'vp/itemUrl': itemUrl },
+	context: {
+		'vp/itemTitle': itemTitle,
+		'vp/itemNumber': itemNumber,
+		'vp/itemUrl': itemUrl,
+	},
 }) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -56,6 +60,30 @@ export default function ItemTitleEdit({
 	if (!title) {
 		return null;
 	}
+
+	const styles = attributes.className?.split(/\s+/);
+	const numbered = styles?.includes('is-style-vp-numbered');
+	const text =
+		numbered || styles?.includes('is-style-vp-underline') ? (
+			<span className="vp-item-title-text">{title}</span>
+		) : (
+			title
+		);
+
+	const content =
+		'none' === clickAction ? (
+			text
+		) : (
+			// Inert in the editor - it only carries the link styling.
+			<a
+				href={('url' === clickAction && itemUrl) || '#'}
+				target={linkTarget}
+				rel={rel}
+				onClick={(event) => event.preventDefault()}
+			>
+				{text}
+			</a>
+		);
 
 	return (
 		<>
@@ -172,18 +200,15 @@ export default function ItemTitleEdit({
 				</>
 			)}
 			<TagName {...blockProps}>
-				{'none' === clickAction ? (
-					title
+				{numbered && itemNumber > 0 ? (
+					<span className="vp-numbered-title">
+						<span className="vp-item-number">
+							{String(itemNumber).padStart(2, '0')}
+						</span>
+						{content}
+					</span>
 				) : (
-					// Inert in the editor - it only carries the link styling.
-					<a
-						href={('url' === clickAction && itemUrl) || '#'}
-						target={linkTarget}
-						rel={rel}
-						onClick={(event) => event.preventDefault()}
-					>
-						{title}
-					</a>
+					content
 				)}
 			</TagName>
 		</>

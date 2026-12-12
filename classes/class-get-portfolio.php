@@ -1020,6 +1020,7 @@ class Visual_Portfolio_Get {
 				$args = array_merge(
 					$each_item_args,
 					array(
+						'number'         => $img['number'] ?? null,
 						'uid'            => isset( $img['uid'] ) && $img['uid'] ? $img['uid'] : '',
 						'url'            => isset( $img['url'] ) && $img['url'] ? $img['url'] : ( $image_id ? Visual_Portfolio_Images::wp_get_attachment_image_url( $image_id, $img_size_popup ) : $image_url ),
 						'title'          => isset( $img['title'] ) && $img['title'] ? $img['title'] : '',
@@ -1390,7 +1391,10 @@ class Visual_Portfolio_Get {
 
 		// The legacy pipeline only fills the excerpt behind the `show_excerpt` skin
 		// option, and skins do not exist here - every item gets one.
+		$position = ( $query['start_page'] - 1 ) * max( 0, $query['per_page'] );
 		foreach ( $items as $k => $item ) {
+			++$position;
+			$items[ $k ]['number']  = $item['number'] ?? $position;
 			$items[ $k ]['excerpt'] = self::get_item_excerpt( $item );
 		}
 
@@ -2185,9 +2189,11 @@ class Visual_Portfolio_Get {
 				$options['images'] = array();
 			}
 
-			// add unique IDs.
+			// Keep the source position even when filtering or sorting repeated photos.
+			$position = 0;
 			foreach ( $options['images'] as $k => $img ) {
-				$options['images'][ $k ]['uid'] = hash( 'crc32b', 'image-' . $k . ( $img['id'] ?? '' ) );
+				$options['images'][ $k ]['number'] = ++$position;
+				$options['images'][ $k ]['uid']    = hash( 'crc32b', 'image-' . $k . ( $img['id'] ?? '' ) );
 			}
 
 			if ( $count < 0 ) {

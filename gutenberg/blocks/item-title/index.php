@@ -95,7 +95,16 @@ class Visual_Portfolio_Block_Item_Title {
 			return '';
 		}
 
-		$title = $this->get_click_wrapper( wp_kses_post( $title ), $attributes, $block->context );
+		$styles   = wp_parse_list( $attributes['className'] ?? '' );
+		$numbered = in_array( 'is-style-vp-numbered', $styles, true );
+		$title    = wp_kses_post( $title );
+		if ( $numbered || in_array( 'is-style-vp-underline', $styles, true ) ) {
+			$title = '<span class="vp-item-title-text">' . $title . '</span>';
+		}
+		$title = $this->get_click_wrapper( $title, $attributes, $block->context );
+		if ( $numbered && ! empty( $block->context['vp/itemNumber'] ) ) {
+			$title = sprintf( '<span class="vp-numbered-title"><span class="vp-item-number">%02d</span>%s</span>', $block->context['vp/itemNumber'], $title );
+		}
 
 		$classes = array();
 

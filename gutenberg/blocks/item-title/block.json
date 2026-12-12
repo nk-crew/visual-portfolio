@@ -7,7 +7,12 @@
 	"description": "Displays the title of a gallery item.",
 	"ancestor": ["visual-portfolio/item-template"],
 	"textdomain": "visual-portfolio",
-	"usesContext": ["vp/itemTitle", "vp/itemUrl", "vp/itemPopupData"],
+	"usesContext": [
+		"vp/itemTitle",
+		"vp/itemNumber",
+		"vp/itemUrl",
+		"vp/itemPopupData"
+	],
 	"attributes": {
 		"level": {
 			"type": "number",
@@ -41,6 +46,10 @@
 			"default": {}
 		}
 	},
+	"styles": [
+		{ "name": "vp-underline", "label": "Animated underline" },
+		{ "name": "vp-numbered", "label": "Numbered" }
+	],
 	"example": {
 		"viewportWidth": 350
 	},
