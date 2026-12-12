@@ -12,9 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The badge of an item that is not a still picture.
  *
- * The icons are the ones the legacy gallery shows over an item. A standard or
- * image item gets none: the picture already says what it is.
- *
  * @param string $format   - item format.
  * @param string $position - corner of the picture, as `top-right`.
  * @param array  $formats  - formats that get a badge, every one when empty.
@@ -43,7 +40,7 @@ function visual_portfolio_get_item_format_badge( $format, $position, $formats = 
 	$position  = in_array( $position, $positions, true ) ? $position : 'top-right';
 
 	ob_start();
-	visual_portfolio()->include_template( $badges[ $format ][0] );
+	visual_portfolio()->include_template( $badges[ $format ][0], array( 'is_format_badge' => true ) );
 	$icon = ob_get_clean();
 
 	return sprintf(

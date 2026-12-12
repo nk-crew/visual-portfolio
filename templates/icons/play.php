@@ -9,6 +9,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! empty( $is_format_badge ) ) {
+	include visual_portfolio()->plugin_path . 'gutenberg/utils/item-format-badge/video.svg';
+	return;
+}
+
 ?>
 
 <svg class="vp-svg-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">

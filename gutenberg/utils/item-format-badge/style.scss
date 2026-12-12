@@ -6,16 +6,16 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 2em;
-	height: 2em;
+	width: 1.35em;
+	height: 1.35em;
 	color: #fff;
+	font-size: 15px;
 	pointer-events: none;
-	background-color: rgba(0, 0, 0, 0.6);
-	border-radius: 50%;
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
 
 	.vp-svg-icon {
-		width: 1em;
-		height: 1em;
+		width: 1.25em;
+		height: 1.25em;
 	}
 
 	&.is-position-top-left {
