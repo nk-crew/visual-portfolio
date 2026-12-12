@@ -6,7 +6,7 @@
 * Requires at least: 6.6
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 3.12.0
+* Stable tag: 4.0.0
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -23,27 +23,21 @@ Build photo galleries, image galleries, and portfolio grids with gallery blocks.
 
 [See Live Demo](https://www.visualportfolio.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [Documentation](https://www.visualportfolio.com/docs/getting-started/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [GitHub](https://github.com/nk-crew/visual-portfolio)
 
-Keep it simple with a basic image gallery, or go further with nested galleries, filterable portfolio grids, post grids, and taxonomy grids. Add images, choose a layout, then tweak skins and the lightbox. You do not need to write code.
+### Build a gallery with Gallery Loop ###
 
-### 🏆 Visual Gallery Builder ###
+On WordPress 7.1 or later, insert **Gallery Loop** and add images from your device, the Media Library or a URL. Choose a layout from previews of your photos. To start with a layout, insert Grid Gallery, Masonry Gallery, Tiles Gallery, Justified Gallery or Carousel Gallery.
 
-Build gallery and portfolio blocks without coding. Customize layouts visually with live preview in the editor.
+Use **Posts Grid** for recent posts or **Portfolio Grid** for projects when the Portfolio post type is enabled. Edit the image, title and categories of one item to change the design of every item. Add filters, sorting or pagination as blocks. Save the design as a Saved Layout to reuse it with different images or posts.
 
-Supported layouts: Masonry, Justified, Tiles, Grid, Slider, and Carousel. You get skins and the usual gallery controls in one place.
+### Upgrading to 4.0 ###
 
-### 🚀 Optimized to be Fast as Native ###
+Visual Portfolio requires WordPress 6.6 or later and PHP 8.3 or later. **Gallery Loop requires WordPress 7.1 or later to edit and display galleries.** On WordPress 6.6 through 7.0, use the Legacy blocks.
 
-Despite the rich functionality, the Visual Portfolio is optimized as much as possible, to be fast and lightweight.
-
-Due to the modular code structure, all scripts and styles are loaded only when they are needed for the current page that displays your gallery. So, your pages will never load unused features.
-
-Pictures are not loaded in the main thread due to lazy loading. Moreover, our plugin is compatible with third-party WebP providers and image optimization plugins.
-
-Smart adaptive image sizes fully supported in any gallery, created with Visual Portfolio plugin.
+Existing galleries keep working without conversion. The older blocks now appear as **Visual Portfolio (Legacy)** and **Visual Portfolio Saved Layout (Legacy)**. To convert a gallery on WordPress 7.1 or later, select its block, choose Gallery Loop in the block switcher and preview the page before saving.
 
 ### 📱 Layouts ###
 
-Our gallery plugin shipped with popular layouts such as Masonry and Justified (Flickr). Every feature optimized and works seamlessly with all of these layouts, you just need to set up and go with no headache. See it in action:
+Gallery Loop supports Grid, Masonry, Justified, Tiles and Carousel. The Legacy block also offers Slider. See the layouts in action.
 
 * [Masonry Gallery](https://www.visualportfolio.com/masonry-image-filters/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=layouts)
 * [Justified (Flickr) Gallery](https://www.visualportfolio.com/justified-tilt-effect/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=layouts)
@@ -53,7 +47,7 @@ Our gallery plugin shipped with popular layouts such as Masonry and Justified (F
 
 ### 🎨 Prebuilt Skins ###
 
-Showcase your projects and gallery images with clean and beautiful skins. See it in action:
+The Legacy block includes the following skins. In Gallery Loop, edit the blocks inside the item template to design your own captions and overlays.
 
 * [Classic](https://www.visualportfolio.com/masonry/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=effects)
 * [Fade](https://www.visualportfolio.com/tiles-paged-pagination/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=effects)
@@ -67,15 +61,11 @@ The gallery block with live preview includes a lot of design settings that are p
 
 ### 📁 Portfolio Post Type ###
 
-Optional custom post type `portfolio` will ensure all your portfolios to keep in a single post type. In this way, you can distinguish your portfolios from other post types. Taxonomies are used to categorize your portfolio types, it will help you to group and sort your portfolios. Moreover, you can use these portfolios as a source for your showcase gallery using the Visual Portfolio (Legacy) block.
-
-Customize and rename Portfolio archive templates using the gallery block and page builders: [https://www.visualportfolio.com/docs/portfolio-archive/](https://www.visualportfolio.com/docs/portfolio-archive/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=archive)
-
-In case you want to use Visual Portfolio plugin for photo gallery only you can disable custom post type registration.
+Enable the Portfolio post type to manage projects separately from posts. Group projects with categories and tags, then add a Portfolio Grid to a page. You can turn the post type off if you only use image galleries.
 
 ### 💎 Posts Query Builder ###
 
-Fine-tune the source of your galleries. Display posts, portfolios, taxonomies, and any other post types, filter by taxonomies, author, and date ranges, include or exclude specific posts, and build post grids or taxonomy grids from the same workflow.
+Choose which post types and categories to include in a gallery. With Pro, you can also use taxonomy terms as the gallery items.
 
 ### 🖼️ Photo Galleries ###
 
@@ -83,15 +73,9 @@ Create galleries from image sets right inside the gallery block: drop your image
 
 ### ⚡ Powerful Lightbox ###
 
-Visual Portfolio uses only modern solutions, and lightboxes are not an exception. High performance, mobile optimization, retina-ready, and a wide range of features available in Fancybox and PhotoSwipe plugins, that you can choose for your gallery lightboxes.
+Gallery Loop opens images in Visual Portfolio Lightbox with thumbnails, zoom and slideshow controls. Visitors can swipe between images or use the keyboard.
 
-**Mobile Optimized** <br> Looks great on every device. Swipe to navigate, spread/pinch to zoom in/out supported on touch devices.
-
-**GPU Accelerated** <br> Hardware accelerated animations for better performance and seamless user experience.
-
-**Smart Loading** <br> Gallery images are responsive and loaded progressively using lazy loading on demand.
-
-**Social Sharing** <br> You can allow users to share photos on Facebook, X, and Pinterest with social sharing buttons.
+Visual Portfolio Lightbox is also the default for Legacy galleries and Lightbox for WordPress Images. If you already selected Fancybox or PhotoSwipe, the update keeps your choice.
 
 ### 📹 Video and 🎵 Audio Support ###
 
@@ -183,7 +167,7 @@ Automatically fetch posts from your social networks to display in gallery on you
   * **Password Form** - add a password to gallery blocks and send it to your clients
   * **Age Gate** - Protect visitors from viewing adult content
 
-* [**Photos Proofing**](https://www.visualportfolio.com/docs/proofing/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=pro_proofing)
+* [**Photo Proofing**](https://www.visualportfolio.com/docs/proofing/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=pro_proofing)
 Communicate with your clients in a modern way:
 
   1. **Create Proofing Gallery** - Easily create a gallery with photos, as you did before. Change styling, layout, etc. if you want.
@@ -287,9 +271,9 @@ The manual installation method involves downloading our Visual Portfolio plugin 
 
 ## Frequently Asked Questions ##
 
-### Does Visual Portfolio has documentation? ####
+### Where can I find the documentation? ###
 
-Yes, our plugin has documentation to easily get started with galleries. Read it here - [Visual Portfolio Documentation](https://www.visualportfolio.com/docs/getting-started/?utm_source=wordpress.org&utm_medium=faq&utm_campaign=docs)
+See the [Visual Portfolio documentation](https://www.visualportfolio.com/docs/getting-started/?utm_source=wordpress.org&utm_medium=faq&utm_campaign=docs).
 
 ### What themes does Visual Portfolio support? ####
 
@@ -334,9 +318,68 @@ Yes, Visual Portfolio has full translation and localization support via the `vis
 
 For more information, feel free to visit [Visual Portfolio official website](https://www.visualportfolio.com/?utm_source=wordpress.org&utm_medium=faq&utm_campaign=docs).
 
+## Upgrade Notice ##
+
+= 4.0.0 =
+Requires PHP 8.3 and WordPress 6.6. Gallery Loop needs WordPress 7.1. Existing galleries need no conversion.
+
 ## Changelog ##
 
 **[See the full, up-to-date changelog](https://www.visualportfolio.com/docs/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
+= 4.0.0 - Dec 13, 2026 =
+
+* made Gallery Loop the main block for new galleries on WordPress 7.1 and later
+* renamed the older blocks to Visual Portfolio (Legacy) and Visual Portfolio Saved Layout (Legacy). Existing galleries keep working without conversion
+* added a warning on WordPress 6.6 through 7.0 when a page contains a Gallery Loop that needs WordPress 7.1 to display
+* improved Gallery Loop:
+  * added Grid Gallery, Masonry Gallery, Tiles Gallery, Justified Gallery and Carousel Gallery to the block inserter in place of the old layout shortcuts
+  * added Posts Grid and Portfolio Grid to start a gallery with the latest posts or projects
+  * changed new galleries to start at wide width and kept the width of existing galleries
+  * added the option to start with an image URL and grouped upload and import options beside the Media Library button
+  * changed layout previews to show up to twelve of your own images
+  * fixed Change layout losing the gallery name, pagination, number of items per page and what happens when you click an image
+  * added Animated underline to item titles and categories and Numbered to item titles
+  * added a prompt to insert Load More when a gallery has more items than fit on one page
+  * fixed photos jumping as Justified galleries load and losing your place when loading more photos in long galleries
+  * fixed carousels covering sticky menus and the current slide indicator blending into dark backgrounds
+  * fixed galleries showing unrelated posts when their content source was unavailable
+  * fixed missing gallery styles on blank page builder templates and in Elementor previews
+  * reduced the scripts and styles loaded by galleries without a carousel and by Saved Layout shortcodes
+* made Visual Portfolio Lightbox the default for Legacy galleries and WordPress image links, keeping saved Fancybox and PhotoSwipe choices
+* fixed gallery links opening the image file instead of the lightbox when a cache plugin combines scripts
+* fixed unpublished Saved Layouts appearing on public pages
+* fixed shortcodes, Elementor and WPBakery showing the original Saved Layout on translated WPML pages
+* fixed Legacy galleries losing custom Fade colors when saved again
+* fixed Portfolio archives using the wrong page template and missing project categories after conversion to Gallery Loop
+* fixed unknown portfolio category and tag URLs showing an archive instead of a 404 page
+* security: kept square brackets in gallery links as text when a theme or plugin filters the gallery markup
+* **Pro:**
+* made Pro settings read-only without an active license after the grace period. Published galleries keep working
+* added Carousel Caption to show the current slide's category and title beside the controls, with optional animation
+* added Focus, Folio and Hybrid styles for Justified galleries
+* improved Photo Proofing:
+  * added selection and submission from the lightbox
+  * added Load More to new proofing galleries
+  * kept photos in the order you picked them and showed them as they upload
+  * kept original filenames for clients and for copying selections even when WordPress renames a file
+  * fixed drafts failing to save below the minimum selection and incorrect selection counts in galleries with other content
+* added Visual Portfolio Lightbox support to Legacy Pro galleries
+* fixed deleting the free plugin removing access to Projects and Saved Layouts while Pro was active
+* fixed White Label showing the original plugin name in the editor and admin notices
+* security: kept social feed content and visitor input as text when other plugins filter the output
+
+= 3.12.2 - Dec 11, 2026 =
+
+* security: fixed shortcode execution in gallery links and in Gallery Loop filter and sort dropdowns
+* **Pro:**
+* security: fixed shortcode execution in search, gallery protection and Photo Proofing
+
+= 3.12.1 - Nov 26, 2026 =
+
+* fixed editor compatibility with WordPress 7.2, including video previews and the image cropper
+* fixed tag search after the tag selector reloads
+* raised the minimum WordPress version to 6.6
 
 = 3.12.0 - Nov 23, 2026 =
 

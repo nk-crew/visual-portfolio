@@ -8,10 +8,10 @@
   <a href="https://wordpress.org/plugins/visual-portfolio/"><img alt="WordPress Plugin Version" src="https://img.shields.io/wordpress/plugin/v/visual-portfolio"></a>
   <a href="https://wordpress.org/plugins/visual-portfolio/"><img alt="WordPress Plugin Rating" src="https://img.shields.io/wordpress/plugin/rating/visual-portfolio"></a>
   <a href="https://wordpress.org/plugins/visual-portfolio/"><img alt="WordPress Plugin Downloads" src="https://img.shields.io/wordpress/plugin/dt/visual-portfolio"></a>
-  <a href="https://github.com/nk-crew/visual-portfolio/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/nk-crew/visual-portfolio"></a>
+  <a href="https://github.com/nk-crew/visual-portfolio/blob/master/LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/nk-crew/visual-portfolio"></a>
 </p>
 
-<p align="center">Modern gallery and portfolio plugin with advanced layouts editor for WordPress.</p>
+<p align="center">Build galleries and portfolio grids in the WordPress block editor.</p>
 
 <p align="center">
   <a href="https://www.visualportfolio.com/">Website</a> &nbsp; <a href="https://www.visualportfolio.com/docs/getting-started/">Documentation</a> &nbsp; <a href="https://wordpress.org/plugins/visual-portfolio/">WordPress Plugin</a> &nbsp; <a href="https://www.visualportfolio.com/pricing/">Pro Version</a>
@@ -19,14 +19,15 @@
 
 ## Overview
 
-Visual Portfolio provides powerful tools to showcase your works and photo galleries. Key features:
+Create an image gallery with Gallery Loop, or insert Posts Grid or Portfolio Grid to display posts or projects. Pick a grid, masonry, tiles, justified or carousel layout, then edit the blocks inside one item to change every item in the gallery.
 
-- 🎨 Visual Gallery Builder
-- ⚡ Optimized Performance
-- 📱 Responsive Layouts
-- 🖼️ Modern Lightbox
-- 🎯 SEO Friendly
-- 🔄 AJAX Loading
+## Upgrading to 4.0
+
+Visual Portfolio requires WordPress 6.6 or later and PHP 8.3 or later. **Gallery Loop needs WordPress 7.1 or later** to edit and display galleries. Earlier WordPress versions can still use the Legacy blocks.
+
+Existing galleries keep their settings. The older blocks now appear as **Visual Portfolio (Legacy)** and **Visual Portfolio Saved Layout (Legacy)**. To convert a gallery, select its block and choose **Gallery Loop** in the block switcher. Preview the page before saving.
+
+See the [release notes](CHANGELOG.md) and the [Gallery Loop developer guide](docs/gallery-loop-blocks.md).
 
 ## Development
 
