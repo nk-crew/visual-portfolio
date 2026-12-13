@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "visual-portfolio/block",
+	"editorScript": "visual-portfolio-gutenberg",
 	"category": "media",
 	"title": "Visual Portfolio (Legacy)",
 	"description": "Display galleries, posts and portfolio grids.",

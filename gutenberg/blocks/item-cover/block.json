@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "visual-portfolio/item-cover",
+	"editorScript": "visual-portfolio-gutenberg",
 	"title": "Gallery Item Cover",
 	"category": "media",
 	"description": "Displays the image of a gallery item as a background, with blocks on top of it.",

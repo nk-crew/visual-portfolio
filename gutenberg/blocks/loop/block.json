@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "visual-portfolio/loop",
+	"editorScript": "visual-portfolio-gutenberg",
 	"category": "media",
 	"title": "Gallery Loop",
 	"description": "Displays images, posts or other content as a gallery in a grid, masonry, tiles, justified or carousel layout.",
