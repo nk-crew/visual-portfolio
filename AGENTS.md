@@ -52,9 +52,11 @@ included, is the user's call: ask before building it.
 | Watch build | `npm run dev` |
 | One-off build | `npm run build` |
 | Lint JS + CSS | `npm run lint` |
-| Lint PHP | `npm run lint:php` |
-| PHP unit tests | `npm run test:unit:php` |
-| E2E tests | `npm run test:e2e` |
+| PHP coding standards | `npm run check:phpcs` |
+| Focused PHPUnit | `npm run check:phpunit -- --filter ClassBlockBindings` |
+| Focused Playwright | `npm run check:playwright -- --project=chromium admin-pages.spec.js` |
+| Parallel Playwright | `npm run check:playwright:shards` |
+| Visual QA in Playground | `npm run play` |
 | Start local WordPress | `npm run env:start` |
 
 Anything else lives in `package.json` — use those exact names, do not invent scripts.
@@ -68,17 +70,30 @@ The plugin is mounted via `mappings` in `.wp-env.json`, so it always lands in
 `wp-content/plugins/visual-portfolio` regardless of the directory the repository is
 checked out into. Keep it that way — scripts and E2E specs depend on that path.
 
-For a quick look without Docker, `npm run play` boots the plugin in WordPress
-Playground (WebAssembly, ~10s). It uses SQLite and cannot run the PHP unit suite.
+For visual QA, `npm run play` builds the assets and starts WordPress Playground with the
+checkout mounted and the plugin active. Playground uses SQLite. Use the Docker checks
+for MariaDB behavior.
 
-Use one wp-env start at a time per checkout, including starts from `ci:local` and the test scripts.
-Run PHPUnit and Playwright in sequence. PHPUnit reinstalls the test database that Playwright uses.
-When interrupting `ci:local`, stop its whole process group and confirm it has exited before retrying.
+Use Node 22. Before focused tests, build missing or stale assets with
+`npm run build:if-needed`. Pass test filters after `--`.
+`npm run check:playwright -- --list` lists tests without starting WordPress.
 
-When testing a pinned WordPress version, check `wp core version` in the relevant container before
-and after the suite. Use a fresh `WP_ENV_HOME` per core version and keep it set for all commands
-against that stack. Stop the previous stack before reusing its ports. A core switch in the same
-home can leave Docker mounting the old WordPress or PHPUnit directory.
+The local checks use disposable Docker sites with their own databases and uploads.
+The toolkit honors Oner's memory gate and allows two heavy checks across cooperating
+checkouts. Sites started by the checks are removed on exit, including interruption.
+Grouped PHPUnit and Playwright runs share one site in sequence. Use
+`npm run check:playwright:shards` to run two isolated shards, with each run's reports under
+`artifacts/toolkit-*`. Use `npm run env:start` for a persistent development site.
+
+`npm run check:phpcs` uses compatible host PHP with dependencies installed from
+`composer.lock` and falls back to Docker otherwise. The default PHP minor is 8.3.
+`WP_ENV_PHP_VERSION` selects another minor.
+
+To pin WordPress for a disposable check, set `WP_ENV_CORE` on the check command.
+For a manual wp-env stack, check `wp core version` in the relevant container before
+and after the suite. Use a fresh `WP_ENV_HOME` per core version for all commands on
+that stack and stop it before reusing its ports. A core switch in the same home can
+leave Docker mounting the old WordPress or PHPUnit directory.
 
 Set `SCRIPT_DEBUG` through wp-env configuration. Check the effective constant with
 `npm run wp-env -- run tests-cli wp eval 'var_export( SCRIPT_DEBUG );'` before a debug-sensitive
@@ -100,8 +115,10 @@ only thing that would collide, so linked worktrees automatically get their own p
 ## CI
 
 `npm run ci:local` is the gate before a pull request. It builds and verifies the release ZIP,
-then runs the linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
-the focused Changelog check on pull requests that change the readme or its check.
+then runs the linters, PHPUnit, the PHP coding standards, and the E2E suite
+in two isolated Playwright shards.
+The `test:unit:php`, `test:e2e` and `lint:php` scripts serve the existing wp-env paths.
+GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk

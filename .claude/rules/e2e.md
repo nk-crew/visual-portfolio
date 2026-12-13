@@ -10,13 +10,13 @@ paths:
 - Reuse the helpers in `tests/e2e/utils/` rather than re-implementing setup. In
   particular use `getPluginSlug()` instead of hardcoding the plugin name.
 - Shared reset work belongs in `tests/e2e/config/global-setup.js`, not in every spec.
-- Never hardcode `http://localhost:8889`. The base URL comes from the Playwright config,
-  which derives the port for the current checkout.
+- Never hardcode `http://localhost:8889`. The Playwright config takes the port from
+  the WordPress site assigned to the run.
 - Tag specs that only apply to one engine with `@webkit` / `@firefox`; the default
   project is chromium.
 
 Run a single spec with:
 
 ```bash
-npm run test:e2e -- tests/e2e/specs/<name>.spec.js
+npm run check:playwright -- tests/e2e/specs/<name>.spec.js
 ```

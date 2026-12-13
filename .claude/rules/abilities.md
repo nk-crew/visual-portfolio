@@ -34,6 +34,6 @@ When a change touches what a loop is made of, update the abilities in the same d
 - A new user-facing capability that is not part of a loop's shape (for example a bulk
   action): consider an ability of its own, in the same category.
 
-Then run `npm run test:unit:php -- --filter 'Abilities|Loop_Gallery'` and
-`npm run test:e2e -- tests/e2e/specs/gallery-abilities.spec.js`, and update the
+Then run `npm run check:phpunit -- --filter 'Abilities|Loop_Gallery'` and
+`npm run check:playwright -- tests/e2e/specs/gallery-abilities.spec.js`, and update the
 "Abilities for AI agents" section of `docs/gallery-loop-blocks.md`.

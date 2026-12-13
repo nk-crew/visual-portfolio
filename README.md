@@ -80,7 +80,7 @@ We use automated tools to ensure code quality. Pre-commit and pre-push hooks are
 
 ```bash
 # Linting
-npm run lint:php    # Check PHP code
+npm run check:phpcs # Check PHP code
 npm run lint:js     # Check JavaScript code
 npm run lint:css    # Check CSS code
 
@@ -107,13 +107,19 @@ ports, so several branches can run at the same time; the main checkout keeps the
 
 ### Testing
 
-```bash
-# End-to-end tests (Playwright)
-npm run test:e2e
+Build missing or stale assets with `npm run build:if-needed` before focused tests.
+These checks start and remove their own Docker WordPress sites.
 
-# PHP Unit tests
-npm run test:unit:php
+```bash
+npm run check:playwright -- --project=chromium admin-pages.spec.js
+npm run check:phpunit -- --filter ClassBlockBindings
+npm run check:playwright:shards
+npm run ci:local
 ```
+
+Run `npm run ci:local` before a pull request. It checks the release ZIP, runs the
+linters, and runs the full PHPUnit and Playwright suites. The full gate uses
+two isolated Playwright shards.
 
 ### Reference
 

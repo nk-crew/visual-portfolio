@@ -22,5 +22,5 @@ paths:
 
 ## Before you finish
 
-Run `npm run lint:php`. WPCS runs against PHP 8.3+ compatibility, so avoid syntax newer
+Run `npm run check:phpcs`. WPCS runs against PHP 8.3+ compatibility, so avoid syntax newer
 than that in shipped code.
