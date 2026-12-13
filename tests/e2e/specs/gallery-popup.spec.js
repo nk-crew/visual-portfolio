@@ -1408,6 +1408,11 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			clickAction: 'popup',
 		});
 		test.skip(await isPro(page), 'Free uses the Reuse viewer.');
+		// wp-env names the site after the checkout. A wrapped title can
+		// push the opener below the viewport after the resize.
+		await page.addStyleTag({
+			content: 'header .wp-block-site-title { display: none; }',
+		});
 		await loadJQuery(page);
 		await page.evaluate(() => {
 			Object.assign(window.VPData.settingsPopupGallery, {
@@ -1479,6 +1484,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect.poll(geometry).toEqual(beforeZoom);
 
 		await page.setViewportSize({ width: 320, height: 240 });
+		await expect(trigger).toBeInViewport();
 		const share = toolbar.getByRole('button', {
 			name: 'Share',
 			exact: true,
