@@ -169,9 +169,10 @@ Use your own name and logo in the plugin.
 
 ## Screenshots ##
 
-1. Gallery Blocks
-2. Gallery Block Settings
-3. Projects Admin
+1. Build a photo gallery in the WordPress block editor.
+2. Preview different layouts with your own photos.
+3. Add photos in bulk from files, a folder or a ZIP archive.
+4. Mix portrait and landscape photos in a masonry gallery.
 
 ## Installation ##
 
