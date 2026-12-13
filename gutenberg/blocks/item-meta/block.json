@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "visual-portfolio/item-meta",
+	"editorScript": "visual-portfolio-gutenberg",
 	"title": "Gallery Item Meta",
 	"category": "media",
 	"description": "Displays a meta value of a gallery item, such as its comments, views or reading time.",

@@ -59,6 +59,24 @@ test('the package contains the plugin entry points and generated runtime files',
 	}
 });
 
+test('the release declares an editor script for every public block', () => {
+	const blocks = entries.filter(
+		(entry) =>
+			entry.entryName.startsWith(`${plugin}/gutenberg/`) &&
+			entry.entryName.endsWith('/block.json') &&
+			!entry.entryName.startsWith(`${plugin}/gutenberg/layouts-editor/`)
+	);
+	assert(blocks.length > 0);
+	for (const block of blocks) {
+		const { editorScript } = JSON.parse(block.getData().toString());
+		assert.equal(
+			editorScript,
+			'visual-portfolio-gutenberg',
+			block.entryName
+		);
+	}
+});
+
 test('local startup reuses only the active webpack server', async (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), 'webpack-restart-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
