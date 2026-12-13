@@ -105,6 +105,12 @@ Every checkout gets its own containers and database. Linked worktrees also get t
 ports, so several branches can run at the same time; the main checkout keeps the usual
 8888 and 8889.
 
+To pick the Playground versions, pass the flags after the extra separator.
+
+```bash
+npm run play -- -- --wp 7.1 --php 8.3
+```
+
 ### Testing
 
 Build missing or stale assets with `npm run build:if-needed` before focused tests.

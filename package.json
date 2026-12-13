@@ -8,7 +8,7 @@
 	"scripts": {
 		"dev": "concurrently \"wp-scripts start -- inline --hot --progress\"",
 		"build": "wp-scripts build --progress && node build-tools/runtime-files.js --record",
-		"build:if-needed": "node build-tools/runtime-files.js || nk-check run -- npm run build",
+		"build:if-needed": "node build-tools/runtime-files.js || nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build",
 		"build:quiet": "cross-env VP_QUIET=1 wp-scripts build --stats=errors-warnings && node build-tools/runtime-files.js --record",
 		"build:prod": "gulp zip-clean && npm run make-pot && npm run make-json && npm run build && gulp zip && npm run test:package",
 		"bump:patch": "gulp bump --type patch",
