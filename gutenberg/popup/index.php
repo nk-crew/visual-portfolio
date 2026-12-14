@@ -123,7 +123,10 @@ class Visual_Portfolio_Popup {
 		// The router copies template attributes but leaves template.content behind.
 		// Keep media inert and restore the sanitized caption on a keyed remount.
 		if ( 'TEMPLATE' === $processor->get_tag() && 1 === substr_count( $markup, '<template' ) ) {
-			$caption = trim( wp_kses_post( $markup ) );
+			// WordPress 7.2 drops the children of templates excluded by KSES.
+			$caption = wp_kses( $markup, array( 'template' => array() ) + wp_kses_allowed_html( 'post' ) );
+			$caption = trim( preg_replace( '~</?template\s*>~i', '', $caption ) );
+
 			if ( '' !== $caption ) {
 				$key = md5( $caption );
 				wp_interactivity_config(

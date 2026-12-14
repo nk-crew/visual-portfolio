@@ -129,6 +129,10 @@ class ClassPopup extends WP_UnitTestCase {
 		$this->assertSame( 'TEMPLATE', $tags->get_tag() );
 		$this->assertStringContainsString( 'data-vp-popup-img="' . esc_url( $url ) . '"', $popup['markup'] );
 
+		$captions = wp_interactivity_config( Visual_Portfolio_Block_Loop::STORE )['popupCaptions'] ?? array();
+		$key      = $tags->get_attribute( 'data-wp-key' ) ?? '';
+		$this->assertStringContainsString( '<h3 class="vp-portfolio__item-popup-title">Item title</h3>', $captions[ $key ] ?? '' );
+
 		// The item title leads unless the loop picks another source.
 		$this->assertStringContainsString( '<h3 class="vp-portfolio__item-popup-title">Item title</h3>', $popup['markup'] );
 	}
