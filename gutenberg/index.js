@@ -29,6 +29,7 @@ import './blocks/item-description';
 import './blocks/item-categories';
 import './blocks/item-author';
 import './blocks/item-date';
+import './blocks/item-index';
 import './blocks/item-meta';
 import './blocks/item-read-more';
 import './extensions/block-id';

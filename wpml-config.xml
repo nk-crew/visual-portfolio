@@ -107,6 +107,7 @@
 		<gutenberg-block type="visual-portfolio/item-image" translate="0" />
 		<gutenberg-block type="visual-portfolio/item-cover" translate="0" />
 		<gutenberg-block type="visual-portfolio/item-title" translate="0" />
+		<gutenberg-block type="visual-portfolio/item-index" translate="0" />
 		<gutenberg-block type="visual-portfolio/item-description" translate="0" />
 		<gutenberg-block type="visual-portfolio/loop-no-results" translate="0" />
 		<gutenberg-block type="visual-portfolio/loop-query-total" translate="0" />

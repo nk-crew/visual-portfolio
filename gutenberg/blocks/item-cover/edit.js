@@ -95,6 +95,7 @@ const ALLOWED_BLOCKS = [
 	'visual-portfolio/item-categories',
 	'visual-portfolio/item-author',
 	'visual-portfolio/item-date',
+	'visual-portfolio/item-index',
 	'visual-portfolio/item-read-more',
 	'core/paragraph',
 	'core/heading',
