@@ -2690,6 +2690,43 @@ test.describe('Gallery Item Template layouts', () => {
 		await expect.poll(offCentre).toBe(0);
 	});
 
+	test('the progress bar reaches the last slide when an effect overflows the track', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - progress with overflowing cards',
+			blockId: 'e2e-carousel-progress-overflow',
+			images,
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 1,
+				carouselEffect: 'fade',
+			},
+			carousel: [['loop-carousel-indicator', { indicator: 'progress' }]],
+		});
+
+		const list = page.locator(LIST);
+		const bar = page.locator(`${NAV} [role="slider"]`);
+
+		await expect(list).toHaveClass(/re-carousel/);
+		await page.addStyleTag({
+			content: `${ITEM}:last-child .wp-block-visual-portfolio-item-template__card { scale: 1.6 }`,
+		});
+		await bar.press('End');
+		await expect(bar).toHaveAttribute('aria-valuetext', 'Slide 6 of 6');
+		await expect(bar).toHaveAttribute('aria-valuenow', '100');
+		await expect
+			.poll(() =>
+				bar.evaluate(
+					(node) =>
+						node.clientWidth - node.firstElementChild.clientWidth
+				)
+			)
+			.toBe(0);
+	});
+
 	test('the progress bar can be dragged and steered by the keyboard', async ({
 		page,
 		requestUtils,

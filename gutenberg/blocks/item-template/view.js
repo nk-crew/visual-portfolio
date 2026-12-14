@@ -492,6 +492,19 @@ function getScrollPosition(list) {
 	return Math.abs(list.scrollLeft);
 }
 
+// A transformed card can extend scrollWidth beyond the last snap point.
+// Free scrolling still uses the entire track, including any overhang.
+function getScrollEnd(list, targets) {
+	if (
+		list.classList.contains('vp-carousel-effect') &&
+		!list.classList.contains('vp-carousel-free-scroll')
+	) {
+		return (targets ?? getSlideTargets(list)).at(-1) ?? 0;
+	}
+
+	return list.scrollWidth - list.clientWidth;
+}
+
 /**
  * How far through the carousel the scroll is, as a fraction.
  *
@@ -511,7 +524,7 @@ function getScrollProgress(list) {
 		return count > 1 ? getDisplayedSlide(list) / (count - 1) : 1;
 	}
 
-	const total = list.scrollWidth - list.clientWidth;
+	const total = getScrollEnd(list);
 
 	return total > 0
 		? Math.min(1, Math.max(0, getScrollPosition(list) / total))
@@ -642,9 +655,14 @@ function syncIndicators(list, root = getControlsRoot(list), updateDots = true) {
 		setText(counter, COUNTER_TOTAL_SELECTOR, total);
 	});
 
+	const bars = root.querySelectorAll(PROGRESS_SELECTOR);
+	if (!bars.length) {
+		return;
+	}
+
 	const value = getScrollProgress(list);
 
-	root.querySelectorAll(PROGRESS_SELECTOR).forEach((progress) => {
+	bars.forEach((progress) => {
 		progress.style.setProperty('--vp-carousel-progress', `${value * 100}%`);
 		progress.setAttribute('aria-valuenow', String(Math.round(value * 100)));
 
@@ -1402,7 +1420,7 @@ function initScrub(list) {
 	const scrubTo = (fraction) => {
 		const position = isRepeating(list)
 			? getLoopPlace(list, fraction)
-			: fraction * (list.scrollWidth - list.clientWidth);
+			: fraction * getScrollEnd(list);
 
 		if (driver) {
 			driver.setPosition(position - base);
@@ -1429,7 +1447,7 @@ function initScrub(list) {
 			return;
 		}
 
-		scrollListTo(list, fraction * (list.scrollWidth - list.clientWidth));
+		scrollListTo(list, fraction * getScrollEnd(list));
 	};
 
 	// Let go on a slide rather than between two: mandatory snapping does it
@@ -1478,7 +1496,7 @@ function initScrub(list) {
 		}
 
 		const targets = getSlideTargets(list);
-		const position = fraction * (list.scrollWidth - list.clientWidth);
+		const position = fraction * getScrollEnd(list, targets);
 
 		return places.reduce(
 			(best, index) =>
@@ -1761,7 +1779,7 @@ function initAutoplay(list) {
 		// repeat still runs on.
 		if (
 			!isRepeating(list) &&
-			getScrollPosition(list) >= list.scrollWidth - list.clientWidth - 1
+			getScrollPosition(list) >= getScrollEnd(list) - 1
 		) {
 			goToSlide(list, 0);
 		} else {
