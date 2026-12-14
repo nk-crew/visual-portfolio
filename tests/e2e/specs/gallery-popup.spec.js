@@ -102,6 +102,10 @@ function toQueryImages(items) {
 			image.title = item.title;
 		}
 
+		if (item.description) {
+			image.description = item.description;
+		}
+
 		if (item.link) {
 			image.url = item.link;
 		}
@@ -1984,11 +1988,23 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		page,
 		requestUtils,
 	}) => {
+		const requests = [];
+		await page.route('**/popup-credit-*.png', (route) => {
+			requests.push(new URL(route.request().url()).pathname);
+			return route.fulfill({ path: getFixturePath('image-800x600.png') });
+		});
 		await publishLoop(requestUtils, page, {
 			pageTitle: 'Popup - region swap',
 			blockId: 'e2e-popup-swap',
 			queryId: 1,
-			images,
+			images: images.map((image, i) => ({
+				...image,
+				description: `Credit ${i + 1}<img src='/popup-credit-${i + 1}.png' alt='Author' width='1' height='1'>`,
+			})),
+			lightbox: {
+				titleSource: 'item_title',
+				descriptionSource: 'item_description',
+			},
 			clickAction: 'popup',
 			perPage: 2,
 			controls: ['loop-pagination-numbers'],
@@ -2005,14 +2021,32 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			.not.toBe(firstPage[0].img);
 
 		const swapped = await getItemPopups(page);
+		expect(requests).toEqual([]);
 
-		await page.locator(TRIGGER).first().click();
+		await page.locator(TRIGGER).nth(1).click();
 
 		await expect(page.locator(POPUP)).toBeVisible();
-		await expectPosition(page, 1, 2);
+		if (await usesReuse(page)) {
+			await expect(page.locator(REUSE)).toHaveAttribute(
+				'data-phase',
+				'open'
+			);
+			expect(
+				await page
+					.locator(REUSE)
+					.evaluate((dialog) => dialog.getBoundingClientRect().width)
+			).toBe(page.viewportSize().width);
+		}
+		await expectPosition(page, 2, 2);
+		await expect(page.locator(POPUP_CAPTION)).toContainText('Image 4');
+		await expect(page.locator(POPUP_CAPTION)).toContainText('Credit 4');
+		await expect(
+			page.locator(POPUP_CAPTION).locator('img')
+		).toHaveAttribute('src', '/popup-credit-4.png');
+		await expect.poll(() => requests).toContain('/popup-credit-4.png');
 		// The picture on screen is the one of the page that was swapped in, in
 		// whichever of its sizes the vendor picked.
-		const file = swapped[0].img
+		const file = swapped[1].img
 			.split('/')
 			.pop()
 			.replace(/\.\w+$/, '');

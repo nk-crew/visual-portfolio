@@ -120,6 +120,25 @@ class Visual_Portfolio_Popup {
 			return array();
 		}
 
+		// The router copies template attributes but leaves template.content behind.
+		// Keep media inert and restore the sanitized caption on a keyed remount.
+		if ( 'TEMPLATE' === $processor->get_tag() && 1 === substr_count( $markup, '<template' ) ) {
+			// WordPress 7.2 drops the children of templates excluded by KSES.
+			$caption = wp_kses( $markup, array( 'template' => array() ) + wp_kses_allowed_html( 'post' ) );
+			$caption = trim( preg_replace( '~</?template\s*>~i', '', $caption ) );
+
+			if ( '' !== $caption ) {
+				$key = md5( $caption );
+				wp_interactivity_config(
+					Visual_Portfolio_Block_Loop::STORE,
+					array( 'popupCaptions' => array( $key => $caption ) )
+				);
+				$processor->set_attribute( 'data-wp-key', $key );
+				$processor->set_attribute( 'data-wp-init', 'callbacks.restorePopupCaption' );
+				$markup = $processor->get_updated_html();
+			}
+		}
+
 		return array(
 			'src'    => $src,
 			'markup' => $markup,

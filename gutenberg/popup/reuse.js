@@ -448,6 +448,14 @@ export function openReuse(items, index, gallery) {
 
 	const viewerOptions = { ...options };
 	delete viewerOptions.shareUrl;
+	// The WordPress router disables styles absent from the next page's HTML.
+	// Webpack loads this sheet with the viewer and reuses it on later opens.
+	const styles = document.querySelector(
+		'link[rel="stylesheet"][href*="/gutenberg/popup/lightbox.css"]'
+	);
+	if (styles?.sheet?.disabled) {
+		styles.sheet.disabled = false;
+	}
 	const lightbox = createLightbox(viewerOptions);
 	const stopsSlideshowAtEnd =
 		isLoop && window.VPData.pro

@@ -1,4 +1,5 @@
 import {
+	getConfig,
 	getContext,
 	getElement,
 	store,
@@ -935,6 +936,15 @@ store('visual-portfolio/loop', {
 	},
 	callbacks: {
 		watchImages: () => watchImages(getElement().ref),
+
+		restorePopupCaption() {
+			const { ref, attributes } = getElement();
+			const caption =
+				getConfig().popupCaptions?.[attributes['data-wp-key']];
+			if (caption && !ref.content.childElementCount) {
+				ref.innerHTML = caption;
+			}
+		},
 
 		/**
 		 * Load the next page as the trigger comes into view.
