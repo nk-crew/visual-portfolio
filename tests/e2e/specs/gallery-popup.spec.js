@@ -1988,13 +1988,18 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		page,
 		requestUtils,
 	}) => {
+		const requests = [];
+		await page.route('**/popup-credit-*.png', (route) => {
+			requests.push(new URL(route.request().url()).pathname);
+			return route.fulfill({ path: getFixturePath('image-800x600.png') });
+		});
 		await publishLoop(requestUtils, page, {
 			pageTitle: 'Popup - region swap',
 			blockId: 'e2e-popup-swap',
 			queryId: 1,
 			images: images.map((image, i) => ({
 				...image,
-				description: `Credit ${i + 1}`,
+				description: `Credit ${i + 1}<img src='/popup-credit-${i + 1}.png' alt='Author' width='1' height='1'>`,
 			})),
 			lightbox: {
 				titleSource: 'item_title',
@@ -2016,6 +2021,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			.not.toBe(firstPage[0].img);
 
 		const swapped = await getItemPopups(page);
+		expect(requests).toEqual([]);
 
 		await page.locator(TRIGGER).nth(1).click();
 
@@ -2034,6 +2040,10 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		await expectPosition(page, 2, 2);
 		await expect(page.locator(POPUP_CAPTION)).toContainText('Image 4');
 		await expect(page.locator(POPUP_CAPTION)).toContainText('Credit 4');
+		await expect(
+			page.locator(POPUP_CAPTION).locator('img')
+		).toHaveAttribute('src', '/popup-credit-4.png');
+		await expect.poll(() => requests).toContain('/popup-credit-4.png');
 		// The picture on screen is the one of the page that was swapped in, in
 		// whichever of its sizes the vendor picked.
 		const file = swapped[1].img
