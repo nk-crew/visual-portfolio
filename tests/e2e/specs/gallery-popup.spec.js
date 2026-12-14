@@ -19,7 +19,7 @@ import { getPluginSlug } from '../utils/plugin-slug';
 const LIST = 'ul.wp-block-visual-portfolio-item-template';
 const ITEM = '.wp-block-visual-portfolio-item-template__item';
 const TRIGGER = '[data-vp-popup]';
-const TEMPLATE = 'template.vp-portfolio__item-popup';
+const TEMPLATE = 'div.vp-portfolio__item-popup';
 const LOAD_MORE = '.vp-block-loop-pagination-trigger';
 const PAGE_NUMBER = '.vp-block-loop-pagination-numbers a';
 
@@ -206,12 +206,12 @@ function getItemPopups(page) {
 					? {
 							img: template.dataset.vpPopupImg,
 							video: template.dataset.vpPopupVideo,
-							title: template.content
+							title: template
 								.querySelector(
 									'.vp-portfolio__item-popup-title'
 								)
 								?.textContent.trim(),
-							description: template.content
+							description: template
 								.querySelector(
 									'.vp-portfolio__item-popup-description'
 								)

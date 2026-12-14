@@ -72,7 +72,7 @@ class Visual_Portfolio_Popup {
 	 * @param array $lightbox - lightbox settings provided by the loop.
 	 *
 	 * @return array `src`, the address a click opens without the lightbox, and
-	 *               `markup`, the `<template>` of the item. Empty for an item the
+	 *               `markup`, the hidden popup data. Empty for an item the
 	 *               lightbox has nothing to show.
 	 */
 	public static function get_item_popup( $item, $options, $sources = array(), $lightbox = array() ) {

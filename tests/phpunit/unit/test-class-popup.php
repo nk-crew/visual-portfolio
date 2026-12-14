@@ -104,17 +104,28 @@ class ClassPopup extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An image item carries the `<template>` the classic lightbox reads, and
-	 * the full size image a click opens without it.
+	 * Classic galleries keep captions in an inert template.
 	 *
 	 * @return void
 	 */
-	public function test_image_item_carries_the_classic_template() {
+	public function test_classic_image_keeps_the_popup_template() {
+		$item = $this->get_item( array( 'vp_opts' => $this->get_options() ) );
+
+		$this->assertStringContainsString( '<template class="vp-portfolio__item-popup"', Visual_Portfolio_Get::get_item_popup_output( $item ) );
+	}
+
+	/**
+	 * A loop exposes the caption to region swaps and links to the full size image.
+	 *
+	 * @return void
+	 */
+	public function test_image_item_carries_a_hidden_popup() {
 		$url   = wp_get_attachment_url( self::$attachment_id );
 		$popup = Visual_Portfolio_Popup::get_item_popup( $this->get_item(), $this->get_options() );
 
 		$this->assertSame( $url, $popup['src'] );
-		$this->assertStringContainsString( '<template class="vp-portfolio__item-popup"', $popup['markup'] );
+		$this->assertStringContainsString( '<div class="vp-portfolio__item-popup"', $popup['markup'] );
+		$this->assertStringContainsString( 'display: none', $popup['markup'] );
 		$this->assertStringContainsString( 'data-vp-popup-img="' . esc_url( $url ) . '"', $popup['markup'] );
 
 		// The item title leads unless the loop picks another source.
@@ -138,6 +149,7 @@ class ClassPopup extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( 'https://youtu.be/aBcDeFgHiJk', $popup['src'] );
+		$this->assertStringContainsString( '<div class="vp-portfolio__item-popup"', $popup['markup'] );
 		$this->assertStringContainsString( 'data-vp-popup-video="https://youtu.be/aBcDeFgHiJk"', $popup['markup'] );
 	}
 
