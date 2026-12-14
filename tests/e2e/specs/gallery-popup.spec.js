@@ -102,6 +102,10 @@ function toQueryImages(items) {
 			image.title = item.title;
 		}
 
+		if (item.description) {
+			image.description = item.description;
+		}
+
 		if (item.link) {
 			image.url = item.link;
 		}
@@ -1988,7 +1992,14 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			pageTitle: 'Popup - region swap',
 			blockId: 'e2e-popup-swap',
 			queryId: 1,
-			images,
+			images: images.map((image, i) => ({
+				...image,
+				description: `Credit ${i + 1}`,
+			})),
+			lightbox: {
+				titleSource: 'item_title',
+				descriptionSource: 'item_description',
+			},
 			clickAction: 'popup',
 			perPage: 2,
 			controls: ['loop-pagination-numbers'],
@@ -2006,13 +2017,26 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 
 		const swapped = await getItemPopups(page);
 
-		await page.locator(TRIGGER).first().click();
+		await page.locator(TRIGGER).nth(1).click();
 
 		await expect(page.locator(POPUP)).toBeVisible();
-		await expectPosition(page, 1, 2);
+		if (await usesReuse(page)) {
+			await expect(page.locator(REUSE)).toHaveAttribute(
+				'data-phase',
+				'open'
+			);
+			expect(
+				await page
+					.locator(REUSE)
+					.evaluate((dialog) => dialog.getBoundingClientRect().width)
+			).toBe(page.viewportSize().width);
+		}
+		await expectPosition(page, 2, 2);
+		await expect(page.locator(POPUP_CAPTION)).toContainText('Image 4');
+		await expect(page.locator(POPUP_CAPTION)).toContainText('Credit 4');
 		// The picture on screen is the one of the page that was swapped in, in
 		// whichever of its sizes the vendor picked.
-		const file = swapped[0].img
+		const file = swapped[1].img
 			.split('/')
 			.pop()
 			.replace(/\.\w+$/, '');
