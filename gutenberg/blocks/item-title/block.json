@@ -49,7 +49,7 @@
 	},
 	"styles": [
 		{ "name": "vp-underline", "label": "Animated underline" },
-		{ "name": "vp-numbered", "label": "Numbered" }
+		{ "name": "vp-numbered", "label": "Numbered (legacy)" }
 	],
 	"example": {
 		"viewportWidth": 350

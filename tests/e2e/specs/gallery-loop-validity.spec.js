@@ -49,6 +49,7 @@ const ALL_BLOCKS_LOOPS = [
 				attributes: { layoutType: 'grid' },
 				innerBlocks: [
 					{ name: 'visual-portfolio/item-image' },
+					{ name: 'visual-portfolio/item-index' },
 					{ name: 'visual-portfolio/item-title' },
 					{ name: 'visual-portfolio/item-description' },
 					{ name: 'visual-portfolio/item-date' },

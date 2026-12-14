@@ -216,7 +216,7 @@ $preceding-block: ":where(:not(.wp-block-visual-portfolio-item-template__preview
 	margin-block-start: var(--wp--style--block-gap, 1.5rem);
 }
 
-$caption: ":is(.wp-block-visual-portfolio-item-title, .wp-block-visual-portfolio-item-description, .wp-block-visual-portfolio-item-categories, .wp-block-visual-portfolio-item-date, .wp-block-visual-portfolio-item-author, .wp-block-visual-portfolio-item-meta, .wp-block-visual-portfolio-item-read-more)";
+$caption: ":is(.wp-block-visual-portfolio-item-title, .wp-block-visual-portfolio-item-description, .wp-block-visual-portfolio-item-categories, .wp-block-visual-portfolio-item-date, .wp-block-visual-portfolio-item-index, .wp-block-visual-portfolio-item-author, .wp-block-visual-portfolio-item-meta, .wp-block-visual-portfolio-item-read-more)";
 
 :is(#{$item}, #{$card}, .wp-block-visual-portfolio-item-template__preview) {
 	> #{$caption} {

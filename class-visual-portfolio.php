@@ -443,6 +443,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 				require_once $this->plugin_path . 'gutenberg/blocks/item-categories/index.php';
 				require_once $this->plugin_path . 'gutenberg/blocks/item-author/index.php';
 				require_once $this->plugin_path . 'gutenberg/blocks/item-date/index.php';
+				require_once $this->plugin_path . 'gutenberg/blocks/item-index/index.php';
 				require_once $this->plugin_path . 'gutenberg/blocks/item-meta/index.php';
 				require_once $this->plugin_path . 'gutenberg/blocks/item-read-more/index.php';
 

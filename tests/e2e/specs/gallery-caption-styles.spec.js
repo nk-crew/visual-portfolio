@@ -35,6 +35,12 @@ test('gallery caption styles keep the source numbers after filtering', async ({
 						attributes: { clickAction: 'popup' },
 					},
 					{
+						name: 'visual-portfolio/item-index',
+						attributes: {
+							style: { typography: { fontSize: '23px' } },
+						},
+					},
+					{
 						name: 'visual-portfolio/item-title',
 						attributes: { className: 'is-style-vp-numbered' },
 					},
@@ -59,9 +65,17 @@ test('gallery caption styles keep the source numbers after filtering', async ({
 		'02',
 		'03',
 	]);
+	const indexBlock = '.wp-block-visual-portfolio-item-index';
+	const indices = editor.canvas.locator(`${indexBlock}:visible`);
+	await expect(indices).toHaveText(['01', '02', '03']);
+	await expect(indices.first()).toHaveCSS('font-size', '23px');
 	await editor.publishPost();
 	const frontend = await openPublishedPage(page);
 	await expect(frontend.locator(numbers)).toHaveText(['01', '02', '03']);
+	await expect(frontend.locator(indexBlock).first()).toHaveCSS(
+		'font-size',
+		'23px'
+	);
 	const item = frontend
 		.locator('.wp-block-visual-portfolio-item-template__item')
 		.first();
@@ -84,4 +98,5 @@ test('gallery caption styles keep the source numbers after filtering', async ({
 	await expect(category).toHaveCSS('background-size', '100% 1px');
 	await frontend.keyboard.press('Enter');
 	await expect(frontend.locator(numbers)).toHaveText(['01', '03']);
+	await expect(frontend.locator(indexBlock)).toHaveText(['01', '03']);
 });
