@@ -72,7 +72,7 @@ class Visual_Portfolio_Popup {
 	 * @param array $lightbox - lightbox settings provided by the loop.
 	 *
 	 * @return array `src`, the address a click opens without the lightbox, and
-	 *               `markup`, the hidden popup data. Empty for an item the
+	 *               `markup`, the `<template>` of the item. Empty for an item the
 	 *               lightbox has nothing to show.
 	 */
 	public static function get_item_popup( $item, $options, $sources = array(), $lightbox = array() ) {
@@ -118,6 +118,22 @@ class Visual_Portfolio_Popup {
 
 		if ( ! is_string( $src ) || '' === $src ) {
 			return array();
+		}
+
+		// The router copies template attributes but leaves template.content behind.
+		// Keep media inert and restore the sanitized caption on a keyed remount.
+		if ( 'TEMPLATE' === $processor->get_tag() && 1 === substr_count( $markup, '<template' ) ) {
+			$caption = trim( wp_kses_post( $markup ) );
+			if ( '' !== $caption ) {
+				$key = md5( $caption );
+				wp_interactivity_config(
+					Visual_Portfolio_Block_Loop::STORE,
+					array( 'popupCaptions' => array( $key => $caption ) )
+				);
+				$processor->set_attribute( 'data-wp-key', $key );
+				$processor->set_attribute( 'data-wp-init', 'callbacks.restorePopupCaption' );
+				$markup = $processor->get_updated_html();
+			}
 		}
 
 		return array(

@@ -17,11 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// The Interactivity router updates attributes but leaves template.content behind.
-$popup_tag = isset( $args['loop_lightbox'] ) ? 'div' : 'template';
 ?>
 
-<<?php echo esc_attr( $popup_tag ); ?> class="vp-portfolio__item-popup"
+<template class="vp-portfolio__item-popup"
 	style="display: none;"
 	data-vp-popup-video="<?php echo esc_url( $video_data['url'] ); ?>"
 	data-vp-popup-poster="<?php echo $video_data['poster'] ? esc_url( $video_data['poster'] ) : ''; ?>"
@@ -44,4 +42,4 @@ $popup_tag = isset( $args['loop_lightbox'] ) ? 'div' : 'template';
 		<?php
 	}
 	?>
-</<?php echo esc_attr( $popup_tag ); ?>>
+</template>

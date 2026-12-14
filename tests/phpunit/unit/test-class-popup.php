@@ -119,13 +119,14 @@ class ClassPopup extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_image_item_carries_a_hidden_popup() {
+	public function test_image_item_carries_an_inert_popup() {
 		$url   = wp_get_attachment_url( self::$attachment_id );
 		$popup = Visual_Portfolio_Popup::get_item_popup( $this->get_item(), $this->get_options() );
 
 		$this->assertSame( $url, $popup['src'] );
-		$this->assertStringContainsString( '<div class="vp-portfolio__item-popup"', $popup['markup'] );
-		$this->assertStringContainsString( 'display: none', $popup['markup'] );
+		$tags = new WP_HTML_Tag_Processor( $popup['markup'] );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'vp-portfolio__item-popup' ) ) );
+		$this->assertSame( 'TEMPLATE', $tags->get_tag() );
 		$this->assertStringContainsString( 'data-vp-popup-img="' . esc_url( $url ) . '"', $popup['markup'] );
 
 		// The item title leads unless the loop picks another source.
@@ -149,7 +150,7 @@ class ClassPopup extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( 'https://youtu.be/aBcDeFgHiJk', $popup['src'] );
-		$this->assertStringContainsString( '<div class="vp-portfolio__item-popup"', $popup['markup'] );
+		$this->assertStringContainsString( '<template ', $popup['markup'] );
 		$this->assertStringContainsString( 'data-vp-popup-video="https://youtu.be/aBcDeFgHiJk"', $popup['markup'] );
 	}
 
