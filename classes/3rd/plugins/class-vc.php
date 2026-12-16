@@ -44,21 +44,9 @@ class Visual_Portfolio_3rd_VC {
 	 */
 	public function add_shortcode() {
 		if ( function_exists( 'vc_map' ) ) {
-			// get all visual-portfolio post types.
-			// Don't use WP_Query on the admin side https://core.trac.wordpress.org/ticket/18408 .
-			$vp_query = get_posts(
-				array(
-					'post_type'              => 'vp_lists',
-					'posts_per_page'         => -1,
-					'paged'                  => -1,
-					'update_post_meta_cache' => false,
-					'update_post_term_cache' => false,
-				)
-			);
-
-			$data_vc = array();
-			foreach ( $vp_query as $post ) {
-				$data_vc[] = array( $post->ID, '#' . $post->ID . ' - ' . $post->post_title );
+			$data_vc = array( array( '', __( 'Select a gallery…', 'visual-portfolio' ) ) );
+			foreach ( Visual_Portfolio_Saved_Layouts::get_published() as $post ) {
+				$data_vc[] = array( $post->ID, $post->post_title . ' · #' . $post->ID );
 			}
 
 			vc_map(
@@ -70,10 +58,10 @@ class Visual_Portfolio_3rd_VC {
 					'params'   => array(
 						array(
 							'type'        => 'dropdown',
-							'heading'     => esc_html__( 'Select Layout', 'visual-portfolio' ),
+							'heading'     => esc_html__( 'Saved Layout', 'visual-portfolio' ),
 							'param_name'  => 'id',
 							'value'       => $data_vc,
-							'description' => '',
+							'settings'    => array( 'search' => true ),
 							'admin_label' => true,
 						),
 						array(

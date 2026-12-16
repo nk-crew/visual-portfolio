@@ -660,23 +660,13 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * @return mixed
 	 */
 	public function get_layouts() {
-		// get all visual-portfolio post types.
-		// Don't use WP_Query on the admin side https://core.trac.wordpress.org/ticket/18408 .
-		$layouts  = array();
-		$vp_query = get_posts(
-			array(
-				'post_type'              => 'vp_lists',
-				'posts_per_page'         => -1,
-				'paged'                  => -1,
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-			)
-		);
-		foreach ( $vp_query as $post ) {
+		$layouts = array();
+		foreach ( Visual_Portfolio_Saved_Layouts::get_published() as $post ) {
 			$layouts[] = array(
 				'id'       => $post->ID,
 				'title'    => $post->post_title,
-				'edit_url' => admin_url( 'post.php?post=' . $post->ID ) . '&action=edit',
+				'edit_url' => (string) get_edit_post_link( $post, 'raw' ),
+				'modified' => $post->post_modified_gmt,
 			);
 		}
 

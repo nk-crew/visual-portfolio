@@ -167,6 +167,22 @@ class Visual_Portfolio_Saved_Layouts {
 	}
 
 	/**
+	 * Published galleries available to shortcodes, including legacy layouts.
+	 *
+	 * @return WP_Post[]
+	 */
+	public static function get_published() {
+		return get_posts(
+			array(
+				'post_type'              => self::POST_TYPE,
+				'posts_per_page'         => -1,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+	}
+
+	/**
 	 * Whether a layout locks the settings of the blocks synced with it.
 	 *
 	 * @param int $id - layout id.

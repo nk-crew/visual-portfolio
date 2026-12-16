@@ -21,3 +21,15 @@ $preview-resize-transition: 300ms;
 		transition: none;
 	}
 }
+
+.visual-portfolio-elementor-empty {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	font-size: 14px;
+	text-align: center;
+	border: 1px dashed currentcolor;
+}

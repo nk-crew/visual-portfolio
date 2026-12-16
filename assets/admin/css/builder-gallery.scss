@@ -1,0 +1,66 @@
+.elementor-control-saved_id .vpf-builder-gallery {
+	--vpf-link: var(--e-a-color-txt-accent);
+	--vpf-button-text: var(--e-a-btn-color);
+	--vpf-button: var(--e-a-btn-bg-primary);
+}
+
+.vpf-builder-gallery {
+	font-size: 13px;
+	line-height: 1.5;
+
+	strong, a {
+		display: inline-flex;
+		gap: 5px;
+		align-items: center;
+	}
+
+	.dashicons {
+		width: 1em;
+		height: 1em;
+		font-size: inherit;
+	}
+
+	strong .dashicons {
+		font-size: 17px;
+	}
+
+	p {
+		margin: 8px 0 0;
+		font: inherit;
+	}
+
+	&-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 14px;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	a {
+		color: var(--vpf-link, #0669bb);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+
+		&.is-primary {
+			padding: 7px 10px;
+			color: var(--vpf-button-text, #fff);
+			text-decoration: none;
+			background-color: var(--vpf-button, #0669bb);
+			border-radius: 3px;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--vpf-link, #0669bb);
+			outline-offset: 2px;
+		}
+	}
+
+	&:empty, p:empty, &-links:empty {
+		display: none;
+	}
+}
+
+.elementor-control-saved_id:has(.elementor-dynamic-cover) .vpf-builder-gallery {
+	display: none;
+}
