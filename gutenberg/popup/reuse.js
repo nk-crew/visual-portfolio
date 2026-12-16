@@ -100,17 +100,11 @@ function toSlide(item, isLoop, opener) {
 		alt: image?.alt,
 		caption: caption.content.textContent.trim(),
 		captionMarkup: caption.content,
-		origin: settings.restore_focus
-			? () =>
-					item.type === 'image' &&
-					!item.isAlbumImage &&
-					image?.naturalWidth
-						? image
-						: link || null
-			: null,
-		focusTarget: settings.restore_focus
-			? () => getFocusTarget(link, opener)
-			: undefined,
+		origin: () =>
+			item.type === 'image' && !item.isAlbumImage && image?.naturalWidth
+				? image
+				: link || null,
+		focusTarget: () => getFocusTarget(link, opener),
 		previewSrc: poster || image?.currentSrc || item.srcSmall,
 		thumbnailSrc:
 			item.srcSmall ||
@@ -520,7 +514,7 @@ export function openReuse(items, index, gallery) {
 	);
 	lightbox.on('beforeclose', (event) => {
 		emit('beforeClosePopup', [lightbox, event]);
-		if (!settings.restore_focus || event.defaultPrevented || !carousel) {
+		if (event.defaultPrevented || !carousel) {
 			return;
 		}
 
@@ -532,14 +526,6 @@ export function openReuse(items, index, gallery) {
 		clear();
 		emit('destroyPopup', [lightbox, event]);
 	});
-
-	// Reuse falls back to the element focused before open when there is no origin.
-	if (
-		!settings.restore_focus &&
-		(root || selected.linkEl)?.contains(document.activeElement)
-	) {
-		document.activeElement.blur();
-	}
 
 	active = lightbox;
 	Object.assign(api, {

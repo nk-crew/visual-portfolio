@@ -51,8 +51,8 @@ const withReuse = test.extend({
 	],
 });
 
-withReuse(
-	'legacy slider stays on the last lightbox photo after repeated closes',
+const checkLightboxFocus =
+	(media) =>
 	async ({ page, requestUtils }) => {
 		const images = [];
 		let created;
@@ -62,6 +62,12 @@ withReuse(
 					getFixturePath('image-300x200.jpeg')
 				);
 				images.push({ id });
+			}
+			if (media === 'video') {
+				Object.assign(images[2], {
+					format: 'video',
+					video_url: 'https://example.com/fixture.mp4',
+				});
 			}
 			const attributes = {
 				block_id: 'sliderLightboxFocus',
@@ -82,6 +88,23 @@ withReuse(
 				content: `<!-- wp:visual-portfolio/block ${JSON.stringify(attributes)} /-->`,
 			});
 			await page.goto(created.link);
+			if (media === 'video') {
+				await page.setViewportSize({ width: 1100, height: 800 });
+				await page.addStyleTag({
+					content: '.vp-portfolio { max-width: 580px; }',
+				});
+				await page.evaluate(() => {
+					window.VPPopupAPI.vendors.unshift({
+						pattern: /(https:\/\/example\.com\/fixture\.mp4)/,
+						patternIndex: 1,
+						embedCallback: () => ({
+							embed: '<video controls style="width: 660px; height: 460px"></video>',
+							width: 660,
+							height: 460,
+						}),
+					});
+				});
+			}
 			const root = page.locator('.vp-portfolio__items-wrap.swiper');
 			const activeLink = root.locator(
 				'.swiper-slide-active .vp-portfolio__item-img > a'
@@ -92,18 +115,30 @@ withReuse(
 					root.locator('.swiper-slide-active')
 				).toHaveAttribute('data-swiper-slide-index', String(index));
 			};
-			const syncSlide = async (index) => {
-				// The Pro sync option moves the Classic slider behind the viewer.
+			const moveClassicSlider = async (index) => {
 				await root.evaluate((el, slide) => {
-					if (el.swiper.realIndex !== slide) {
-						el.swiper.slideToLoop(slide, 0);
-					}
+					el.swiper.slideToLoop(slide, 0);
+					return new Promise((resolve) =>
+						requestAnimationFrame(resolve)
+					);
 				}, index);
 				await expectActiveSlide(index);
 			};
 
 			await expectActiveSlide(0);
-			await activeLink.click();
+			if (media === 'video') {
+				// Give the native dialog an opener to restore during dismissal.
+				await activeLink.evaluate((link) => {
+					const gallery = link.closest('.vp-portfolio');
+					const api = window.VPPopupAPI;
+					const items = api.parseGallery(gallery);
+					items[0].linkEl = link;
+					link.focus();
+					return api.open(items, 0, gallery.vpf);
+				});
+			} else {
+				await activeLink.click();
+			}
 			for (const [index, closeWithKeyboard] of [
 				[2, false],
 				[4, true],
@@ -116,7 +151,15 @@ withReuse(
 					).toHaveText(`${position} / 5`);
 				}
 
-				await syncSlide(index);
+				if (media === 'video' && index === 2) {
+					await expect(
+						lightbox.locator(
+							'.re-lightbox-slide[aria-hidden="false"] video'
+						)
+					).toBeVisible();
+				}
+				// The Pro sync option moves the Classic slider behind the viewer.
+				await moveClassicSlider(index);
 				const lastLink = root.locator(
 					`[data-swiper-slide-index="${index}"] .vp-portfolio__item-img > a`
 				);
@@ -129,6 +172,15 @@ withReuse(
 				}
 				await expect(lightbox).toHaveCount(0);
 				await expect(lastLink).toBeFocused();
+				// Swiper schedules focus scrolling across two animation frames.
+				await page.evaluate(
+					() =>
+						new Promise((resolve) =>
+							requestAnimationFrame(() =>
+								requestAnimationFrame(resolve)
+							)
+						)
+				);
 				await expectActiveSlide(index);
 				await expect(lastLink).toBeInViewport();
 
@@ -144,20 +196,44 @@ withReuse(
 			await expectActiveSlide(0);
 			await expect(firstLink).toBeInViewport();
 
-			await page.keyboard.press('Enter');
-			await expect(lightbox).toHaveAttribute('data-phase', 'open');
-			await page.keyboard.press('ArrowRight');
-			await expect(lightbox.locator('.re-lightbox-counter')).toHaveText(
-				'2 / 5'
-			);
-			await syncSlide(1);
-			await activeLink.evaluate((el) => {
-				el.style.visibility = 'hidden';
-			});
-			await page.keyboard.press('Escape');
-			await expect(lightbox).toHaveCount(0);
-			await expect(firstLink).toBeFocused();
-			await expectActiveSlide(0);
+			const fallbackCases =
+				media === 'photo' ? ['hidden'] : ['unsynced', 'inert'];
+			const finalIndex = media === 'photo' ? 1 : 2;
+			for (const fallback of fallbackCases) {
+				await page.keyboard.press('Enter');
+				await expect(lightbox).toHaveAttribute('data-phase', 'open');
+				for (let index = 1; index <= finalIndex; index += 1) {
+					await page.keyboard.press('ArrowRight');
+					await expect(
+						lightbox.locator('.re-lightbox-counter')
+					).toHaveText(`${index + 1} / 5`);
+				}
+
+				if (fallback === 'unsynced') {
+					await moveClassicSlider(0);
+				} else {
+					await moveClassicSlider(finalIndex);
+					await activeLink.evaluate((link, reason) => {
+						if (reason === 'inert') {
+							link.inert = true;
+						} else {
+							link.style.visibility = 'hidden';
+						}
+					}, fallback);
+				}
+				if (fallback === 'inert') {
+					await lightbox
+						.getByRole('button', { name: 'Close' })
+						.click();
+				} else {
+					await page.keyboard.press('Escape');
+				}
+				await expect(lightbox).toHaveCount(0);
+				if (fallback !== 'inert') {
+					await expect(firstLink).toBeFocused();
+				}
+				await expectActiveSlide(0);
+			}
 		} finally {
 			if (created) {
 				await requestUtils.rest({
@@ -170,7 +246,16 @@ withReuse(
 				await requestUtils.deleteMedia(id);
 			}
 		}
-	}
+	};
+
+withReuse(
+	'legacy slider stays on the last lightbox photo after repeated closes',
+	checkLightboxFocus('photo')
+);
+
+withReuse(
+	'legacy slider stays on the last lightbox video after mixed navigation',
+	checkLightboxFocus('video')
 );
 
 test('short legacy slider keeps logical thumbnails and popup order', async ({

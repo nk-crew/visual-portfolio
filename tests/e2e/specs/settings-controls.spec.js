@@ -273,6 +273,50 @@ test.describe('Contextual settings controls', () => {
 		expect(errors).toEqual([]);
 	});
 
+	test('Restore Focus is hidden for Reuse and retains the legacy choice after save', async ({
+		admin,
+		page,
+	}) => {
+		let form = await openTab(admin, page, 'vp_popup_gallery');
+		await remember(form);
+		const seeded = await page.request.post('/wp-admin/options.php', {
+			form: {
+				...original,
+				'vp_popup_gallery[vendor]': 'fancybox',
+				'vp_popup_gallery[restore_focus]': 'on',
+			},
+		});
+		expect(seeded.ok()).toBe(true);
+		await page.reload();
+		form = await openTab(admin, page, 'vp_popup_gallery');
+		const advanced = form
+			.locator('summary')
+			.filter({ hasText: 'Advanced' });
+		const vendor = form.locator(
+			'.vendor .vpf-settings-field-control select'
+		);
+		const restoreFocus = form.locator(
+			'.restore_focus .vpf-settings-field-control input[type="checkbox"]'
+		);
+
+		await advanced.click();
+		await expect(vendor).toHaveValue('fancybox');
+		await expect(restoreFocus).toBeVisible();
+		await expect(restoreFocus).toBeChecked();
+		await restoreFocus.uncheck();
+		await vendor.selectOption('reuse');
+		await expect(restoreFocus).toBeHidden();
+		await save(page, form);
+
+		await openTab(admin, page, 'vp_popup_gallery');
+		await advanced.click();
+		await expect(vendor).toHaveValue('reuse');
+		await expect(restoreFocus).toBeHidden();
+		await vendor.selectOption('photoswipe');
+		await expect(restoreFocus).toBeVisible();
+		await expect(restoreFocus).not.toBeChecked();
+	});
+
 	test('PhotoSwipe selection leaves Gallery Loop thumbnail and slideshow settings available after save', async ({
 		admin,
 		page,

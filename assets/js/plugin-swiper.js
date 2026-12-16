@@ -291,6 +291,20 @@ $doc.on('extendClass.vpf', (event, VP) => {
 							return;
 						}
 
+						let mediaOrigin;
+						let mediaVisibility;
+						const stopTrackingOrigin = lightbox.subscribe(
+							({ item }) => {
+								const origin = item?.type
+									? item.origin?.()
+									: null;
+								if (origin !== mediaOrigin) {
+									mediaOrigin = origin;
+									mediaVisibility = origin?.style.visibility;
+								}
+							},
+							{ signal }
+						);
 						const stop = () =>
 							root.removeEventListener('focus', onFocus, true);
 						const onFocus = (focusEvent) => {
@@ -301,15 +315,38 @@ $doc.on('extendClass.vpf', (event, VP) => {
 								focusEvent.target !== opener ||
 								!isClosing ||
 								index === start ||
+								!currentSlide ||
 								currentSlide !==
-									instance.slides[instance.activeIndex] ||
-								!currentSlide?.contains(item.focusTarget?.())
+									instance.slides[instance.activeIndex]
 							) {
+								return;
+							}
+
+							let target = item.focusTarget?.();
+							if (
+								target === opener &&
+								currentSlide.contains(mediaOrigin) &&
+								mediaOrigin.style.visibility === 'hidden' &&
+								mediaVisibility !== 'hidden' &&
+								!mediaOrigin
+									.closest('[inert],dialog[open]')
+									?.hasAttribute('inert')
+							) {
+								// Reuse hides the media link itself. Check where it
+								// will return focus once it restores the origin.
+								mediaOrigin.style.visibility = mediaVisibility;
+								try {
+									target = item.focusTarget?.();
+								} finally {
+									mediaOrigin.style.visibility = 'hidden';
+								}
+							}
+							if (!currentSlide.contains(target)) {
 								return;
 							}
 							stop();
 
-							// The final photo is already in place. Swiper would
+							// The final item is already in place. Swiper would
 							// queue a slide change when the dialog briefly
 							// focuses its opener.
 							const { a11y } = instance.params;
@@ -327,6 +364,7 @@ $doc.on('extendClass.vpf', (event, VP) => {
 							'closed',
 							() => {
 								stop();
+								stopTrackingOrigin();
 								unsubscribe();
 							},
 							{ signal }

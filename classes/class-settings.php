@@ -740,11 +740,18 @@ class Visual_Portfolio_Settings {
 
 				// Restore Focus.
 				array(
-					'name'    => 'restore_focus',
-					'label'   => esc_html__( 'Restore Focus', 'visual-portfolio' ),
-					'desc'    => esc_html__( 'Restore focus on the last active item after Popup is closed.', 'visual-portfolio' ),
-					'type'    => 'toggle',
-					'default' => 'on',
+					'name'      => 'restore_focus',
+					'label'     => esc_html__( 'Restore Focus', 'visual-portfolio' ),
+					'desc'      => esc_html__( 'Restore focus on the last active item after Popup is closed.', 'visual-portfolio' ),
+					'type'      => 'toggle',
+					'default'   => 'on',
+					'condition' => array(
+						array(
+							'control'  => 'select[name="vp_popup_gallery[vendor]"]',
+							'operator' => '!==',
+							'value'    => 'reuse',
+						),
+					),
 				),
 
 				// UI Elements.
