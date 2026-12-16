@@ -51,8 +51,8 @@ const withReuse = test.extend({
 	],
 });
 
-withReuse(
-	'legacy slider stays on the last lightbox photo after repeated closes',
+const checkLightboxFocus =
+	(media) =>
 	async ({ page, requestUtils }) => {
 		const images = [];
 		let created;
@@ -62,6 +62,12 @@ withReuse(
 					getFixturePath('image-300x200.jpeg')
 				);
 				images.push({ id });
+			}
+			if (media === 'video') {
+				Object.assign(images[2], {
+					format: 'video',
+					video_url: 'https://example.com/fixture.mp4',
+				});
 			}
 			const attributes = {
 				block_id: 'sliderLightboxFocus',
@@ -82,6 +88,23 @@ withReuse(
 				content: `<!-- wp:visual-portfolio/block ${JSON.stringify(attributes)} /-->`,
 			});
 			await page.goto(created.link);
+			if (media === 'video') {
+				await page.setViewportSize({ width: 1100, height: 800 });
+				await page.addStyleTag({
+					content: '.vp-portfolio { max-width: 580px; }',
+				});
+				await page.evaluate(() => {
+					window.VPPopupAPI.vendors.unshift({
+						pattern: /(https:\/\/example\.com\/fixture\.mp4)/,
+						patternIndex: 1,
+						embedCallback: () => ({
+							embed: '<video controls style="width: 660px; height: 460px"></video>',
+							width: 660,
+							height: 460,
+						}),
+					});
+				});
+			}
 			const root = page.locator('.vp-portfolio__items-wrap.swiper');
 			const activeLink = root.locator(
 				'.swiper-slide-active .vp-portfolio__item-img > a'
@@ -103,7 +126,18 @@ withReuse(
 			};
 
 			await expectActiveSlide(0);
-			await activeLink.click();
+			if (media === 'video') {
+				await activeLink.evaluate((link) => {
+					const gallery = link.closest('.vp-portfolio');
+					const api = window.VPPopupAPI;
+					const items = api.parseGallery(gallery);
+					items[0].linkEl = link;
+					link.focus();
+					return api.open(items, 0, gallery.vpf);
+				});
+			} else {
+				await activeLink.click();
+			}
 			for (const [index, closeWithKeyboard] of [
 				[2, false],
 				[4, true],
@@ -116,6 +150,13 @@ withReuse(
 					).toHaveText(`${position} / 5`);
 				}
 
+				if (media === 'video' && index === 2) {
+					await expect(
+						lightbox.locator(
+							'.re-lightbox-slide[aria-hidden="false"] video'
+						)
+					).toBeVisible();
+				}
 				await syncSlide(index);
 				const lastLink = root.locator(
 					`[data-swiper-slide-index="${index}"] .vp-portfolio__item-img > a`
@@ -129,6 +170,14 @@ withReuse(
 				}
 				await expect(lightbox).toHaveCount(0);
 				await expect(lastLink).toBeFocused();
+				await page.evaluate(
+					() =>
+						new Promise((resolve) =>
+							requestAnimationFrame(() =>
+								requestAnimationFrame(resolve)
+							)
+						)
+				);
 				await expectActiveSlide(index);
 				await expect(lastLink).toBeInViewport();
 
@@ -150,10 +199,17 @@ withReuse(
 			await expect(lightbox.locator('.re-lightbox-counter')).toHaveText(
 				'2 / 5'
 			);
-			await syncSlide(1);
-			await activeLink.evaluate((el) => {
-				el.style.visibility = 'hidden';
-			});
+			if (media === 'photo') {
+				await syncSlide(1);
+				await activeLink.evaluate((el) => {
+					el.style.visibility = 'hidden';
+				});
+			} else {
+				await page.keyboard.press('ArrowRight');
+				await expect(
+					lightbox.locator('.re-lightbox-counter')
+				).toHaveText('3 / 5');
+			}
 			await page.keyboard.press('Escape');
 			await expect(lightbox).toHaveCount(0);
 			await expect(firstLink).toBeFocused();
@@ -170,7 +226,16 @@ withReuse(
 				await requestUtils.deleteMedia(id);
 			}
 		}
-	}
+	};
+
+withReuse(
+	'legacy slider stays on the last lightbox photo after repeated closes',
+	checkLightboxFocus('photo')
+);
+
+withReuse(
+	'legacy slider stays on the last lightbox video after mixed navigation',
+	checkLightboxFocus('video')
 );
 
 test('short legacy slider keeps logical thumbnails and popup order', async ({
