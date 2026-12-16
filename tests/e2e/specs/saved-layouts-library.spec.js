@@ -312,6 +312,30 @@ test.describe('Saved Layouts library', () => {
 		).toBeVisible();
 	});
 
+	test('checks incomplete usage again before deleting a layout', async ({
+		page,
+	}) => {
+		await page.route(
+			/saved-layouts.*usage/,
+			(route) =>
+				route.fulfill({ json: { ready: false, total: 0, items: [] } }),
+			{ times: 1 }
+		);
+		await page
+			.getByRole('row', { name: /Library Legacy/ })
+			.getByRole('button', { name: 'Actions' })
+			.click();
+		await page.getByRole('menuitem', { name: /Move to trash/ }).click();
+
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toContainText('Still counting pages.');
+		await dialog.getByRole('button', { name: 'Check again' }).click();
+		await expect(dialog).toContainText('No pages found.');
+		await expect(dialog).toContainText(
+			'Shortcodes stored in page builder settings may be missing.'
+		);
+	});
+
 	test('names the pages before trashing, then restores from the trash', async ({
 		page,
 	}) => {

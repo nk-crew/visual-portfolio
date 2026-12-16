@@ -1,9 +1,11 @@
 import apiFetch from '@wordpress/api-fetch';
+import { Button } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 export default function useSavedLayoutUsage(id, isSaving = false) {
 	const [usage, setUsage] = useState(null);
+	const [request, setRequest] = useState(0);
 
 	useEffect(() => {
 		if (!id || isSaving) {
@@ -19,17 +21,36 @@ export default function useSavedLayoutUsage(id, isSaving = false) {
 		return () => {
 			cancelled = true;
 		};
-	}, [id, isSaving]);
+	}, [id, isSaving, request]);
 
-	let notice = '';
-	if (usage === false) {
-		notice = __(
-			'Could not check where this layout is used.',
-			'visual-portfolio'
+	let notice = null;
+	if (usage !== null && !usage.ready) {
+		notice = (
+			<>
+				{usage
+					? __(
+							'Still counting pages. Some uses may be missing.',
+							'visual-portfolio'
+						)
+					: __(
+							'Could not check where this layout is used.',
+							'visual-portfolio'
+						)}{' '}
+				<Button
+					variant="link"
+					disabled={isSaving}
+					onClick={() => {
+						setUsage(null);
+						setRequest((previous) => previous + 1);
+					}}
+				>
+					{__('Check again', 'visual-portfolio')}
+				</Button>
+			</>
 		);
-	} else if (usage && !usage.ready) {
+	} else if (usage?.total === 0) {
 		notice = __(
-			'Still counting pages. Some uses may be missing.',
+			'No pages found. Shortcodes stored in page builder settings may be missing.',
 			'visual-portfolio'
 		);
 	}

@@ -219,11 +219,6 @@ function SavedLayoutPanels({ postId, isSaving, locked }) {
 				{notice && (
 					<p className="vpf-saved-layout-panel__help">{notice}</p>
 				)}
-				{usage?.ready && usage.total === 0 && (
-					<p className="vpf-saved-layout-panel__help">
-						{__('Not used on any page yet.', 'visual-portfolio')}
-					</p>
-				)}
 				{usage?.total > 0 && (
 					<>
 						{synced > 0 && (

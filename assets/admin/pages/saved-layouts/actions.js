@@ -66,12 +66,7 @@ function UsageList({ item, final }) {
 	}
 
 	if (!usage?.total) {
-		return (
-			<Text>
-				{notice ||
-					__('It is not used on any page.', 'visual-portfolio')}
-			</Text>
-		);
+		return <Text>{notice}</Text>;
 	}
 
 	const synced = usage.items.some((page) => page.synced);
