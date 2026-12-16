@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { createRegularPosts } from '../utils/create-posts';
 import { getFixturePath } from '../utils/fixture-path';
@@ -7,9 +9,38 @@ test('legacy slider stays on the last lightbox photo after repeated closes', asy
 	page,
 	requestUtils,
 }) => {
+	const wpEval = (code) =>
+		execFileSync(
+			'npm',
+			[
+				'run',
+				'--silent',
+				'wp-env',
+				'--',
+				'run',
+				'tests-cli',
+				'wp',
+				'eval',
+				code,
+			],
+			{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+		);
+	const settings = wpEval(
+		"printf( 'VP_POPUP_SETTINGS=%s', base64_encode( wp_json_encode( get_option( 'vp_popup_gallery' ) ) ) );"
+	).match(/^VP_POPUP_SETTINGS=([A-Za-z0-9+/=]+)$/m)?.[1];
+	expect(settings).toBeTruthy();
+
 	const images = [];
 	let created;
 	try {
+		wpEval(`
+			$options = (array) get_option( 'vp_popup_gallery', array() );
+			$options['vendor'] = 'reuse';
+			$options['restore_focus'] = 'on';
+			$options['show_close_button'] = 'on';
+			$options['show_counter'] = 'on';
+			update_option( 'vp_popup_gallery', $options );
+		`);
 		for (let index = 0; index < 5; index += 1) {
 			const { id } = await requestUtils.uploadMedia(
 				getFixturePath('image-300x200.jpeg')
@@ -93,6 +124,10 @@ test('legacy slider stays on the last lightbox photo after repeated closes', asy
 		await expectActiveSlide(0);
 		await expect(firstLink).toBeInViewport();
 	} finally {
+		wpEval(`
+			$settings = json_decode( base64_decode( '${settings}' ), true );
+			false === $settings ? delete_option( 'vp_popup_gallery' ) : update_option( 'vp_popup_gallery', $settings );
+		`);
 		if (created) {
 			await requestUtils.rest({
 				path: `/wp/v2/pages/${created.id}`,

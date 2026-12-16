@@ -294,19 +294,22 @@ $doc.on('extendClass.vpf', (event, VP) => {
 						const stop = () =>
 							root.removeEventListener('focus', onFocus, true);
 						const onFocus = (focusEvent) => {
-							const { index, isClosing } = lightbox.getState();
+							const { index, isClosing, item } =
+								lightbox.getState();
 							if (
 								focusEvent.target !== opener ||
 								!isClosing ||
-								index === start
+								index === start ||
+								item?.raw.el !==
+									instance.slides[instance.activeIndex]
 							) {
 								return;
 							}
 							stop();
 
-							// The dialog briefly focuses its opener before Reuse
-							// focuses the final photo. Swiper queues a slide
-							// change on that first focus event.
+							// The final photo is already in place. Swiper would
+							// queue a slide change when the dialog briefly
+							// focuses its opener.
 							const { a11y } = instance.params;
 							const { scrollOnFocus } = a11y;
 							a11y.scrollOnFocus = false;
