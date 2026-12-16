@@ -130,22 +130,56 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	public static function index_post( $post ) {
 		$post = get_post( $post );
 
-		if ( ! $post ) {
-			return;
+		while ( $post ) {
+			$data = self::get_elementor_document( $post->ID );
+			if ( ! self::update_usage_rows( $post, $data ) ) {
+				return;
+			}
+
+			// A second save can finish between two meta writes. Reconcile only if the source changed.
+			wp_cache_delete( $post->ID, 'posts' );
+			wp_cache_delete( $post->ID, 'post_meta' );
+			$latest = get_post( $post->ID );
+			if ( ! $latest || ( $latest->post_content === $post->post_content && self::get_elementor_document( $post->ID ) === $data ) ) {
+				return;
+			}
+			$post = $latest;
+		}
+	}
+
+	/**
+	 * Read the document only while the post uses Elementor.
+	 *
+	 * @param int $post_id - post id.
+	 * @return string Active Elementor document.
+	 */
+	private static function get_elementor_document( $post_id ) {
+		if ( ! get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+			return '';
 		}
 
+		$data = get_post_meta( $post_id, '_elementor_data', true );
+		return is_string( $data ) ? $data : '';
+	}
+
+	/**
+	 * Match the index to one snapshot of the page.
+	 *
+	 * @param WP_Post $post - saved post.
+	 * @param string  $data - Elementor document.
+	 * @return bool Whether usage changed.
+	 */
+	private static function update_usage_rows( $post, $data ) {
 		$uses = self::find_uses( $post->post_content );
 
-		if ( get_post_meta( $post->ID, '_elementor_edit_mode', true ) ) {
-			$data = get_post_meta( $post->ID, '_elementor_data', true );
-			if ( is_string( $data ) && false !== strpos( $data, 'visual-portfolio' ) ) {
-				self::collect_elementor_uses( json_decode( $data, true ), $uses );
-				$uses['inserted'] = array_unique( $uses['inserted'] );
-			}
+		if ( false !== strpos( $data, 'visual-portfolio' ) ) {
+			self::collect_elementor_uses( json_decode( $data, true ), $uses );
+			$uses['inserted'] = array_unique( $uses['inserted'] );
 		}
 
 		// Cron and a usage check can index the same batch. Keep unchanged references visible.
-		$rows = array(
+		$changed = false;
+		$rows    = array(
 			self::SYNCED_META   => $uses['synced'],
 			self::INSERTED_META => $uses['inserted'],
 		);
@@ -153,11 +187,15 @@ class Visual_Portfolio_Saved_Layout_Usage {
 			$previous = get_post_meta( $post->ID, $key );
 			foreach ( array_diff( $ids, $previous ) as $id ) {
 				add_post_meta( $post->ID, $key, $id );
+				$changed = true;
 			}
 			foreach ( array_diff( $previous, $ids ) as $id ) {
 				delete_post_meta( $post->ID, $key, $id );
+				$changed = true;
 			}
 		}
+
+		return $changed;
 	}
 
 	/**

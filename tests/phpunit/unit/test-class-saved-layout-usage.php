@@ -247,6 +247,35 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A second save restores the first gallery while the earlier save is indexing its replacement.
+	 */
+	public function test_index_keeps_the_latest_save() {
+		$page    = self::factory()->post->create( array( 'post_content' => '[visual_portfolio id="42"]' ) );
+		$restore = static function ( $meta_id, $post_id, $key, $value ) use ( $page ) {
+			if ( $post_id === $page && Visual_Portfolio_Saved_Layout_Usage::INSERTED_META === $key && 73 === (int) $value ) {
+				wp_update_post(
+					array(
+						'ID'           => $page,
+						'post_content' => '[visual_portfolio id="42"]',
+					)
+				);
+			}
+		};
+
+		add_action( 'added_post_meta', $restore, 10, 4 );
+		wp_update_post(
+			array(
+				'ID'           => $page,
+				'post_content' => '[visual_portfolio id="73"]',
+			)
+		);
+		remove_action( 'added_post_meta', $restore, 10 );
+
+		$this->assertSame( '[visual_portfolio id="42"]', get_post( $page )->post_content );
+		$this->assertSame( array( '42' ), get_post_meta( $page, Visual_Portfolio_Saved_Layout_Usage::INSERTED_META ) );
+	}
+
+	/**
 	 * Counts and the usage list leave out trashed posts and count changes.
 	 */
 	public function test_counts_and_usage() {
