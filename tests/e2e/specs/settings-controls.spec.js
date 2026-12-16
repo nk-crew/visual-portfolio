@@ -277,8 +277,17 @@ test.describe('Contextual settings controls', () => {
 		admin,
 		page,
 	}) => {
-		const form = await openTab(admin, page, 'vp_popup_gallery');
+		let form = await openTab(admin, page, 'vp_popup_gallery');
 		await remember(form);
+		const seeded = await page.request.post('/wp-admin/options.php', {
+			form: {
+				...original,
+				'vp_popup_gallery[vendor]': 'fancybox',
+				'vp_popup_gallery[restore_focus]': 'on',
+			},
+		});
+		expect(seeded.ok()).toBe(true);
+		form = await openTab(admin, page, 'vp_popup_gallery');
 		const advanced = form
 			.locator('summary')
 			.filter({ hasText: 'Advanced' });
@@ -290,8 +299,9 @@ test.describe('Contextual settings controls', () => {
 		);
 
 		await advanced.click();
-		await vendor.selectOption('fancybox');
+		await expect(vendor).toHaveValue('fancybox');
 		await expect(restoreFocus).toBeVisible();
+		await expect(restoreFocus).toBeChecked();
 		await restoreFocus.uncheck();
 		await vendor.selectOption('reuse');
 		await expect(restoreFocus).toBeHidden();
