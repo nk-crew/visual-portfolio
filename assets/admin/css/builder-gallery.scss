@@ -51,7 +51,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid currentcolor;
+			outline: 2px solid var(--vpf-link, #0669bb);
 			outline-offset: 2px;
 		}
 	}

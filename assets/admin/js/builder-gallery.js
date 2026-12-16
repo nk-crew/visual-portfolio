@@ -16,11 +16,10 @@ function link(url, label) {
 		);
 }
 
-function refreshPreview(id, elementor) {
-	if (elementor) {
-		window.elementor.$previewContents
-			.find(`.visual-portfolio-elementor-preview[data-id="${id}"] iframe`)
-			.each((_, frame) => frame.setAttribute('src', frame.src));
+function refreshPreview(id, elementorModel) {
+	if (elementorModel) {
+		// A new widget render reconnects the preview at its column width.
+		elementorModel.renderRemoteServer();
 		return;
 	}
 
@@ -36,13 +35,13 @@ function refreshPreview(id, elementor) {
 	}
 }
 
-function mount($field, value, elementor) {
+function mount($field, value, elementorModel) {
 	const $select = $field.find('select').first();
 	if (!$select.length || $field.find('.vpf-builder-gallery').length) {
 		return;
 	}
 
-	const prefix = elementor ? 'post-id-' : '';
+	const prefix = elementorModel ? 'post-id-' : '';
 	const $controls = $field.children();
 	const $details = $(
 		'<div class="vpf-builder-gallery" aria-live="polite">'
@@ -61,6 +60,7 @@ function mount($field, value, elementor) {
 	const $edit = link('#', __('Edit Gallery', 'visual-portfolio')).on(
 		'click',
 		() => {
+			request?.abort();
 			edited = Number($select.val().replace(prefix, ''));
 		}
 	);
@@ -144,6 +144,12 @@ function mount($field, value, elementor) {
 			}
 			return;
 		}
+		// Select2 keeps references to the original options while the menu is open.
+		if ($select.data('select2')?.isOpen()) {
+			await new Promise((resolve) =>
+				$select.one('select2:close', resolve)
+			);
+		}
 		if (signal.aborted || !$select[0].isConnected) {
 			return;
 		}
@@ -157,9 +163,7 @@ function mount($field, value, elementor) {
 				new Option(title ? `${title} · #${id}` : `#${id}`, prefix + id)
 		);
 		if (selected && !options.some((option) => option.value === selected)) {
-			options.push(
-				new Option(`#${selected.replace(prefix, '')}`, selected)
-			);
+			options.push(unavailableOption(selected));
 		}
 
 		// Only notify Select2. A plain change marks the page as edited.
@@ -179,19 +183,33 @@ function mount($field, value, elementor) {
 			(edited === current.id ||
 				(previous && previous.modified !== current.modified))
 		) {
-			refreshPreview(current.id, elementor);
+			refreshPreview(current.id, elementorModel);
 		}
 		edited = null;
+	}
+
+	function unavailableOption(selected) {
+		const option = new Option(
+			`#${selected.replace(prefix, '')}`,
+			selected,
+			false,
+			true
+		);
+		option.className = 'vpf-unavailable';
+		return option;
 	}
 
 	// Builders can reopen a cached form after a layout was created or removed.
 	if (value && !$select.val()) {
 		const id = String(value).replace(prefix, '');
 		$select
-			.append(new Option(`#${id}`, prefix + id, true, true))
+			.append(unavailableOption(prefix + id))
 			.trigger('change.select2');
 	}
-	$select.on('change', render);
+	$select.on('change', () => {
+		$select.find('.vpf-unavailable:not(:selected)').remove();
+		render();
+	});
 	$(window)
 		.off('focus.vpfGallery')
 		.on('focus.vpfGallery', () => {
@@ -216,22 +234,19 @@ $(window).on('elementor:init', () => {
 				mount(
 					editor.$el.find('.elementor-control-saved_id'),
 					editor.model.get('settings').get('saved_id'),
-					true
+					editor.model
 				);
 			}
 		}
 	);
 });
 
-$(() => {
-	window.vc?.events?.on('editElementPanel:ready', () => {
-		const panel = window.vc.edit_element_block_view;
-		if (panel.model.get('shortcode') === 'visual_portfolio') {
-			mount(
-				panel.$el.find('[data-vc-shortcode-param-name="id"]'),
-				panel.model.get('params').id,
-				false
-			);
-		}
-	});
+$(document).on('vcPanel.shown', '#vc_ui-panel-edit-element', function () {
+	const model = window.vc.edit_element_block_view.model;
+	if (model.get('shortcode') === 'visual_portfolio') {
+		mount(
+			$(this).find('[data-vc-shortcode-param-name="id"]'),
+			model.get('params').id
+		);
+	}
 });

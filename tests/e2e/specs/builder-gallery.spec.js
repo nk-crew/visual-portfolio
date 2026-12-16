@@ -15,7 +15,9 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 
 	// Supply WPBakery's panel and lifecycle event without installing a paid plugin.
 	await page.evaluate(() => {
-		const $el = window.jQuery('<div>').appendTo(document.body);
+		const $el = window
+			.jQuery('<div id="vc_ui-panel-edit-element">')
+			.appendTo(document.body);
 		$el.html(
 			'<div data-vc-shortcode-param-name="id"><select><option value=""></option></select></div>'
 		);
@@ -23,9 +25,7 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 			create: '/wp-admin/post-new.php?post_type=vp_lists',
 		};
 		window.vc = {
-			events: window.jQuery({}),
 			edit_element_block_view: {
-				$el,
 				model: {
 					get: (name) =>
 						name === 'shortcode' ? 'visual_portfolio' : {},
@@ -42,15 +42,9 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await page.addScriptTag({
 		path: `${process.env.CORE ? 'core-plugin/' : ''}build/assets/admin/js/builder-gallery.js`,
 	});
-	await page.evaluate(
-		() =>
-			new Promise((resolve) =>
-				window.jQuery(() => {
-					window.vc.events.trigger('editElementPanel:ready');
-					resolve();
-				})
-			)
-	);
+	await page.evaluate(() => {
+		window.jQuery('#vc_ui-panel-edit-element').trigger('vcPanel.shown');
+	});
 	const field = page.locator('[data-vc-shortcode-param-name="id"]');
 	const select = field.locator('select');
 	await expect(field).toContainText('Create your first gallery');
@@ -88,4 +82,6 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await expect(select).toHaveValue('42');
 	await expect(field.getByText('Edit Gallery')).toHaveCount(0);
 	await expect(field.locator('..')).toHaveAttribute('data-saved', '42,');
+	await select.selectOption('27', { force: true });
+	await expect(select.locator('option[value="42"]')).toHaveCount(0);
 });
