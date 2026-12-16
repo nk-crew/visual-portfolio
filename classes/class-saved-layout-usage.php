@@ -14,11 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every saved post records the layouts it uses in two non-unique meta keys,
  * one row per layout id: the ones its Gallery Loops sync with, and the ones it
- * inserts whole through the Saved Layout block or the shortcode. Content saved
- * before this index existed is indexed once, in the background.
- *
- * Shortcodes inside page builders live in the builders' own meta and are not
- * counted.
+ * inserts through blocks, shortcodes or Elementor widgets. Existing posts
+ * are indexed in the background.
  */
 class Visual_Portfolio_Saved_Layout_Usage {
 	/**
@@ -34,12 +31,12 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	/**
 	 * Set once every post saved before the index has been indexed.
 	 */
-	const INDEXED_OPTION = 'vpf_saved_layout_usage_indexed';
+	const INDEXED_OPTION = 'vpf_saved_layout_usage_indexed_v2';
 
 	/**
 	 * Id of the last post the index of old content reached.
 	 */
-	const CURSOR_OPTION = 'vpf_saved_layout_usage_cursor';
+	const CURSOR_OPTION = 'vpf_saved_layout_usage_cursor_v2';
 
 	/**
 	 * Background job that indexes old content.
@@ -72,6 +69,9 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	public function __construct() {
 		// index.
 		add_action( 'save_post', array( $this, 'index_on_save' ), 20, 2 );
+		add_action( 'added_post_meta', array( $this, 'index_elementor_change' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'index_elementor_change' ), 10, 3 );
+		add_action( 'deleted_post_meta', array( $this, 'index_elementor_change' ), 10, 3 );
 		add_action( 'admin_init', array( $this, 'maybe_schedule_backfill' ) );
 		add_action( self::BACKFILL_HOOK, array( __CLASS__, 'run_backfill' ) );
 
@@ -95,6 +95,34 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	}
 
 	/**
+	 * Elementor stores its document separately and keeps it when switching editors.
+	 *
+	 * @param int|int[] $meta_id - affected meta ids.
+	 * @param int       $post_id - post id.
+	 * @param string    $key - meta key.
+	 */
+	public function index_elementor_change( $meta_id, $post_id, $key ) {
+		if ( '_elementor_data' !== $key && '_elementor_edit_mode' !== $key ) {
+			return;
+		}
+
+		if ( ! $post_id || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+
+		// Deleting a post also fires deleted_post_meta. Never recreate rows during deletion.
+		if ( doing_action( 'deleted_post_meta' ) ) {
+			$uses = self::find_uses( get_post_field( 'post_content', $post_id, 'raw' ) );
+			foreach ( array_diff( get_post_meta( $post_id, self::INSERTED_META ), $uses['inserted'] ) as $id ) {
+				delete_post_meta( $post_id, self::INSERTED_META, $id );
+			}
+			return;
+		}
+
+		self::index_post( $post_id );
+	}
+
+	/**
 	 * Replace a post's usage rows with what its content uses now.
 	 *
 	 * @param int|WP_Post $post - post.
@@ -107,6 +135,14 @@ class Visual_Portfolio_Saved_Layout_Usage {
 		}
 
 		$uses = self::find_uses( $post->post_content );
+
+		if ( get_post_meta( $post->ID, '_elementor_edit_mode', true ) ) {
+			$data = get_post_meta( $post->ID, '_elementor_data', true );
+			if ( is_string( $data ) && false !== strpos( $data, 'visual-portfolio' ) ) {
+				self::collect_elementor_uses( json_decode( $data, true ), $uses );
+				$uses['inserted'] = array_unique( $uses['inserted'] );
+			}
+		}
 
 		delete_post_meta( $post->ID, self::SYNCED_META );
 		delete_post_meta( $post->ID, self::INSERTED_META );
@@ -155,6 +191,33 @@ class Visual_Portfolio_Saved_Layout_Usage {
 		$uses['inserted'] = array_values( array_unique( array_filter( $uses['inserted'] ) ) );
 
 		return $uses;
+	}
+
+	/**
+	 * Walk nested Elementor containers for Visual Portfolio widgets.
+	 *
+	 * @param mixed $elements - decoded document or child elements.
+	 * @param array $uses - collected ids.
+	 */
+	private static function collect_elementor_uses( $elements, &$uses ) {
+		if ( ! is_array( $elements ) ) {
+			return;
+		}
+
+		foreach ( $elements as $element ) {
+			if ( 'visual-portfolio' === ( $element['widgetType'] ?? '' ) ) {
+				$settings = $element['settings'] ?? array();
+				$value    = ! empty( $settings['saved_id'] ) ? $settings['saved_id'] : ( $settings['id'] ?? '' );
+
+				if ( ( is_string( $value ) || is_int( $value ) ) && preg_match( '/^(?:post-id-)?([1-9][0-9]*)$/D', $value, $match ) ) {
+					$uses['inserted'][] = (int) $match[1];
+				}
+			}
+
+			if ( ! empty( $element['elements'] ) ) {
+				self::collect_elementor_uses( $element['elements'], $uses );
+			}
+		}
 	}
 
 	/**
@@ -297,7 +360,7 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	 * @param int $id - layout id.
 	 * @param int $limit - most posts to describe.
 	 *
-	 * @return array `total`, and `items` each with `id`, `title`, `type`, `status`, `editUrl`, `synced`, `inserted` and `changes`.
+	 * @return array `ready`, `total`, and `items` each with `id`, `title`, `type`, `status`, `editUrl`, `synced`, `inserted` and `changes`.
 	 */
 	public static function get_usage( $id, $limit = 200 ) {
 		$id    = (int) $id;
@@ -328,6 +391,7 @@ class Visual_Portfolio_Saved_Layout_Usage {
 		}
 
 		return array(
+			'ready' => (bool) get_option( self::INDEXED_OPTION ),
 			'total' => count( $ids ),
 			'items' => $items,
 		);
@@ -442,7 +506,12 @@ class Visual_Portfolio_Saved_Layout_Usage {
 				"SELECT ID FROM {$wpdb->posts}
 				WHERE ID > %d
 				AND post_type NOT IN ( 'revision', 'attachment' )
-				AND ( post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s )
+				AND ( post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s
+					OR EXISTS (
+						SELECT 1 FROM {$wpdb->postmeta}
+						WHERE post_id = {$wpdb->posts}.ID AND meta_key = '_elementor_edit_mode'
+					)
+				)
 				ORDER BY ID ASC
 				LIMIT %d",
 				$after,
