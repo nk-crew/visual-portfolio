@@ -65,6 +65,12 @@ function mount($field, value, elementorModel) {
 		return;
 	}
 
+	if (!elementorModel) {
+		$select
+			.data('select2')
+			?.dropdown.$dropdown.addClass('vpf-builder-dropdown');
+	}
+
 	const prefix = elementorModel ? 'post-id-' : '';
 	const $controls = $field.children();
 	const $details = $(
@@ -194,9 +200,6 @@ function mount($field, value, elementorModel) {
 		}
 
 		const select2 = $select.data('select2');
-		if (!elementorModel) {
-			select2?.dropdown.$dropdown.addClass('vpf-builder-dropdown');
-		}
 		const template = ({ id, text }) =>
 			layouts.has(id) ? galleryChoice(layouts.get(id)) : text;
 		select2?.options.set('templateResult', template);

@@ -30,7 +30,7 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 			.jQuery('<div id="vc_ui-panel-edit-element">')
 			.appendTo(document.body);
 		$el.html(
-			'<div data-vc-shortcode-param-name="id"><select><option value=""></option></select></div>'
+			'<div data-vc-shortcode-param-name="id"><select><option value=""></option><option value="42">City walks · #42</option></select></div>'
 		);
 		window.VPBuilderGallery = {
 			create: '/wp-admin/post-new.php?post_type=vp_lists',
@@ -59,10 +59,20 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 		path: `${root}build/assets/admin/js/builder-gallery.js`,
 	});
 	await page.evaluate(() => {
-		window.jQuery('#vc_ui-panel-edit-element').trigger('vcPanel.shown');
+		window
+			.jQuery('#vc_ui-panel-edit-element')
+			.trigger('vcPanel.shown')
+			.find('select')
+			.select2('open');
 	});
 	const field = page.locator('[data-vc-shortcode-param-name="id"]');
 	const select = field.locator('select');
+	await expect(page.locator('.wpb-form-select-dropdown')).toHaveCSS(
+		'background-color',
+		'rgb(255, 255, 255)'
+	);
+	await select.evaluate((element) => window.jQuery(element).select2('close'));
+	await expect(select.locator('option')).toHaveCount(1);
 	await expect(field).toContainText('Create your first gallery');
 	await expect(field.getByText('Create Gallery')).toHaveAttribute(
 		'target',
@@ -83,10 +93,6 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await expect(select).toContainText('City walks · #42');
 	await expect(select).toHaveValue('');
 	await select.evaluate((element) => window.jQuery(element).select2('open'));
-	await expect(page.locator('.wpb-form-select-dropdown')).toHaveCSS(
-		'background-color',
-		'rgb(255, 255, 255)'
-	);
 	const row = page
 		.locator('.select2-results__option')
 		.filter({ hasText: 'City walks' });
