@@ -275,6 +275,63 @@ $doc.on('extendClass.vpf', (event, VP) => {
 			}
 			const instance = new Swiper($parent[0], options);
 
+			if (instance.params.a11y?.scrollOnFocus) {
+				const root = self.$item[0];
+				const controller = new AbortController();
+				const { signal } = controller;
+				root.addEventListener(
+					'vp-init-popup',
+					(event) => {
+						if (event.target !== root) {
+							return;
+						}
+						const [, , slides, start, lightbox] = event.detail;
+						const opener = slides[start].raw.linkEl;
+						if (!instance.el.contains(opener)) {
+							return;
+						}
+
+						const stop = () =>
+							root.removeEventListener('focus', onFocus, true);
+						const onFocus = (focusEvent) => {
+							const { index, isClosing } = lightbox.getState();
+							if (
+								focusEvent.target !== opener ||
+								!isClosing ||
+								index === start
+							) {
+								return;
+							}
+							stop();
+
+							// The dialog briefly focuses its opener before Reuse
+							// focuses the final photo. Swiper queues a slide
+							// change on that first focus event.
+							const { a11y } = instance.params;
+							const { scrollOnFocus } = a11y;
+							a11y.scrollOnFocus = false;
+							queueMicrotask(() => {
+								a11y.scrollOnFocus = scrollOnFocus;
+							});
+						};
+						root.addEventListener('focus', onFocus, {
+							capture: true,
+							signal,
+						});
+						const unsubscribe = lightbox.on(
+							'closed',
+							() => {
+								stop();
+								unsubscribe();
+							},
+							{ signal }
+						);
+					},
+					{ signal }
+				);
+				instance.once('beforeDestroy', () => controller.abort());
+			}
+
 			// Autoplay Hover Pause.
 			if (
 				self.options.sliderAutoplayHoverPause === 'true' &&
