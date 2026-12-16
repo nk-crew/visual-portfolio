@@ -115,18 +115,19 @@ const checkLightboxFocus =
 					root.locator('.swiper-slide-active')
 				).toHaveAttribute('data-swiper-slide-index', String(index));
 			};
-			const syncSlide = async (index) => {
-				// The Pro sync option moves the Classic slider behind the viewer.
+			const moveClassicSlider = async (index) => {
 				await root.evaluate((el, slide) => {
-					if (el.swiper.realIndex !== slide) {
-						el.swiper.slideToLoop(slide, 0);
-					}
+					el.swiper.slideToLoop(slide, 0);
+					return new Promise((resolve) =>
+						requestAnimationFrame(resolve)
+					);
 				}, index);
 				await expectActiveSlide(index);
 			};
 
 			await expectActiveSlide(0);
 			if (media === 'video') {
+				// Give the native dialog an opener to restore during dismissal.
 				await activeLink.evaluate((link) => {
 					const gallery = link.closest('.vp-portfolio');
 					const api = window.VPPopupAPI;
@@ -157,7 +158,8 @@ const checkLightboxFocus =
 						)
 					).toBeVisible();
 				}
-				await syncSlide(index);
+				// The Pro sync option moves the Classic slider behind the viewer.
+				await moveClassicSlider(index);
 				const lastLink = root.locator(
 					`[data-swiper-slide-index="${index}"] .vp-portfolio__item-img > a`
 				);
@@ -170,6 +172,7 @@ const checkLightboxFocus =
 				}
 				await expect(lightbox).toHaveCount(0);
 				await expect(lastLink).toBeFocused();
+				// Swiper schedules focus scrolling across two animation frames.
 				await page.evaluate(
 					() =>
 						new Promise((resolve) =>
@@ -193,27 +196,44 @@ const checkLightboxFocus =
 			await expectActiveSlide(0);
 			await expect(firstLink).toBeInViewport();
 
-			await page.keyboard.press('Enter');
-			await expect(lightbox).toHaveAttribute('data-phase', 'open');
-			await page.keyboard.press('ArrowRight');
-			await expect(lightbox.locator('.re-lightbox-counter')).toHaveText(
-				'2 / 5'
-			);
-			if (media === 'photo') {
-				await syncSlide(1);
-				await activeLink.evaluate((el) => {
-					el.style.visibility = 'hidden';
-				});
-			} else {
-				await page.keyboard.press('ArrowRight');
-				await expect(
-					lightbox.locator('.re-lightbox-counter')
-				).toHaveText('3 / 5');
+			const fallbackCases =
+				media === 'photo' ? ['hidden'] : ['unsynced', 'inert'];
+			const finalIndex = media === 'photo' ? 1 : 2;
+			for (const fallback of fallbackCases) {
+				await page.keyboard.press('Enter');
+				await expect(lightbox).toHaveAttribute('data-phase', 'open');
+				for (let index = 1; index <= finalIndex; index += 1) {
+					await page.keyboard.press('ArrowRight');
+					await expect(
+						lightbox.locator('.re-lightbox-counter')
+					).toHaveText(`${index + 1} / 5`);
+				}
+
+				if (fallback === 'unsynced') {
+					await moveClassicSlider(0);
+				} else {
+					await moveClassicSlider(finalIndex);
+					await activeLink.evaluate((link, reason) => {
+						if (reason === 'inert') {
+							link.inert = true;
+						} else {
+							link.style.visibility = 'hidden';
+						}
+					}, fallback);
+				}
+				if (fallback === 'inert') {
+					await lightbox
+						.getByRole('button', { name: 'Close' })
+						.click();
+				} else {
+					await page.keyboard.press('Escape');
+				}
+				await expect(lightbox).toHaveCount(0);
+				if (fallback !== 'inert') {
+					await expect(firstLink).toBeFocused();
+				}
+				await expectActiveSlide(0);
 			}
-			await page.keyboard.press('Escape');
-			await expect(lightbox).toHaveCount(0);
-			await expect(firstLink).toBeFocused();
-			await expectActiveSlide(0);
 		} finally {
 			if (created) {
 				await requestUtils.rest({

@@ -327,7 +327,10 @@ $doc.on('extendClass.vpf', (event, VP) => {
 								target === opener &&
 								currentSlide.contains(mediaOrigin) &&
 								mediaOrigin.style.visibility === 'hidden' &&
-								mediaVisibility !== 'hidden'
+								mediaVisibility !== 'hidden' &&
+								!mediaOrigin
+									.closest('[inert],dialog[open]')
+									?.hasAttribute('inert')
 							) {
 								// Reuse hides the media link itself. Check where it
 								// will return focus once it restores the origin.
