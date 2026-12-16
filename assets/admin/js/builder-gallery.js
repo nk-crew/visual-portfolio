@@ -7,7 +7,13 @@ const { create, library } = window.VPBuilderGallery;
 function galleryChoice(layout) {
 	const $cover = $('<span class="vpf-builder-cover" aria-hidden="true">');
 	if (layout.thumbnail) {
-		$('<img>', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
+		$('<img>', {
+			alt: '',
+			loading: 'lazy',
+			referrerpolicy: layout.thumbnail_from_url
+				? 'no-referrer'
+				: undefined,
+		})
 			.on('error', (event) => event.target.remove())
 			.attr('src', layout.thumbnail)
 			.appendTo($cover);

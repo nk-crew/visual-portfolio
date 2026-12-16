@@ -41,14 +41,13 @@ class BuilderGallery extends WP_UnitTestCase {
 		update_post_meta( $legacy, 'vp_images', wp_json_encode( array( array( 'id' => $image ) ) ) );
 		$url = self::factory()->post->create(
 			$args + array(
-				'post_content' => '<!-- wp:visual-portfolio/loop {"queryType":"images","imagesQuery":{"images":[{"imgUrl":"https://example.org/cover.jpg"}]}} /-->',
+				'post_content' => '<!-- wp:visual-portfolio/loop {"queryType":"images","imagesQuery":{"images":[{"imgUrl":"https://example.org/cover.jpg","imgThumbnailUrl":""}]}} /-->',
 			)
 		);
-		$choices = wp_list_pluck( $rest->get_layouts( $request )->get_data()['response'], 'thumbnail', 'id' );
-		$this->assertSame(
-			array( wp_get_attachment_image_url( $image ), 'https://example.org/cover.jpg' ),
-			array( $choices[ $legacy ], $choices[ $url ] )
-		);
+		$choices = array_column( $rest->get_layouts( $request )->get_data()['response'], null, 'id' );
+		$this->assertSame( wp_get_attachment_image_url( $image ), $choices[ $legacy ]['thumbnail'] );
+		$this->assertSame( 'https://example.org/cover.jpg', $choices[ $url ]['thumbnail'] );
+		$this->assertTrue( $choices[ $url ]['thumbnail_from_url'] );
 
 		update_post_meta( $legacy, 'vp_content_source', 'post-based' );
 		$choices = wp_list_pluck( $rest->get_layouts( $request )->get_data()['response'], 'thumbnail', 'id' );

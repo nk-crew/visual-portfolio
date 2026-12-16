@@ -697,13 +697,23 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'modified' => $post->post_modified_gmt,
 			);
 			if ( ! empty( $request['thumbnails'] ) ) {
-				$cover = $covers[ $post->ID ] ?? array();
-				$id    = (int) ( $cover['id'] ?? 0 );
+				$cover               = $covers[ $post->ID ] ?? array();
+				$id                  = (int) ( $cover['id'] ?? 0 );
+				$layout['thumbnail'] = '';
 				if ( $id ) {
-					$layout['thumbnail'] = current_user_can( 'read_post', $id ) ? (string) Visual_Portfolio_Images::wp_get_attachment_image_url( $id ) : '';
-				} else {
-					$url                 = $cover['imgThumbnailUrl'] ?? $cover['imgUrl'] ?? '';
-					$layout['thumbnail'] = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
+					if ( current_user_can( 'read_post', $id ) ) {
+						$layout['thumbnail'] = (string) Visual_Portfolio_Images::wp_get_attachment_image_url( $id );
+					}
+				} elseif ( $cover ) {
+					foreach ( array( 'imgThumbnailUrl', 'imgUrl' ) as $key ) {
+						$url = $cover[ $key ] ?? '';
+						$url = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
+						if ( $url ) {
+							$layout['thumbnail']          = $url;
+							$layout['thumbnail_from_url'] = true;
+							break;
+						}
+					}
 				}
 			}
 			$layouts[] = $layout;
