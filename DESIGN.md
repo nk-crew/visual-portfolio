@@ -8,6 +8,8 @@ Use the labels, descriptions, defaults and limits registered by the settings API
 
 Hidden and collapsed controls preserve pending values and submit them through the existing form. Numeric controls allow intermediate typing and use native final validity. Dependency changes never reset values. Group disclosure uses native keyboard behavior.
 
+Restore Focus is available when Vendor Script is set to Legacy Fancybox or Legacy PhotoSwipe. Switching to Visual Portfolio Lightbox hides the control and preserves its value for the legacy vendors.
+
 Each setting is one row in its group's card, with a 1px divider between rows. The name and description sit on the left and the control on the right: a toggle at the right edge, any other control filling a 280px column. The control centers on the name and description together; a textarea or an image aligns to the top instead. Size fields (image sizes, breakpoints) stay a responsive grid with name, field and description stacked. Below 783px every row stacks in that same order.
 
 Watermarks and the Social Feeds preview are outside this design change.
@@ -34,7 +36,7 @@ In the editor, a setting a synced gallery changed shows a dot, "Changed on this 
 
 The caption sits at the bottom of the viewport, above bottom thumbnails and beside side thumbnails. Its rendered height determines how much space it takes from the photo. An empty caption takes no space. Long captions scroll, including from the keyboard. Tall photos remain pannable at their fitted width.
 
-Closing an image uses the crop of the rendered photo. When Restore Focus is enabled, closing returns focus to the last photo's visible link, or to the visible opener when that link is unavailable. A slideshow stops at the last photo when Loop is off.
+Closing an image uses the crop of the rendered photo. Closing returns focus to the last photo's visible link, or to the visible opener when that link is unavailable. A slideshow stops at the last photo when Loop is off.
 
 Available toolbar buttons keep their order and spacing while zoomed. When Loop is off, the previous and next buttons stay in place at the ends and use the native disabled state with a dimmed appearance. Share opens a dark panel at least 11rem wide when space allows, with a visible focus outline on each link.
 

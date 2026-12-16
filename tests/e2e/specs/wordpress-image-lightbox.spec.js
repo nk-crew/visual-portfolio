@@ -95,7 +95,7 @@ test.describe('Lightbox for WordPress images', () => {
 		['fancybox', '.fancybox-container.fancybox-is-open'],
 		['photoswipe', '.pswp.pswp--open.pswp--animated-in'],
 	]) {
-		test(`opens a Gallery block and a standalone Image with ${vendor || 'the default vendor'}`, async ({
+		test(`opens a Gallery block and a standalone Image with ${vendor || 'Reuse even with Restore Focus off'}`, async ({
 			page,
 		}) => {
 			wpEval(`
@@ -106,14 +106,18 @@ test.describe('Lightbox for WordPress images', () => {
 				}
 				$options['enable_on_wordpress_images'] = 'on';
 				$options['loop'] = 'off';
-				$options['restore_focus'] = 'on';
+				$options['restore_focus'] = '${vendor ? 'on' : 'off'}';
 				update_option( 'vp_popup_gallery', $options );
 			`);
 			await page.goto(pageUrl);
 			const gallery = page.locator(
 				'.wp-block-gallery .wp-block-image > a'
 			);
-			await gallery.first().click();
+			if (vendor) {
+				await gallery.first().click();
+			} else {
+				await gallery.first().press('Enter');
+			}
 			const lightbox = page.locator(selector);
 			await expect(lightbox).toBeVisible();
 
