@@ -55,6 +55,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'get_layouts' ),
 				'permission_callback' => array( $this, 'get_layouts_permission' ),
+				'args'                => array( 'thumbnails' => array( 'type' => 'boolean' ) ),
 			)
 		);
 
@@ -657,17 +658,46 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	/**
 	 * Get layout data.
 	 *
+	 * @param WP_REST_Request|null $request Builder requests include thumbnails.
+	 *
 	 * @return mixed
 	 */
-	public function get_layouts() {
+	public function get_layouts( $request = null ) {
+		$posts   = Visual_Portfolio_Saved_Layouts::get_published();
+		$covers  = array();
 		$layouts = array();
-		foreach ( Visual_Portfolio_Saved_Layouts::get_published() as $post ) {
-			$layouts[] = array(
+
+		if ( ! empty( $request['thumbnails'] ) ) {
+			// Read static covers in batches without running a content query for every gallery.
+			update_postmeta_cache( wp_list_pluck( $posts, 'ID' ) );
+			foreach ( $posts as $post ) {
+				$loop = Visual_Portfolio_Saved_Layouts::get_layout_loop( $post->ID );
+				if ( $loop ) {
+					$source = $loop['attrs']['queryType'] ?? '';
+					$images = $loop['attrs']['imagesQuery']['images'] ?? array();
+				} else {
+					$source = get_post_meta( $post->ID, 'vp_content_source', true );
+					$images = get_post_meta( $post->ID, 'vp_images', true );
+				}
+				if ( 'images' === $source && empty( $post->post_password ) ) {
+					$covers[ $post->ID ] = (int) ( $images[0]['id'] ?? 0 );
+				}
+			}
+			_prime_post_caches( array_unique( array_filter( $covers ) ), false );
+		}
+
+		foreach ( $posts as $post ) {
+			$layout = array(
 				'id'       => $post->ID,
 				'title'    => $post->post_title,
 				'edit_url' => (string) get_edit_post_link( $post, 'raw' ),
 				'modified' => $post->post_modified_gmt,
 			);
+			if ( ! empty( $request['thumbnails'] ) ) {
+				$id                  = $covers[ $post->ID ] ?? 0;
+				$layout['thumbnail'] = $id && current_user_can( 'read_post', $id ) ? (string) Visual_Portfolio_Images::wp_get_attachment_image_url( $id ) : '';
+			}
+			$layouts[] = $layout;
 		}
 
 		// An empty list is a valid answer, not a failure. This used to return HTTP 401,

@@ -14,6 +14,10 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	);
 
 	// Supply WPBakery's panel and lifecycle event without installing a paid plugin.
+	const root = process.env.CORE ? 'core-plugin/' : '';
+	await page.addScriptTag({
+		path: `${root}assets/vendor/select2/select2.min.js`,
+	});
 	await page.evaluate(() => {
 		const $el = window
 			.jQuery('<div id="vc_ui-panel-edit-element">')
@@ -32,15 +36,17 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 				},
 			},
 		};
-		$el.find('select').on('change', () =>
-			$el.attr(
-				'data-saved',
-				`${$el.attr('data-saved') || ''}${$el.find('select').val()},`
-			)
-		);
+		$el.find('select')
+			.select2()
+			.on('change', () =>
+				$el.attr(
+					'data-saved',
+					`${$el.attr('data-saved') || ''}${$el.find('select').val()},`
+				)
+			);
 	});
 	await page.addScriptTag({
-		path: `${process.env.CORE ? 'core-plugin/' : ''}build/assets/admin/js/builder-gallery.js`,
+		path: `${root}build/assets/admin/js/builder-gallery.js`,
 	});
 	await page.evaluate(() => {
 		window.jQuery('#vc_ui-panel-edit-element').trigger('vcPanel.shown');
@@ -59,13 +65,28 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 		{
 			id: 42,
 			title: 'City walks',
+			thumbnail: '/wp-includes/images/blank.gif',
 			edit_url: '/wp-admin/post.php?post=42&action=edit',
 		},
 	];
 	await refresh();
 	await expect(select).toContainText('City walks · #42');
 	await expect(select).toHaveValue('');
-	await select.selectOption('42', { force: true });
+	await select.evaluate((element) => window.jQuery(element).select2('open'));
+	const row = page
+		.locator('.select2-results__option')
+		.filter({ hasText: 'City walks' });
+	await expect(row.locator('img')).toHaveAttribute(
+		'src',
+		response[0].thumbnail
+	);
+	await row.dispatchEvent('mouseup');
+	const selected = field.locator('.select2-selection__rendered');
+	await expect(selected.locator('img')).toHaveAttribute(
+		'src',
+		response[0].thumbnail
+	);
+	await expect(selected).toContainText('#42');
 	await expect(field.getByText('Edit Gallery')).toHaveAttribute(
 		'href',
 		response[0].edit_url
@@ -79,6 +100,7 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	response = [{ id: 27, title: 'Autumn light' }];
 	await refresh();
 	await expect(select).toContainText('Autumn light · #27');
+	await expect(selected.locator('img')).toHaveCount(0);
 	await expect(select).toHaveValue('42');
 	await expect(field.getByText('Edit Gallery')).toHaveCount(0);
 	await expect(field.locator('..')).toHaveAttribute('data-saved', '42,');
