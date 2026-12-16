@@ -194,6 +194,9 @@ function mount($field, value, elementorModel) {
 		}
 
 		const select2 = $select.data('select2');
+		if (!elementorModel) {
+			select2?.dropdown.$dropdown.addClass('vpf-builder-dropdown');
+		}
 		const template = ({ id, text }) =>
 			layouts.has(id) ? galleryChoice(layouts.get(id)) : text;
 		select2?.options.set('templateResult', template);

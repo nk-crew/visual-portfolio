@@ -18,6 +18,13 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await page.addScriptTag({
 		path: `${root}assets/vendor/select2/select2.min.js`,
 	});
+	await page.addStyleTag({
+		content:
+			'.wpb-form-select-dropdown.select2-dropdown { background-color: #616464; }',
+	});
+	await page.addStyleTag({
+		path: `${root}build/assets/admin/css/builder-gallery.css`,
+	});
 	await page.evaluate(() => {
 		const $el = window
 			.jQuery('<div id="vc_ui-panel-edit-element">')
@@ -44,6 +51,9 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 					`${$el.attr('data-saved') || ''}${$el.find('select').val()},`
 				)
 			);
+		$el.find('select')
+			.data('select2')
+			.dropdown.$dropdown.addClass('wpb-form-select-dropdown');
 	});
 	await page.addScriptTag({
 		path: `${root}build/assets/admin/js/builder-gallery.js`,
@@ -73,6 +83,10 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await expect(select).toContainText('City walks · #42');
 	await expect(select).toHaveValue('');
 	await select.evaluate((element) => window.jQuery(element).select2('open'));
+	await expect(page.locator('.wpb-form-select-dropdown')).toHaveCSS(
+		'background-color',
+		'rgb(255, 255, 255)'
+	);
 	const row = page
 		.locator('.select2-results__option')
 		.filter({ hasText: 'City walks' });

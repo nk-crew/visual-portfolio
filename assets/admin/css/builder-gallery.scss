@@ -99,8 +99,51 @@
 	}
 }
 
-.wpb-form-select-dropdown .vpf-builder-choice {
-	padding-block: 5px;
+.wpb-form-select-dropdown.select2-dropdown.vpf-builder-dropdown {
+	background-color: #fff;
+	// WPBakery forces a dark frame and highlight with !important in both editors.
+	border-color: #8c8f94 !important;
+	box-shadow: none !important;
+
+	.select2-search--dropdown::before,
+	.select2-search--dropdown .select2-search__field::placeholder {
+		color: #586572;
+	}
+
+	.select2-search--dropdown .select2-search__field {
+		outline: 1px solid #8c8f94;
+	}
+
+	.select2-search--dropdown .select2-search__field:focus {
+		outline: 2px solid #2271b1;
+	}
+
+	.select2-results__options::-webkit-scrollbar-thumb {
+		background-color: #8c8f94;
+	}
+
+	.select2-results__options .select2-results__option {
+		color: #505459;
+
+		&.select2-results__option--highlighted {
+			background-color: #f4f6f8 !important;
+			outline: 2px solid #2271b1;
+			outline-offset: -2px;
+		}
+
+		&.select2-results__option--selected {
+			color: #16191d;
+			background-color: #ecf5ff !important;
+
+			&::before {
+				color: #0669bb;
+			}
+		}
+	}
+
+	.vpf-builder-choice {
+		padding-block: 5px;
+	}
 }
 
 .select2-selection .vpf-builder-cover {
