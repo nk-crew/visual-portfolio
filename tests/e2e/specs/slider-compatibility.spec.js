@@ -1,6 +1,110 @@
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { createRegularPosts } from '../utils/create-posts';
+import { getFixturePath } from '../utils/fixture-path';
 import { getPluginSlug } from '../utils/plugin-slug';
+
+test('legacy slider stays on the last lightbox photo after repeated closes', async ({
+	page,
+	requestUtils,
+}) => {
+	const images = [];
+	let created;
+	try {
+		for (let index = 0; index < 5; index += 1) {
+			const { id } = await requestUtils.uploadMedia(
+				getFixturePath('image-300x200.jpeg')
+			);
+			images.push({ id });
+		}
+		const attributes = {
+			block_id: 'sliderLightboxFocus',
+			content_source: 'images',
+			images,
+			layout: 'slider',
+			items_style: 'default',
+			slider_slides_per_view_type: 'custom',
+			slider_slides_per_view_custom: 1,
+			slider_items_height_type: 'auto',
+			slider_autoplay: 0,
+			slider_loop: true,
+			items_click_action: 'popup_gallery',
+		};
+		created = await requestUtils.createPage({
+			title: 'Classic slider lightbox focus',
+			status: 'publish',
+			content: `<!-- wp:visual-portfolio/block ${JSON.stringify(attributes)} /-->`,
+		});
+		await page.goto(created.link);
+		const root = page.locator('.vp-portfolio__items-wrap.swiper');
+		const activeLink = root.locator(
+			'.swiper-slide-active .vp-portfolio__item-img > a'
+		);
+		const lightbox = page.locator('.vp-loop-lightbox');
+		const expectActiveSlide = async (index) => {
+			await expect(root.locator('.swiper-slide-active')).toHaveAttribute(
+				'data-swiper-slide-index',
+				String(index)
+			);
+		};
+
+		await expectActiveSlide(0);
+		await activeLink.click();
+		for (const [index, closeWithKeyboard] of [
+			[2, false],
+			[4, true],
+		]) {
+			await expect(lightbox).toHaveAttribute('data-phase', 'open');
+			for (const position of [index, index + 1]) {
+				await page.keyboard.press('ArrowRight');
+				await expect(
+					lightbox.locator('.re-lightbox-counter')
+				).toHaveText(`${position} / 5`);
+			}
+
+			// The Pro sync option moves the Classic slider behind the viewer.
+			await root.evaluate((el, slide) => {
+				if (el.swiper.realIndex !== slide) {
+					el.swiper.slideToLoop(slide, 0);
+				}
+			}, index);
+			await expectActiveSlide(index);
+			const lastLink = root.locator(
+				`[data-swiper-slide-index="${index}"] .vp-portfolio__item-img > a`
+			);
+			if (closeWithKeyboard) {
+				await page.keyboard.press('Escape');
+			} else {
+				await lightbox.getByRole('button', { name: 'Close' }).click();
+			}
+			await expect(lightbox).toHaveCount(0);
+			await expect(lastLink).toBeFocused();
+			await expectActiveSlide(index);
+			await expect(lastLink).toBeInViewport();
+
+			if (!closeWithKeyboard) {
+				await page.keyboard.press('Enter');
+			}
+		}
+
+		const firstLink = root.locator(
+			'[data-swiper-slide-index="0"] .vp-portfolio__item-img > a'
+		);
+		await firstLink.focus();
+		await expectActiveSlide(0);
+		await expect(firstLink).toBeInViewport();
+	} finally {
+		if (created) {
+			await requestUtils.rest({
+				path: `/wp/v2/pages/${created.id}`,
+				method: 'DELETE',
+				params: { force: true },
+			});
+		}
+		for (const { id } of images) {
+			await requestUtils.deleteMedia(id);
+		}
+	}
+});
 
 test('short legacy slider keeps logical thumbnails and popup order', async ({
 	page,
