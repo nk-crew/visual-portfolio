@@ -287,6 +287,7 @@ test.describe('Contextual settings controls', () => {
 			},
 		});
 		expect(seeded.ok()).toBe(true);
+		await page.reload();
 		form = await openTab(admin, page, 'vp_popup_gallery');
 		const advanced = form
 			.locator('summary')
