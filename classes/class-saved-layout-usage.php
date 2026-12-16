@@ -144,15 +144,19 @@ class Visual_Portfolio_Saved_Layout_Usage {
 			}
 		}
 
-		delete_post_meta( $post->ID, self::SYNCED_META );
-		delete_post_meta( $post->ID, self::INSERTED_META );
-
-		foreach ( $uses['synced'] as $id ) {
-			add_post_meta( $post->ID, self::SYNCED_META, $id );
-		}
-
-		foreach ( $uses['inserted'] as $id ) {
-			add_post_meta( $post->ID, self::INSERTED_META, $id );
+		// Cron and a usage check can index the same batch. Keep unchanged references visible.
+		$rows = array(
+			self::SYNCED_META   => $uses['synced'],
+			self::INSERTED_META => $uses['inserted'],
+		);
+		foreach ( $rows as $key => $ids ) {
+			$previous = get_post_meta( $post->ID, $key );
+			foreach ( array_diff( $ids, $previous ) as $id ) {
+				add_post_meta( $post->ID, $key, $id );
+			}
+			foreach ( array_diff( $previous, $ids ) as $id ) {
+				delete_post_meta( $post->ID, $key, $id );
+			}
 		}
 	}
 

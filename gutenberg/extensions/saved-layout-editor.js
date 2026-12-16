@@ -157,9 +157,9 @@ function SavedLayoutPanels({ postId, isSaving, locked }) {
 			type: 'snackbar',
 		})
 	);
-	const { usage, notice } = useSavedLayoutUsage(postId, isSaving);
+	const { usage, notice, isCurrent } = useSavedLayoutUsage(postId, isSaving);
 	const items = usage?.items || [];
-	const synced = items.filter((item) => item.synced).length;
+	const synced = isCurrent ? items.filter((item) => item.synced).length : 0;
 
 	useSyncKeys();
 

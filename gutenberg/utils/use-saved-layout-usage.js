@@ -83,5 +83,5 @@ export default function useSavedLayoutUsage(id, isSaving = false) {
 		</>
 	);
 
-	return { usage, notice };
+	return { usage, notice, isCurrent: !failed && !checking && usage?.ready };
 }

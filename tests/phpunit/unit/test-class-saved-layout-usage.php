@@ -226,6 +226,27 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A concurrent reader must not see an unchanged gallery disappear during a backfill.
+	 */
+	public function test_repeated_backfill_keeps_existing_references_visible() {
+		$layout = $this->create_layout();
+		$page   = $this->create_synced_page( $layout );
+		$counts = array();
+		$read   = static function ( $meta_ids, $post_id, $key ) use ( $layout, $page, &$counts ) {
+			if ( $post_id === $page && Visual_Portfolio_Saved_Layout_Usage::SYNCED_META === $key ) {
+				$counts[] = Visual_Portfolio_Saved_Layout_Usage::get_usage( $layout )['total'];
+			}
+		};
+
+		add_action( 'deleted_post_meta', $read, 10, 3 );
+		Visual_Portfolio_Saved_Layout_Usage::run_backfill();
+		remove_action( 'deleted_post_meta', $read, 10 );
+		$counts[] = Visual_Portfolio_Saved_Layout_Usage::get_usage( $layout )['total'];
+
+		$this->assertSame( array( 1 ), array_unique( $counts ) );
+	}
+
+	/**
 	 * Counts and the usage list leave out trashed posts and count changes.
 	 */
 	public function test_counts_and_usage() {
