@@ -296,12 +296,14 @@ $doc.on('extendClass.vpf', (event, VP) => {
 						const onFocus = (focusEvent) => {
 							const { index, isClosing, item } =
 								lightbox.getState();
+							const currentSlide = item?.raw.el;
 							if (
 								focusEvent.target !== opener ||
 								!isClosing ||
 								index === start ||
-								item?.raw.el !==
-									instance.slides[instance.activeIndex]
+								currentSlide !==
+									instance.slides[instance.activeIndex] ||
+								!currentSlide?.contains(item.focusTarget?.())
 							) {
 								return;
 							}
