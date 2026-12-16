@@ -18,8 +18,9 @@ function link(url, label) {
 
 function refreshPreview(id, elementorModel) {
 	if (elementorModel) {
-		// A new widget render reconnects the preview at its column width.
-		elementorModel.renderRemoteServer();
+		window.elementor.$previewContents
+			.find(`.visual-portfolio-elementor-preview[data-id="${id}"] iframe`)
+			.each((_, frame) => frame.setAttribute('src', frame.src));
 		return;
 	}
 
@@ -199,14 +200,21 @@ function mount($field, value, elementorModel) {
 		return option;
 	}
 
-	// Builders can reopen a cached form after a layout was created or removed.
-	if (value && !$select.val()) {
-		const id = String(value).replace(prefix, '');
-		$select
-			.append(unavailableOption(prefix + id))
-			.trigger('change.select2');
+	function restoreOption(saved) {
+		if (saved && !$select.val()) {
+			const id = String(saved).replace(prefix, '');
+			$select
+				.append(unavailableOption(prefix + id))
+				.trigger('change.select2');
+		}
 	}
+
+	restoreOption(value);
 	$select.on('change', () => {
+		// Undo can restore a missing ID. Clearing selects the blank option instead.
+		if (elementorModel && $select[0].selectedIndex === -1) {
+			restoreOption(elementorModel.get('settings').get('saved_id'));
+		}
 		$select.find('.vpf-unavailable:not(:selected)').remove();
 		render();
 	});

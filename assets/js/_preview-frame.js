@@ -123,7 +123,7 @@ function throttleTrailing(delay, fn) {
  * @param {boolean}           options.sizeHeight   - write the reported height onto the frame.
  * @param {Function}          options.onResized    - called with `{ height }` on every change.
  * @param {Function}          options.onMessage    - called with `{ message }` from the frame.
- * @param {Function}          options.onInit       - called once the frame reports it is ready.
+ * @param {Function}          options.onInit       - called for each document loaded into the frame.
  *
  * @return {Object} handle with `sendMessage`, `resize` and `destroy`.
  */
@@ -138,7 +138,6 @@ export function connectPreviewFrame(iframe, options = {}) {
 	} = options;
 
 	let destroyed = false;
-	let initialised = false;
 
 	// A frame sized to its content never wants a scrollbar of its own, whoever applies the
 	// height. The frame hides its own document's overflow as well; this covers the moment
@@ -225,12 +224,8 @@ export function connectPreviewFrame(iframe, options = {}) {
 				// than being left at zero height because someone else's callback failed.
 				post('measure');
 
-				if (!initialised) {
-					initialised = true;
-
-					if (onInit) {
-						onInit();
-					}
+				if (onInit) {
+					onInit();
 				}
 				break;
 			case 'height': {
