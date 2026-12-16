@@ -38,6 +38,18 @@ class BuilderGallery extends WP_UnitTestCase {
 		$this->assertSame( wp_get_attachment_image_url( $image ), $choices[ $block ] );
 		$this->assertSame( wp_get_attachment_image_url( $image ), $choices[ $legacy ] );
 
+		update_post_meta( $legacy, 'vp_images', wp_json_encode( array( array( 'id' => $image ) ) ) );
+		$url = self::factory()->post->create(
+			$args + array(
+				'post_content' => '<!-- wp:visual-portfolio/loop {"queryType":"images","imagesQuery":{"images":[{"imgUrl":"https://example.org/cover.jpg"}]}} /-->',
+			)
+		);
+		$choices = wp_list_pluck( $rest->get_layouts( $request )->get_data()['response'], 'thumbnail', 'id' );
+		$this->assertSame(
+			array( wp_get_attachment_image_url( $image ), 'https://example.org/cover.jpg' ),
+			array( $choices[ $legacy ], $choices[ $url ] )
+		);
+
 		update_post_meta( $legacy, 'vp_content_source', 'post-based' );
 		$choices = wp_list_pluck( $rest->get_layouts( $request )->get_data()['response'], 'thumbnail', 'id' );
 		$this->assertSame( '', $choices[ $legacy ] );

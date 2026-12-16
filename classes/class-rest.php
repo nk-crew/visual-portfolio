@@ -678,12 +678,15 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				} else {
 					$source = get_post_meta( $post->ID, 'vp_content_source', true );
 					$images = get_post_meta( $post->ID, 'vp_images', true );
+					if ( is_string( $images ) ) {
+						$images = json_decode( $images, true );
+					}
 				}
 				if ( 'images' === $source && empty( $post->post_password ) ) {
-					$covers[ $post->ID ] = (int) ( $images[0]['id'] ?? 0 );
+					$covers[ $post->ID ] = $images[0] ?? array();
 				}
 			}
-			_prime_post_caches( array_unique( array_filter( $covers ) ), false );
+			_prime_post_caches( wp_parse_id_list( array_column( $covers, 'id' ) ), false );
 		}
 
 		foreach ( $posts as $post ) {
@@ -694,8 +697,14 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				'modified' => $post->post_modified_gmt,
 			);
 			if ( ! empty( $request['thumbnails'] ) ) {
-				$id                  = $covers[ $post->ID ] ?? 0;
-				$layout['thumbnail'] = $id && current_user_can( 'read_post', $id ) ? (string) Visual_Portfolio_Images::wp_get_attachment_image_url( $id ) : '';
+				$cover = $covers[ $post->ID ] ?? array();
+				$id    = (int) ( $cover['id'] ?? 0 );
+				if ( $id ) {
+					$layout['thumbnail'] = current_user_can( 'read_post', $id ) ? (string) Visual_Portfolio_Images::wp_get_attachment_image_url( $id ) : '';
+				} else {
+					$url                 = $cover['imgThumbnailUrl'] ?? $cover['imgUrl'] ?? '';
+					$layout['thumbnail'] = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
+				}
 			}
 			$layouts[] = $layout;
 		}
