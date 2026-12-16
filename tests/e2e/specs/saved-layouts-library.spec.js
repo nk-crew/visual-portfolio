@@ -312,6 +312,47 @@ test.describe('Saved Layouts library', () => {
 		).toBeVisible();
 	});
 
+	test('checks incomplete usage again before deleting a layout', async ({
+		page,
+	}) => {
+		let requests = 0;
+		await page.route(
+			/saved-layouts.*usage/,
+			(route) => {
+				requests++;
+				if (requests === 2) {
+					return route.fulfill({ status: 503 });
+				}
+				return route.fulfill({
+					json: {
+						ready: false,
+						total: 1,
+						items: [{ id: 1, title: 'Known page', inserted: true }],
+					},
+				});
+			},
+			{ times: 2 }
+		);
+		await page
+			.getByRole('row', { name: /Library Legacy/ })
+			.getByRole('button', { name: 'Actions' })
+			.click();
+		await page.getByRole('menuitem', { name: /Move to trash/ }).click();
+
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toContainText('Still counting pages.');
+		const retry = dialog.getByRole('button', { name: 'Check again' });
+		await retry.press('Enter');
+		await expect(dialog).toContainText('Could not check');
+		await expect(dialog).toContainText('Known page');
+		await expect(retry).toBeFocused();
+		await retry.click();
+		await expect(dialog).toContainText('No pages found.');
+		await expect(dialog).toContainText(
+			'Shortcodes stored in page builder settings may be missing.'
+		);
+	});
+
 	test('names the pages before trashing, then restores from the trash', async ({
 		page,
 	}) => {

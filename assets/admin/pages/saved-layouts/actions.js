@@ -8,12 +8,13 @@ import {
 } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { backup, copy, download, pencil, trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
 
+import useSavedLayoutUsage from '../../../../gutenberg/utils/use-saved-layout-usage';
 import { getTitle } from './fields';
 
 export const POST_TYPE = 'vp_lists';
@@ -50,30 +51,6 @@ async function exportLayouts(items) {
 }
 
 /**
- * Pages that use one layout.
- *
- * @param {number} id - layout id.
- * @return {Array|null} usage, null while loading.
- */
-function useUsage(id) {
-	const [usage, setUsage] = useState(null);
-
-	useEffect(() => {
-		let cancelled = false;
-
-		apiFetch({ path: `/visual-portfolio/v1/saved-layouts/${id}/usage` })
-			.then((result) => !cancelled && setUsage(result))
-			.catch(() => !cancelled && setUsage({ total: 0, items: [] }));
-
-		return () => {
-			cancelled = true;
-		};
-	}, [id]);
-
-	return usage;
-}
-
-/**
  * Pages a layout is used on, as the delete dialogs list them.
  *
  * @param {Object}  props       - component props.
@@ -82,22 +59,17 @@ function useUsage(id) {
  * @return {Element} component.
  */
 function UsageList({ item, final }) {
-	const usage = useUsage(item.id);
+	const { usage, notice } = useSavedLayoutUsage(item.id);
 
 	if (usage === null) {
 		return <Spinner />;
 	}
 
-	if (!usage.total) {
+	if (!usage?.total) {
 		return (
-			<Text>
-				{item.vpf_layout?.kind === 'legacy'
-					? __(
-							'It is not used on any page. Shortcodes inside page builders are not counted, and they will show nothing.',
-							'visual-portfolio'
-						)
-					: __('It is not used on any page.', 'visual-portfolio')}
-			</Text>
+			<VStack spacing={3}>
+				<Text>{notice}</Text>
+			</VStack>
 		);
 	}
 
@@ -107,6 +79,7 @@ function UsageList({ item, final }) {
 
 	return (
 		<VStack spacing={3}>
+			{notice && <Text>{notice}</Text>}
 			<Text>
 				{sprintf(
 					// translators: %d - number of pages.

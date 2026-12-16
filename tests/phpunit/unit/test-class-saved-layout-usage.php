@@ -156,6 +156,126 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Elementor saves the document separately from the page, including on editor switches.
+	 */
+	public function test_elementor_widget_edits_replace_only_its_inserts() {
+		$page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '[vc_row][vc_column][visual_portfolio id="42"][/vc_column][/vc_row]',
+			)
+		);
+		$key  = Visual_Portfolio_Saved_Layout_Usage::INSERTED_META;
+		$data = '[{"elType":"container","elements":[
+			{"elType":"widget","widgetType":"visual-portfolio","settings":{"saved_id":"post-id-42"}},
+			{"elType":"widget","widgetType":"visual-portfolio","settings":{"saved_id":"post-id-73","id":"101"}},
+			{"elType":"widget","widgetType":"visual-portfolio","settings":{"id":73}},
+			{"elType":"widget","widgetType":"image","settings":{"id":101}},
+			{"elType":"widget","widgetType":"visual-portfolio","settings":{"saved_id":"post-id-12x"}}
+		]}]';
+
+		update_post_meta( $page, '_elementor_edit_mode', 'builder' );
+		update_post_meta( $page, '_elementor_data', $data );
+		$this->assertEqualsCanonicalizing( array( '42', '73' ), get_post_meta( $page, $key ) );
+
+		update_post_meta( $page, '_elementor_data', '[{"elType":"widget","widgetType":"visual-portfolio","settings":{"id":"post-id-101"}}]' );
+		$this->assertEqualsCanonicalizing( array( '42', '101' ), get_post_meta( $page, $key ) );
+
+		delete_post_meta( $page, '_elementor_edit_mode' );
+		$this->assertSame( array( '42' ), get_post_meta( $page, $key ) );
+		update_post_meta( $page, '_elementor_edit_mode', 'builder' );
+		$this->assertEqualsCanonicalizing( array( '42', '101' ), get_post_meta( $page, $key ) );
+
+		update_post_meta( $page, '_elementor_data', '[]' );
+		$this->assertSame( array( '42' ), get_post_meta( $page, $key ) );
+		update_post_meta( $page, '_elementor_data', $data );
+		delete_post_meta( $page, '_elementor_data' );
+		$this->assertSame( array( '42' ), get_post_meta( $page, $key ) );
+	}
+
+	/**
+	 * A completed pre-Elementor index must still pick up pages with empty post content.
+	 */
+	public function test_builder_backfill_preserves_content_and_page_permissions() {
+		$page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'private',
+				'post_content' => '',
+			)
+		);
+		$data = '[{"elType":"widget","widgetType":"visual-portfolio","settings":{"saved_id":"","id":42}}]';
+		update_post_meta( $page, '_elementor_data', $data );
+		update_post_meta( $page, '_elementor_edit_mode', 'builder' );
+		delete_post_meta( $page, Visual_Portfolio_Saved_Layout_Usage::INSERTED_META );
+		update_option( 'vpf_saved_layout_usage_indexed', true );
+		update_option( 'vpf_saved_layout_usage_cursor', $page );
+
+		Visual_Portfolio_Saved_Layout_Usage::run_pending();
+		$usage = Visual_Portfolio_Saved_Layout_Usage::get_usage( 42 );
+		$this->assertTrue( $usage['ready'] );
+		$this->assertSame( 1, $usage['total'] );
+		$this->assertSame( $page, $usage['items'][0]['id'] );
+		$this->assertTrue( $usage['items'][0]['inserted'] );
+		$this->assertFalse( $usage['items'][0]['synced'] );
+		$this->assertSame( $data, get_post_meta( $page, '_elementor_data', true ) );
+		$this->assertSame( '', get_post( $page )->post_content );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$this->assertSame( array(), Visual_Portfolio_Saved_Layout_Usage::get_usage( 42 )['items'] );
+	}
+
+	/**
+	 * A concurrent reader must not see an unchanged gallery disappear during a backfill.
+	 */
+	public function test_repeated_backfill_keeps_existing_references_visible() {
+		$layout = $this->create_layout();
+		$page   = $this->create_synced_page( $layout );
+		$counts = array();
+		$read   = static function ( $meta_ids, $post_id, $key ) use ( $layout, $page, &$counts ) {
+			if ( $post_id === $page && Visual_Portfolio_Saved_Layout_Usage::SYNCED_META === $key ) {
+				$counts[] = Visual_Portfolio_Saved_Layout_Usage::get_usage( $layout )['total'];
+			}
+		};
+
+		add_action( 'deleted_post_meta', $read, 10, 3 );
+		Visual_Portfolio_Saved_Layout_Usage::run_backfill();
+		remove_action( 'deleted_post_meta', $read, 10 );
+		$counts[] = Visual_Portfolio_Saved_Layout_Usage::get_usage( $layout )['total'];
+
+		$this->assertSame( array( 1 ), array_unique( $counts ) );
+	}
+
+	/**
+	 * A second save restores the first gallery while the earlier save is indexing its replacement.
+	 */
+	public function test_index_keeps_the_latest_save() {
+		$page    = self::factory()->post->create( array( 'post_content' => '[visual_portfolio id="42"]' ) );
+		$restore = static function ( $meta_id, $post_id, $key, $value ) use ( $page ) {
+			if ( $post_id === $page && Visual_Portfolio_Saved_Layout_Usage::INSERTED_META === $key && 73 === (int) $value ) {
+				wp_update_post(
+					array(
+						'ID'           => $page,
+						'post_content' => '[visual_portfolio id="42"]',
+					)
+				);
+			}
+		};
+
+		add_action( 'added_post_meta', $restore, 10, 4 );
+		wp_update_post(
+			array(
+				'ID'           => $page,
+				'post_content' => '[visual_portfolio id="73"]',
+			)
+		);
+		remove_action( 'added_post_meta', $restore, 10 );
+
+		$this->assertSame( '[visual_portfolio id="42"]', get_post( $page )->post_content );
+		$this->assertSame( array( '42' ), get_post_meta( $page, Visual_Portfolio_Saved_Layout_Usage::INSERTED_META ) );
+	}
+
+	/**
 	 * Counts and the usage list leave out trashed posts and count changes.
 	 */
 	public function test_counts_and_usage() {

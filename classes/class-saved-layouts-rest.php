@@ -467,6 +467,10 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 * @return WP_REST_Response
 	 */
 	public function get_usage( $request ) {
+		if ( ! get_option( Visual_Portfolio_Saved_Layout_Usage::INDEXED_OPTION ) ) {
+			Visual_Portfolio_Saved_Layout_Usage::run_backfill();
+		}
+
 		return rest_ensure_response( Visual_Portfolio_Saved_Layout_Usage::get_usage( (int) $request['id'] ) );
 	}
 

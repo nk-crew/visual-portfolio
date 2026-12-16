@@ -1586,10 +1586,11 @@ loop and removes `savedLayout`, in background batches through
 
 **Usage.** Saving a post records the layouts it syncs with and inserts in the
 non-unique meta `_vpf_saved_layout_synced` and `_vpf_saved_layout_inserted`.
-Legacy shortcodes in `post_content` count as inserted; shortcodes kept by page
-builders in their own meta are not counted. Content saved before the index is
-indexed in batches, from WP-Cron and from every library request, until
-`vpf_saved_layout_usage_indexed` is set.
+Shortcodes in `post_content`, including WPBakery elements, count as inserts.
+On pages edited with Elementor the index also reads Visual Portfolio widgets
+from `_elementor_data`, using `saved_id` or the legacy `id`. Each page counts
+once per layout. WP-Cron and library requests index existing pages in batches
+until `vpf_saved_layout_usage_indexed_v2` is set.
 
 **Library.** `Saved Layouts` in the plugin menu (`admin.php?page=vpf-saved-layouts`)
 is a React page, `assets/admin/pages/saved-layouts/`, in the plugin's admin

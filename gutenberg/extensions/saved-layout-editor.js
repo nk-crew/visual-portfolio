@@ -1,4 +1,3 @@
-import apiFetch from '@wordpress/api-fetch';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	Button,
@@ -12,11 +11,12 @@ import {
 	store as editorStore,
 	PluginDocumentSettingPanel,
 } from '@wordpress/editor';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { registerPlugin } from '@wordpress/plugins';
 
+import useSavedLayoutUsage from '../utils/use-saved-layout-usage';
 import { LAYOUT_POST_TYPE, LOCK_META } from './saved-layout-sync/controller';
 import {
 	createSyncKey,
@@ -74,45 +74,6 @@ function useSyncKeys() {
 
 		return registry.subscribe(check, blockEditorStore);
 	}, [registry, updateBlockAttributes, markNotPersistent]);
-}
-
-/**
- * Posts that use the layout, fetched again after each save.
- *
- * @param {number}  postId   - layout id.
- * @param {boolean} isSaving - whether the layout is being saved.
- * @return {Array|null} usage, null while loading.
- */
-function useUsage(postId, isSaving) {
-	const [usage, setUsage] = useState(null);
-
-	useEffect(() => {
-		if (!postId || isSaving) {
-			return undefined;
-		}
-
-		let cancelled = false;
-
-		apiFetch({
-			path: `/visual-portfolio/v1/saved-layouts/${postId}/usage`,
-		})
-			.then((result) => {
-				if (!cancelled) {
-					setUsage(result);
-				}
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setUsage({ total: 0, items: [] });
-				}
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [postId, isSaving]);
-
-	return usage;
 }
 
 /**
@@ -196,9 +157,9 @@ function SavedLayoutPanels({ postId, isSaving, locked }) {
 			type: 'snackbar',
 		})
 	);
-	const usage = useUsage(postId, isSaving);
+	const { usage, notice, isCurrent } = useSavedLayoutUsage(postId, isSaving);
 	const items = usage?.items || [];
-	const synced = items.filter((item) => item.synced).length;
+	const synced = isCurrent ? items.filter((item) => item.synced).length : 0;
 
 	useSyncKeys();
 
@@ -255,10 +216,8 @@ function SavedLayoutPanels({ postId, isSaving, locked }) {
 				className="vpf-saved-layout-usage"
 			>
 				{usage === null && <Spinner />}
-				{usage?.total === 0 && (
-					<p className="vpf-saved-layout-panel__help">
-						{__('Not used on any page yet.', 'visual-portfolio')}
-					</p>
+				{notice && (
+					<p className="vpf-saved-layout-panel__help">{notice}</p>
 				)}
 				{usage?.total > 0 && (
 					<>
@@ -304,12 +263,6 @@ function SavedLayoutPanels({ postId, isSaving, locked }) {
 						</ul>
 					</>
 				)}
-				<p className="vpf-saved-layout-panel__help">
-					{__(
-						'Shortcodes inside page builders are not counted.',
-						'visual-portfolio'
-					)}
-				</p>
 			</PluginDocumentSettingPanel>
 
 			<PluginDocumentSettingPanel
