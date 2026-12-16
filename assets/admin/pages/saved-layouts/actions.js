@@ -66,7 +66,11 @@ function UsageList({ item, final }) {
 	}
 
 	if (!usage?.total) {
-		return <Text>{notice}</Text>;
+		return (
+			<VStack spacing={3}>
+				<Text>{notice}</Text>
+			</VStack>
+		);
 	}
 
 	const synced = usage.items.some((page) => page.synced);

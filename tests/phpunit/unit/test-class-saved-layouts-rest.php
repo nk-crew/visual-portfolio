@@ -99,6 +99,27 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Rechecking usage reaches the next batch even without WP-Cron.
+	 */
+	public function test_usage_requests_advance_the_index() {
+		$layout = self::factory()->post->create( array( 'post_type' => 'vp_lists' ) );
+		$route  = '/visual-portfolio/v1/saved-layouts/' . $layout . '/usage';
+
+		self::factory()->post->create_many(
+			Visual_Portfolio_Saved_Layout_Usage::BATCH,
+			array( 'post_content' => '[visual_portfolio id="99"]' )
+		);
+		$page = self::factory()->post->create( array( 'post_content' => '[visual_portfolio id="' . $layout . '"]' ) );
+		delete_post_meta( $page, Visual_Portfolio_Saved_Layout_Usage::INSERTED_META );
+		delete_option( Visual_Portfolio_Saved_Layout_Usage::INDEXED_OPTION );
+
+		$this->assertFalse( $this->request( 'GET', $route )->get_data()['ready'] );
+		$usage = $this->request( 'GET', $route )->get_data();
+		$this->assertTrue( $usage['ready'] );
+		$this->assertSame( array( $page ), wp_list_pluck( $usage['items'], 'id' ) );
+	}
+
+	/**
 	 * A block-based layout offers no legacy settings to convert from.
 	 */
 	public function test_get_layout_has_no_legacy_settings_for_block_layouts() {
