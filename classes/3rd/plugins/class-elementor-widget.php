@@ -157,23 +157,9 @@ class Visual_Portfolio_3rd_Elementor_Widget extends \Elementor\Widget_Base {
 	 * @return void
 	 */
 	protected function register_controls() {
-		// get all visual-portfolio post types.
-		// Don't use WP_Query on the admin side https://core.trac.wordpress.org/ticket/18408 .
-		$vp_query = get_posts(
-			array(
-				'post_type'              => 'vp_lists',
-				'posts_per_page'         => -1,
-				'paged'                  => -1,
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-			)
-		);
-
-		$options = array(
-			'' => esc_html__( '-- Select Layout --', 'visual-portfolio' ),
-		);
-		foreach ( $vp_query as $post ) {
-			$options[ $this->set_option_prefix( $post->ID ) ] = '#' . $post->ID . ' - ' . $post->post_title;
+		$options = array( '' => __( 'Select a gallery…', 'visual-portfolio' ) );
+		foreach ( Visual_Portfolio_Saved_Layouts::get_published() as $post ) {
+			$options[ $this->set_option_prefix( $post->ID ) ] = $post->post_title . ' · #' . $post->ID;
 		}
 
 		$this->start_controls_section(
@@ -187,10 +173,11 @@ class Visual_Portfolio_3rd_Elementor_Widget extends \Elementor\Widget_Base {
 		$this->add_control(
 			'saved_id',
 			array(
-				'label'   => esc_html__( 'Saved Layout', 'visual-portfolio' ),
-				'type'    => \Elementor\Controls_Manager::SELECT2,
-				'options' => $options,
-				'dynamic' => array(
+				'label_block' => true,
+				'label'       => esc_html__( 'Saved Layout', 'visual-portfolio' ),
+				'type'        => \Elementor\Controls_Manager::SELECT2,
+				'options'     => $options,
+				'dynamic'     => array(
 					'active' => true,
 				),
 			)
@@ -211,8 +198,16 @@ class Visual_Portfolio_3rd_Elementor_Widget extends \Elementor\Widget_Base {
 			$this->get_settings_for_display()
 		);
 
-		// No saved layout selected.
 		if ( ! $settings['saved_id'] ) {
+			if ( $this->is_preview_mode() ) {
+				?>
+				<div class="visual-portfolio-elementor-empty">
+					<i class="eicon-gallery-grid" aria-hidden="true"></i>
+					<?php esc_html_e( 'Select a gallery in the Visual Portfolio panel.', 'visual-portfolio' ); ?>
+				</div>
+				<?php
+			}
+
 			return;
 		}
 

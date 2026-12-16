@@ -60,9 +60,33 @@ class Visual_Portfolio_Assets {
 		add_filter( 'wp', array( $this, 'maybe_parse_shortcodes_from_content' ), 10 );
 		add_action( 'vpf_parse_blocks', array( $this, 'maybe_parse_blocks_from_content' ), 11 );
 
+		add_action( 'elementor/editor/after_enqueue_scripts', array( $this, 'enqueue_builder_gallery' ) );
+		add_action( 'vc_backend_editor_enqueue_js_css', array( $this, 'enqueue_builder_gallery' ) );
+		add_action( 'vc_frontend_editor_enqueue_js_css', array( $this, 'enqueue_builder_gallery' ) );
+
 		// enqueue runtime.
 		add_action( 'enqueue_block_editor_assets', 'Visual_Portfolio_Assets::enqueue_runtime', 11 );
 		add_action( 'wp_enqueue_scripts', 'Visual_Portfolio_Assets::enqueue_runtime', 8 );
+	}
+
+	/**
+	 * Load the gallery picker in the builder panel, outside the page preview.
+	 */
+	public function enqueue_builder_gallery() {
+		$handle = 'visual-portfolio-builder-gallery';
+		$type   = get_post_type_object( Visual_Portfolio_Saved_Layouts::POST_TYPE );
+
+		self::enqueue_script( $handle, 'build/assets/admin/js/builder-gallery' );
+		self::enqueue_style( $handle, 'build/assets/admin/css/builder-gallery', array( 'dashicons' ) );
+		wp_set_script_translations( $handle, 'visual-portfolio', visual_portfolio()->plugin_path . 'languages' );
+		wp_localize_script(
+			$handle,
+			'VPBuilderGallery',
+			array(
+				'create'  => current_user_can( $type->cap->create_posts ) && current_user_can( $type->cap->publish_posts ) ? admin_url( 'post-new.php?post_type=vp_lists' ) : '',
+				'library' => current_user_can( $type->cap->edit_posts ) ? admin_url( 'edit.php?post_type=vp_lists' ) : '',
+			)
+		);
 	}
 
 	/**
