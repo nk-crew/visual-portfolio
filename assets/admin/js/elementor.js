@@ -37,39 +37,30 @@ $wnd.on('elementor/frontend/init', ($data) => {
 
 	const { target: elementorWindow } = $data;
 
-	// add fake iframe width, so @media styles will work fine.
-	function maybeResizePreviews() {
-		const elementorWidth = elementorWindow
-			.jQuery(elementorWindow.document)
-			.width();
+	// The frame needs the full canvas width for media queries, but the gallery fits its column.
+	function resizePreview(frame, canvasWidth) {
+		const $frame = $(frame);
+		$frame.css('width', canvasWidth);
 
-		elementorWindow.jQuery
-			.find('.visual-portfolio-elementor-preview iframe')
-			.forEach((item) => {
-				const $this = $(item);
-				const parentWidth = $this.parent().width();
-
-				$this.css({
-					width: elementorWidth,
-				});
-
-				const connection = connections.get(item);
-
-				if (connection) {
-					connection.sendMessage({
-						name: 'resize',
-						width: parentWidth,
-					});
-					connection.resize();
-				}
-			});
+		const connection = connections.get(frame);
+		connection.sendMessage({
+			name: 'resize',
+			width: $frame.parent().width(),
+		});
+		connection.resize();
 	}
 
 	// Debounced, not throttled: this hands the frame a new width, which makes the gallery inside
 	// recompute its columns. Doing that on every step of a drag is expensive and visibly jumpy,
 	// because the column count changes as the width crosses each breakpoint. Waiting for the
 	// resizing to stop gives one relayout at the size the user actually chose.
-	const maybeResizePreviewsDebounced = debounce(300, maybeResizePreviews);
+	const maybeResizePreviewsDebounced = debounce(300, () => {
+		pruneConnections();
+		const width = $(elementorWindow.document).width();
+		for (const frame of connections.keys()) {
+			resizePreview(frame, width);
+		}
+	});
 
 	// Follow the preview's own box, not just a window resize event.
 	//
@@ -147,7 +138,10 @@ $wnd.on('elementor/frontend/init', ($data) => {
 						),
 						applyInterval: PREVIEW_RESIZE_INTERVAL,
 						onInit() {
-							maybeResizePreviews();
+							resizePreview(
+								frame,
+								$(elementorWindow.document).width()
+							);
 						},
 						onMessage({ message }) {
 							// select current block on click message.
