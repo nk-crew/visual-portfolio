@@ -4,6 +4,29 @@ import $ from 'jquery';
 
 const { create, library } = window.VPBuilderGallery;
 
+function galleryChoice(layout) {
+	const $cover = $('<span class="vpf-builder-cover" aria-hidden="true">');
+	if (layout.thumbnail) {
+		$('<img>', {
+			alt: '',
+			loading: 'lazy',
+			referrerpolicy: layout.thumbnail_from_url
+				? 'no-referrer'
+				: undefined,
+		})
+			.on('error', (event) => event.target.remove())
+			.attr('src', layout.thumbnail)
+			.appendTo($cover);
+	}
+
+	return $('<span class="vpf-builder-choice">').append(
+		$cover,
+		$('<span>')
+			.text(layout.title)
+			.append($('<small>').text(`#${layout.id}`))
+	);
+}
+
 function link(url, label) {
 	if (!url) {
 		return null;
@@ -40,6 +63,12 @@ function mount($field, value, elementorModel) {
 	const $select = $field.find('select').first();
 	if (!$select.length || $field.find('.vpf-builder-gallery').length) {
 		return;
+	}
+
+	if (!elementorModel) {
+		$select
+			.data('select2')
+			?.dropdown.$dropdown.addClass('vpf-builder-dropdown');
 	}
 
 	const prefix = elementorModel ? 'post-id-' : '';
@@ -79,13 +108,13 @@ function mount($field, value, elementorModel) {
 	$links.append($create, $library);
 	$details.append($heading, $hint, $links, $warning, $error);
 
-	let layouts = [];
+	let layouts = new Map();
 	let request;
 	let edited;
 
 	function render() {
 		const id = Number($select.val()?.replace(prefix, ''));
-		const current = layouts.find((item) => item.id === id);
+		const current = layouts.get($select.val());
 		const empty = !id && $select[0].options.length <= 1;
 		$controls.toggle(
 			!empty ||
@@ -135,7 +164,7 @@ function mount($field, value, elementorModel) {
 		let result;
 		try {
 			result = await apiFetch({
-				path: '/visual-portfolio/v1/get_layouts/',
+				path: '/visual-portfolio/v1/get_layouts/?thumbnails=1',
 				signal,
 				cache: 'no-store',
 			});
@@ -157,15 +186,28 @@ function mount($field, value, elementorModel) {
 
 		$error.prop('hidden', true);
 		const selected = $select.val() || '';
-		const previous = layouts.find((item) => prefix + item.id === selected);
-		layouts = result.response;
-		const options = layouts.map(
+		const previous = layouts.get(selected);
+		layouts = new Map(
+			result.response.map((item) => [prefix + item.id, item])
+		);
+		const options = result.response.map(
 			({ id, title }) =>
 				new Option(title ? `${title} · #${id}` : `#${id}`, prefix + id)
 		);
-		if (selected && !options.some((option) => option.value === selected)) {
+		const current = layouts.get(selected);
+		if (selected && !current) {
 			options.push(unavailableOption(selected));
 		}
+
+		const select2 = $select.data('select2');
+		const template = ({ id, text }) =>
+			layouts.has(id) ? galleryChoice(layouts.get(id)) : text;
+		select2?.options.set('templateResult', template);
+		select2?.options.set('templateSelection', template);
+		select2?.dropdown.$search?.attr(
+			'placeholder',
+			__('Search by title or ID', 'visual-portfolio')
+		);
 
 		// Only notify Select2. A plain change marks the page as edited.
 		$select
@@ -178,7 +220,6 @@ function mount($field, value, elementorModel) {
 			.trigger('change.select2');
 		render();
 
-		const current = layouts.find((item) => prefix + item.id === selected);
 		if (
 			current &&
 			(edited === current.id ||

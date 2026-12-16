@@ -64,3 +64,124 @@
 .elementor-control-saved_id:has(.elementor-dynamic-cover) .vpf-builder-gallery {
 	display: none;
 }
+
+.vpf-builder-choice {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	font-weight: 500;
+	line-height: 1.4;
+	white-space: normal;
+	overflow-wrap: anywhere;
+
+	small {
+		display: block;
+		font-size: 11px;
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.8;
+	}
+}
+
+.vpf-builder-cover {
+	flex: none;
+	width: 48px;
+	height: 38px;
+	overflow: hidden;
+	background: linear-gradient(to right, #e2e5e9 32%, #f7f8f9 32% 36%, #ccd2d9 36% 64%, #f7f8f9 64% 68%, #ccd2d9 68%);
+	border-radius: 3px;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+.wpb-form-select-dropdown.select2-dropdown.vpf-builder-dropdown {
+	background-color: #fff;
+	// WPBakery forces a dark frame and highlight with !important in both editors.
+	border-color: #8c8f94 !important;
+	box-shadow: none !important;
+
+	.select2-search--dropdown::before,
+	.select2-search--dropdown .select2-search__field::placeholder {
+		color: #586572;
+	}
+
+	.select2-search--dropdown .select2-search__field {
+		outline: 1px solid #8c8f94;
+	}
+
+	.select2-search--dropdown .select2-search__field:focus {
+		outline: 2px solid #2271b1;
+	}
+
+	.select2-results__options::-webkit-scrollbar-thumb {
+		background-color: #8c8f94;
+	}
+
+	.select2-results__options .select2-results__option {
+		color: #505459;
+
+		&.select2-results__option--highlighted {
+			background-color: #f4f6f8 !important;
+			outline: 2px solid #2271b1;
+			outline-offset: -2px;
+		}
+
+		&.select2-results__option--selected {
+			color: #16191d;
+			background-color: #ecf5ff !important;
+
+			&::before {
+				color: #0669bb;
+			}
+		}
+	}
+
+	.vpf-builder-choice {
+		padding-block: 5px;
+	}
+}
+
+.select2-selection .vpf-builder-cover {
+	width: 38px;
+	height: 30px;
+}
+
+[data-vc-shortcode-param-name="id"] .select2-selection .vpf-builder-choice > span:last-child {
+	display: flex;
+	flex: 1;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+
+	small {
+		flex: none;
+	}
+}
+
+.elementor-control-saved_id .select2-container .select2-selection--single:has(.vpf-builder-choice) {
+	height: auto;
+	padding-block: 6px;
+
+	.select2-selection__rendered {
+		display: flex;
+		align-items: center;
+	}
+
+	.select2-selection__clear {
+		order: 1;
+		margin-inline-start: auto;
+	}
+
+	.select2-selection__arrow {
+		height: 100%;
+	}
+
+	.vpf-builder-choice {
+		gap: 6px;
+	}
+}
