@@ -1475,6 +1475,8 @@ On pages outside the mapped portfolio archive, the WordPress `wp_robots`
 filter receives `noindex` for filters, sorts, searches, random seeds, and page
 numbers above one. It also receives `follow` unless `nofollow` is already
 set. SEO integrations can adjust these directives through the same filter.
+Rank Math and All in One SEO replace that filter with their own, so the same
+`noindex` goes to `rank_math/frontend/robots` and `aioseo_robots_meta`.
 
 Gallery Loop navigation uses ordinary GET URLs. A public page cache can serve
 the same URLs to the browser and the Interactivity router. Follow the site's
@@ -1493,8 +1495,8 @@ ones above — GET navigation, no cookies, no `Vary`, state in the query string 
 and the one setting worth checking on any of them is the treatment of query
 strings: a cache configured to ignore unknown parameters entirely will serve
 page one for every page of a gallery. Add `vp_page`, `vp_filter`, `vp_sort` and
-`vp-*-page|filter|sort|search` to the list of parameters that form the cache key, and
-`vpf_random_seed` to the list that does not.
+`vp-*-page|filter|sort|search` and `vpf_random_seed` to the list of parameters that
+form the cache key, or bypass the cache for seeded URLs as described above.
 
 **Pro's ajax cache module** serves the legacy gallery. It is built around the
 `vpf_ajax_call` POST of the legacy renderer, and this family keeps none of it: GET
