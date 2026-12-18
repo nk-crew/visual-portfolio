@@ -185,6 +185,29 @@ class ClassLoopPostsQueryOptions extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A manual selection shows the posts picked, and none before any is.
+	 *
+	 * @return void
+	 */
+	public function test_manual_selection() {
+		$picked = $this->render_titles(
+			array(
+				'source' => 'ids',
+				'ids'    => array( self::$posts['Query Blue'] ),
+			)
+		);
+		$none   = $this->render_titles(
+			array(
+				'source' => 'ids',
+				'ids'    => array(),
+			)
+		);
+
+		$this->assertSame( array( 'Query Blue' ), $picked );
+		$this->assertSame( array(), $none );
+	}
+
+	/**
 	 * Ascending order puts the oldest first.
 	 *
 	 * @return void

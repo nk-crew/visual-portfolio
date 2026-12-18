@@ -2408,9 +2408,9 @@ class Visual_Portfolio_Get {
 					$query_opts['post_type']    = 'any';
 					$query_opts['post__not_in'] = array();
 
-					if ( ! empty( $options['posts_ids'] ) ) {
-						$query_opts['post__in'] = $options['posts_ids'];
-					}
+					// A selection of nothing shows nothing: `WP_Query` reads an
+					// empty `post__in` as no limit, which listed the whole site.
+					$query_opts['post__in'] = ! empty( $options['posts_ids'] ) ? $options['posts_ids'] : array( 0 );
 
 					// Ignore sticky posts by default for manual selection.
 					$query_opts['ignore_sticky_posts'] = true;
