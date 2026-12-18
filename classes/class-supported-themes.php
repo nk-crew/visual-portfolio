@@ -66,19 +66,19 @@ class Visual_Portfolio_Supported_Themes {
 			case 'twentyfifteen':
 				$result = array(
 					'name' => 'vpf-twentyfifteen',
-					'url'  => 'assets/css/theme-twentyfifteen',
+					'url'  => 'build/assets/css/theme-twentyfifteen',
 				);
 				break;
 			case 'airtifact':
 				$result = array(
 					'name' => 'vpf-airtifact',
-					'url'  => 'assets/css/theme-airtifact',
+					'url'  => 'build/assets/css/theme-airtifact',
 				);
 				break;
 			case 'betheme':
 				$result = array(
 					'name' => 'vpf-betheme',
-					'url'  => 'assets/css/theme-betheme',
+					'url'  => 'build/assets/css/theme-betheme',
 				);
 				break;
 		}
