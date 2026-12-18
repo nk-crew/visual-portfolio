@@ -156,13 +156,15 @@ export default function SetupWizard(props) {
 		setAllowNextStep(true);
 	}, [contentSource, images, layout, setAttributes]);
 
+	const imagesCount = images?.length || 0;
+
 	useEffect(() => {
 		if (contentSource) {
 			setStarterAttributes();
 		}
-		// We have to check for contentSource change here because we don't want to run this on every render.
+		// Images are picked after the source, so their count runs it again; other changes must not.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [contentSource]);
+	}, [contentSource, imagesCount]);
 
 	return (
 		<div className={`vpf-setup-wizard vpf-setup-wizard-step-${step}`}>

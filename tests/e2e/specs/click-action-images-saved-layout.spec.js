@@ -128,6 +128,12 @@ test.describe('click action gallery images (saved layout)', () => {
 			})
 			.click();
 
+		// The wizard picks All Items for an image gallery.
+		await page
+			.getByRole('radiogroup', { name: 'Items count mode' })
+			.getByRole('radio', { name: 'Custom Count' })
+			.click();
+
 		await page
 			.locator('.components-base-control__field', {
 				hasText: 'Items Per Page',

@@ -3907,7 +3907,8 @@ class Visual_Portfolio_Get {
 					$args['text_end_list'] = $vp_options['pagination_load_more_text_end_list'];
 				}
 
-				if ( ! $vp_options['pagination_hide_on_end'] || $args['next_page_url'] ) {
+				// An empty end text leaves nothing to show once the list ends.
+				if ( $args['next_page_url'] || ( ! $vp_options['pagination_hide_on_end'] && '' !== trim( (string) $args['text_end_list'] ) ) ) {
 					visual_portfolio()->include_template( 'items-list/pagination' . $pagination_style_pref . '/' . $vp_options['pagination'], $args );
 				}
 

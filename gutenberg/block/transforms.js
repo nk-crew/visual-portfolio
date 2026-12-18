@@ -83,6 +83,7 @@ export default {
 				} = attributes;
 
 				return createBlock('visual-portfolio/block', {
+					setup_wizard: 'false',
 					content_source: 'post-based',
 					posts_source: 'post',
 					posts_order_by: orderBy,
