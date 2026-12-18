@@ -9,6 +9,10 @@
 	"ancestor": ["visual-portfolio/loop"],
 	"textdomain": "visual-portfolio",
 	"attributes": {
+		"layout": {
+			"type": "object",
+			"default": { "type": "flex" }
+		},
 		"layoutType": {
 			"type": "string",
 			"default": "grid",

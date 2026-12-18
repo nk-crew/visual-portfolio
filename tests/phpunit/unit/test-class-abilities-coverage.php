@@ -41,6 +41,10 @@ class Test_Class_Abilities_Coverage extends WP_UnitTestCase {
 			'savedLayout'           => 'saved_layout; overrides follow the settings a call changes',
 		),
 		'item-template' => array(
+			// Core offers separate column and row gaps only to a block whose
+			// `layout` is flex or grid, and reads the attribute for it. The
+			// block has no layout support, so nothing else reads it.
+			'layout'                      => 'not a setting: unlocks the two gap axes in the editor',
 			'layoutType'                  => 'layout (a pattern); reported as layout_type',
 			'layoutColumnsMode'           => 'settings.columns sets manual',
 			'layoutColumnCount'           => 'settings.columns',

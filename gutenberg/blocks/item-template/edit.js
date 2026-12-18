@@ -19,6 +19,7 @@ import {
 	FlexItem,
 	MenuGroup,
 	MenuItem,
+	Notice,
 	__experimentalNumberControl as NumberControl,
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
 	RangeControl,
@@ -31,7 +32,7 @@ import {
 	__experimentalUnitControl as UnitControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { memo, useMemo, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
@@ -502,6 +503,85 @@ const TEMPLATE = [
 		{ style: { typography: { textAlign: 'center' } } },
 	],
 ];
+
+// Pictures whose shape the masonry would otherwise take from the picture.
+const SHAPED_BLOCKS = [
+	'visual-portfolio/item-image',
+	'visual-portfolio/item-cover',
+];
+
+/**
+ * Offer the pictures their own shapes in a masonry.
+ *
+ * A masonry stacks items of their own heights, and an aspect ratio on the
+ * image block gives every item the same one: the grid the gallery came from
+ * stays square. The ratio is the image block's setting, so it is not changed
+ * behind the user's back when the layout changes; it is offered here.
+ *
+ * @param {Object} props          - component props.
+ * @param {string} props.clientId - item template client id.
+ * @return {Element|null} component.
+ */
+function MasonryShapeItem({ clientId }) {
+	const shaped = useSelect(
+		(select) => {
+			const ids = [];
+			const visit = (blocks) =>
+				blocks.forEach((block) => {
+					if (
+						SHAPED_BLOCKS.includes(block.name) &&
+						block.attributes.aspectRatio
+					) {
+						ids.push(block.clientId);
+					}
+
+					visit(block.innerBlocks);
+				});
+
+			visit(select(blockEditorStore).getBlocks(clientId));
+
+			return ids.join(',');
+		},
+		[clientId]
+	);
+	const { updateBlockAttributes } = useDispatch(blockEditorStore);
+
+	if (!shaped) {
+		return null;
+	}
+
+	return (
+		<ToolsPanelItem
+			isShownByDefault
+			hasValue={() => false}
+			label={__('Image shape', 'visual-portfolio')}
+		>
+			<VStack>
+				<Notice
+					status="info"
+					isDismissible={false}
+					actions={[
+						{
+							label: __(
+								'Use their own shapes',
+								'visual-portfolio'
+							),
+							onClick: () =>
+								updateBlockAttributes(shaped.split(','), {
+									aspectRatio: '',
+								}),
+						},
+					]}
+				>
+					{__(
+						'Every picture is cropped to the aspect ratio of its block, so the items of this masonry are all the same shape.',
+						'visual-portfolio'
+					)}
+				</Notice>
+			</VStack>
+		</ToolsPanelItem>
+	);
+}
 
 /**
  * Turn a REST item into the block context of a single gallery item.
@@ -1131,6 +1211,10 @@ export default function BlockEdit({
 				)
 			}
 		>
+			{'masonry' === layoutType && (
+				<MasonryShapeItem clientId={clientId} />
+			)}
+
 			{'tiles' === layoutType && (
 				<ToolsPanelItem
 					isShownByDefault
@@ -1637,7 +1721,7 @@ export default function BlockEdit({
 				<UnitControl
 					label={__('Slide height', 'visual-portfolio')}
 					help={__(
-						'The height of the box a slide is drawn in. Left empty, a slide is as tall as the tallest one beside it.',
+						'The height of the box a slide is drawn in. Left empty, a slide is as tall as the tallest one beside it. The image keeps its own height unless Blocks fill the slide is on.',
 						'visual-portfolio'
 					)}
 					value={carouselSlideHeight}
