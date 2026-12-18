@@ -29,7 +29,7 @@ const INFINITE_TEASERS = [
 		name: 'startupLoadMore',
 		label: __('Load More on startup', 'visual-portfolio'),
 		line: __(
-			'Load the next page as soon as the gallery is shown.',
+			'Wait for the first click before the gallery starts loading pages on its own.',
 			'visual-portfolio'
 		),
 		campaign: 'teaser_infinite_startup',
