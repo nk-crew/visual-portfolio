@@ -284,7 +284,23 @@ class Visual_Portfolio_Sitemap {
 
 		$options = Visual_Portfolio_Convert_Attributes::modern_to_legacy( $block['attrs'] ?? array(), true );
 
+		if ( $this->is_gated( $options ) ) {
+			return array();
+		}
+
 		return 'images' === ( $options['content_source'] ?? '' ) ? $this->get_source_images( $options['images'] ?? array() ) : array();
+	}
+
+	/**
+	 * Whether a gallery is restricted, through options Visual Portfolio Pro adds.
+	 *
+	 * @param array $options - gallery options in the legacy format.
+	 *
+	 * @return bool
+	 */
+	private function is_gated( $options ) {
+		return ( ! empty( $options['password_protection'] ) && ! empty( $options['password_protection_password'] ) )
+			|| ! empty( $options['age_protection'] );
 	}
 
 	/**
@@ -302,7 +318,7 @@ class Visual_Portfolio_Sitemap {
 
 		$post = get_post( $post_id );
 
-		if ( ! $post ) {
+		if ( ! $post || '' !== $post->post_password ) {
 			return apply_filters( 'vpf_parse_sitemap_images_from_blocks', $block_images, $post_id );
 		}
 
@@ -363,6 +379,10 @@ class Visual_Portfolio_Sitemap {
 
 			if ( ! is_array( $options ) ) {
 				$options = array();
+			}
+
+			if ( $this->is_gated( $options ) ) {
+				continue;
 			}
 
 			$content_source = $options['content_source'] ?? ( $block_attrs['content_source'] ?? '' );
