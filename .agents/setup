@@ -12,7 +12,7 @@ step() { echo "==> $1 ($(date +%T))"; }
 # (`config.platform.php` in composer.json); Debian ships another one, so it comes from sury.
 php_version="$(grep -o '"php": *"[0-9.]*"' "$repo/composer.json" | grep -o '[0-9]\+\.[0-9]\+' | head -1)"
 
-step "System packages: PHP $php_version, unzip, Xvfb"
+step "System packages: PHP $php_version, unzip, Xvfb, Docker Compose"
 sury_list=/etc/apt/sources.list.d/php-sury.list
 if [ ! -f "$sury_list" ]; then
 	curl -fsSL --compressed https://packages.sury.org/php/apt.gpg | sudo tee /usr/share/keyrings/php-sury.gpg >/dev/null
@@ -20,6 +20,8 @@ if [ ! -f "$sury_list" ]; then
 fi
 packages=(unzip xvfb xauth)
 for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
+# wp-env needs Compose; orbs ship Docker Engine and Docker's apt repository without it.
+docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
 missing=()
 for p in "${packages[@]}"; do
 	dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
@@ -29,6 +31,21 @@ if ((${#missing[@]})); then
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
 fi
 sudo update-alternatives --set php "/usr/bin/php$php_version" >/dev/null
+
+# Orbs install Docker Engine with the daemon stopped. Systemd keeps it running after
+# setup exits and in orbs restored from the snapshot.
+step "Docker daemon"
+docker info >/dev/null 2>&1 || sudo systemctl enable --now docker
+# wp-env calls docker without sudo, and the agent runs without the docker group, so the
+# root:docker 0660 socket refuses it. An orb is a single-user sandbox; open the socket.
+if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
+	sudo mkdir -p /etc/systemd/system/docker.socket.d
+	printf '[Socket]\nSocketMode=0666\n' | sudo tee /etc/systemd/system/docker.socket.d/socket-mode.conf >/dev/null
+	sudo systemctl daemon-reload
+	# Restarting the socket stops docker.service, which requires it.
+	sudo systemctl restart docker.socket
+	sudo systemctl start docker
+fi
 
 step "Composer"
 if ! command -v composer >/dev/null; then
