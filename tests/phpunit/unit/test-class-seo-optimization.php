@@ -125,6 +125,40 @@ class ClassSeoOptimization extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Rank Math and All in One SEO print their own robots tag, which gets the directive too.
+	 */
+	public function test_seo_plugin_robots_get_noindex() {
+		$rank_math = array(
+			'index'  => 'index',
+			'follow' => 'follow',
+		);
+		$aioseo    = array(
+			'noindex'  => '',
+			'nofollow' => '',
+		);
+
+		$this->assertSame( $rank_math, apply_filters( 'rank_math/frontend/robots', $rank_math ) );
+		$this->assertSame( $aioseo, apply_filters( 'aioseo_robots_meta', $aioseo ) );
+
+		$_GET = array( 'vp-1-filter' => 'category:cats' );
+
+		$this->assertSame(
+			array(
+				'index'  => 'noindex',
+				'follow' => 'follow',
+			),
+			apply_filters( 'rank_math/frontend/robots', $rank_math )
+		);
+		$this->assertSame(
+			array(
+				'noindex'  => 'noindex',
+				'nofollow' => '',
+			),
+			apply_filters( 'aioseo_robots_meta', $aioseo )
+		);
+	}
+
+	/**
 	 * A filtered gallery respects the site's nofollow directive.
 	 */
 	public function test_gallery_robots_preserve_site_nofollow() {
