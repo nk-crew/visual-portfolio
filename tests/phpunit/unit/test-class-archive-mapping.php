@@ -124,6 +124,88 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * After the portfolio address changes, an old project link leads to the project,
+	 * not to an attachment of the same name.
+	 *
+	 * @return void
+	 */
+	public function test_old_project_link_redirects_after_base_change() {
+		global $wp_rewrite;
+
+		$previous_rewrite = $wp_rewrite;
+		$wp_rewrite       = new WP_Rewrite();
+		$redirect         = static function ( $location ) {
+			throw new RuntimeException( $location );
+		};
+
+		try {
+			$archive = self::factory()->post->create(
+				array(
+					'post_type'   => 'page',
+					'post_name'   => 'portfolio',
+					'post_status' => 'publish',
+				)
+			);
+			update_option(
+				'vp_general',
+				array(
+					'register_portfolio_post_type' => 'on',
+					'portfolio_archive_page'       => $archive,
+				)
+			);
+			delete_option( 'portfolio_permalinks' );
+			$this->set_permalink_structure( '/%postname%/' );
+
+			$post_type = new Visual_Portfolio_Custom_Post_Type();
+			$post_type->add_custom_post_type();
+			$project = self::factory()->post->create(
+				array(
+					'post_type'   => 'portfolio',
+					'post_name'   => 'linen',
+					'post_status' => 'publish',
+				)
+			);
+			self::factory()->attachment->create(
+				array(
+					'post_name'   => 'linen',
+					'post_parent' => $archive,
+				)
+			);
+
+			$mapping = new Visual_Portfolio_Archive_Mapping();
+			$mapping->init();
+
+			wp_update_post(
+				array(
+					'ID'        => $archive,
+					'post_name' => 'work',
+				)
+			);
+			$this->reset_static_cache();
+			$mapping->init();
+			$post_type->add_custom_post_type();
+			flush_rewrite_rules( false );
+
+			$this->assertSame( home_url( '/work/linen/' ), get_permalink( $project ) );
+
+			add_filter( 'wp_redirect', $redirect );
+			$this->go_to( home_url( '/portfolio/linen/' ) );
+
+			try {
+				$mapping->redirect_previous_portfolio_base();
+				$this->fail( 'The old project link was not redirected.' );
+			} catch ( RuntimeException $exception ) {
+				$this->assertSame( get_permalink( $project ), $exception->getMessage() );
+			}
+		} finally {
+			remove_filter( 'wp_redirect', $redirect );
+			delete_option( 'vpf_portfolio_base' );
+			delete_option( 'vpf_previous_portfolio_bases' );
+			$wp_rewrite = $previous_rewrite;
+		}
+	}
+
+	/**
 	 * Stored portfolio bases and their project URL paths.
 	 *
 	 * @return array

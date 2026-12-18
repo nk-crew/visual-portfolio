@@ -70,6 +70,7 @@ class Visual_Portfolio_Archive_Mapping {
 		if ( isset( $this->archive_page ) && ! empty( $this->archive_page ) && Visual_Portfolio_Custom_Post_Type::portfolio_post_type_is_registered() ) {
 
 			$this->init_rewrite_rules();
+			$this->remember_portfolio_base();
 
 			if ( -1 === (int) $this->posts_per_page ) {
 				$this->posts_per_page = 9999;
@@ -95,6 +96,7 @@ class Visual_Portfolio_Archive_Mapping {
 			add_filter( 'the_title', array( $this, 'set_archive_title' ), 10, 2 );
 			add_filter( 'body_class', array( $this, 'add_body_archive_classes' ), 10, 1 );
 			add_filter( 'redirect_canonical', array( $this, 'maybe_redirect_canonical_links' ), 10, 2 );
+			add_action( 'template_redirect', array( $this, 'redirect_previous_portfolio_base' ), 1 );
 			add_filter( 'pre_get_shortlink', array( $this, 'remove_taxanomy_shortlinks' ), 10, 3 );
 			add_filter( 'vpf_extend_portfolio_data_attributes', array( $this, 'converting_data_next_page_to_friendly_url' ), 10, 2 );
 			add_filter( 'vpf_pagination_item_data', array( $this, 'converting_paginate_links_to_friendly_url' ), 10, 3 );
@@ -390,6 +392,58 @@ class Visual_Portfolio_Archive_Mapping {
 			}
 		}
 		return $redirect_url;
+	}
+
+	/**
+	 * Keep the portfolio bases used before, so that old project links still find their project.
+	 *
+	 * Without it, WordPress resolves an old link such as `/portfolio/linen/` by its last part,
+	 * which can open an attachment or a page of the same name.
+	 */
+	private function remember_portfolio_base() {
+		$base   = self::get_permalink_structure( true )['portfolio_base'];
+		$stored = get_option( 'vpf_portfolio_base', null );
+
+		if ( $stored === $base ) {
+			return;
+		}
+
+		if ( is_string( $stored ) && '' !== $stored ) {
+			$previous = array_diff( (array) get_option( 'vpf_previous_portfolio_bases', array() ), array( $base, $stored ) );
+			array_unshift( $previous, $stored );
+
+			update_option( 'vpf_previous_portfolio_bases', array_slice( array_values( $previous ), 0, 10 ), false );
+		}
+
+		update_option( 'vpf_portfolio_base', $base );
+	}
+
+	/**
+	 * Redirect a project link under a previous portfolio base to the project's current address.
+	 */
+	public function redirect_previous_portfolio_base() {
+		global $wp;
+
+		$previous = (array) get_option( 'vpf_previous_portfolio_bases', array() );
+
+		if ( empty( $previous ) || is_singular( 'portfolio' ) || empty( $wp->request ) ) {
+			return;
+		}
+
+		foreach ( $previous as $base ) {
+			$pattern = '#^' . str_replace( '%portfolio_category%', '[^/]+', preg_quote( $base, '#' ) ) . '/([^/]+)$#';
+
+			if ( ! preg_match( $pattern, $wp->request, $matches ) ) {
+				continue;
+			}
+
+			$project = get_page_by_path( $matches[1], OBJECT, 'portfolio' );
+
+			if ( $project && 'publish' === $project->post_status ) {
+				wp_safe_redirect( get_permalink( $project ), 301 );
+				exit;
+			}
+		}
 	}
 
 	/**
