@@ -412,7 +412,8 @@ class Visual_Portfolio_Loop_Gallery {
 						// translators: %s - Saved Layout title and id, or its id.
 						__( 'This gallery is synced with the Saved Layout %s, which provides its layout. To change the layout, pass `saved_layout: null` in the same call: the gallery then detaches, keeping its current look, and takes the new layout.', 'visual-portfolio' ),
 						self::get_saved_layout_name( $saved_layout )
-					)
+					),
+					array( 'status' => 400 )
 				);
 			}
 
@@ -444,7 +445,8 @@ class Visual_Portfolio_Loop_Gallery {
 			if ( 'images' !== $type ) {
 				return new WP_Error(
 					'vpf_not_images_gallery',
-					__( 'Images can be added, removed or reordered only in a gallery whose source is `images`.', 'visual-portfolio' )
+					__( 'Images can be added, removed or reordered only in a gallery whose source is `images`.', 'visual-portfolio' ),
+					array( 'status' => 400 )
 				);
 			}
 		}
@@ -496,7 +498,8 @@ class Visual_Portfolio_Loop_Gallery {
 					// translators: %s - Saved Layout title and id, or its id.
 					__( 'The Saved Layout %s is locked: a gallery synced with it cannot change the settings the layout provides, such as the columns, the lightbox and the item blocks. Edit the Saved Layout, or pass `saved_layout: null` in the same call to detach the gallery first.', 'visual-portfolio' ),
 					self::get_saved_layout_name( $id )
-				)
+				),
+				array( 'status' => 400 )
 			);
 		}
 
@@ -615,7 +618,8 @@ class Visual_Portfolio_Loop_Gallery {
 					__( 'Unknown source `%1$s`. Use one of: %2$s.', 'visual-portfolio' ),
 					$type,
 					implode( ', ', array_keys( $sources ) )
-				)
+				),
+				array( 'status' => 400 )
 			);
 		}
 
@@ -629,14 +633,16 @@ class Visual_Portfolio_Loop_Gallery {
 						$sources[ $type ]['label'],
 						visual_portfolio()->get_pro_plugin_name(),
 						self::get_pro_url()
-					)
+					),
+					array( 'status' => 400 )
 				);
 			}
 
 			return new WP_Error(
 				'vpf_unavailable_source',
 				// translators: %s - source type.
-				sprintf( __( 'The `%s` source is not available on this site.', 'visual-portfolio' ), $type )
+				sprintf( __( 'The `%s` source is not available on this site.', 'visual-portfolio' ), $type ),
+				array( 'status' => 400 )
 			);
 		}
 
@@ -1171,7 +1177,8 @@ class Visual_Portfolio_Loop_Gallery {
 			if ( self::find_block( $loop['innerBlocks'], self::TEMPLATE ) ) {
 				return new WP_Error(
 					'vpf_saved_layout_nested_template',
-					__( 'This gallery keeps its item template inside another block, where a Saved Layout cannot provide it. Move the item template out of that block in the editor, then sync the gallery.', 'visual-portfolio' )
+					__( 'This gallery keeps its item template inside another block, where a Saved Layout cannot provide it. Move the item template out of that block in the editor, then sync the gallery.', 'visual-portfolio' ),
+					array( 'status' => 400 )
 				);
 			}
 
@@ -1182,7 +1189,8 @@ class Visual_Portfolio_Loop_Gallery {
 						// translators: %s - Saved Layout title and id, or its id.
 						__( 'The Saved Layout %s keeps its item template inside another block, so it cannot fill this empty gallery. Give the gallery a layout first, then sync it.', 'visual-portfolio' ),
 						self::get_saved_layout_name( $id )
-					)
+					),
+					array( 'status' => 400 )
 				);
 			}
 
@@ -1587,7 +1595,8 @@ class Visual_Portfolio_Loop_Gallery {
 				// translators: %d - Saved Layout id.
 				__( 'Saved Layout %d cannot be synced with: it does not exist, is not built from blocks, or is not published. get-gallery-options lists the Saved Layouts a gallery can sync with.', 'visual-portfolio' ),
 				(int) $id
-			)
+			),
+			array( 'status' => 400 )
 		);
 	}
 
@@ -1607,7 +1616,8 @@ class Visual_Portfolio_Loop_Gallery {
 				__( 'Unknown layout `%1$s`. Use one of: %2$s.', 'visual-portfolio' ),
 				$layout,
 				implode( ', ', array_keys( $layouts ) )
-			)
+			),
+			array( 'status' => 400 )
 		);
 	}
 }

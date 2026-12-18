@@ -52,6 +52,25 @@ class Test_Visual_Portfolio_Legacy_Saved_Layout_Visibility extends WP_UnitTestCa
 	}
 
 	/**
+	 * A block Saved Layout keeps its filter and sort inside the gallery, so their shortcodes print nothing.
+	 */
+	public function test_filter_and_sort_shortcodes_skip_block_layouts() {
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists', array( 'map_meta_cap' => true ) );
+		}
+
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_content' => '<!-- wp:visual-portfolio/loop --><div class="wp-block-visual-portfolio-loop"></div><!-- /wp:visual-portfolio/loop -->',
+			)
+		);
+
+		$this->assertSame( '', do_shortcode( '[visual_portfolio_filter id="' . $layout . '"]' ) );
+		$this->assertSame( '', do_shortcode( '[visual_portfolio_sort id="' . $layout . '"]' ) );
+	}
+
+	/**
 	 * The translated legacy gallery, its controls and its styles share a visible layout ID.
 	 */
 	public function test_translated_embeds_use_the_visible_layout() {

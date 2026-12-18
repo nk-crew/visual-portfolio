@@ -668,7 +668,8 @@ class Visual_Portfolio_Abilities {
 			return new WP_Error(
 				'vpf_invalid_post_type',
 				// translators: %s - post type.
-				sprintf( __( 'Post type `%s` does not exist or has no public pages.', 'visual-portfolio' ), $post_type )
+				sprintf( __( 'Post type `%s` does not exist or has no public pages.', 'visual-portfolio' ), $post_type ),
+				array( 'status' => 400 )
 			);
 		}
 
@@ -755,7 +756,8 @@ class Visual_Portfolio_Abilities {
 						__( 'Unknown taxonomy `%1$s`. Taxonomies of this site: %2$s.', 'visual-portfolio' ),
 						$input['taxonomy'],
 						implode( ', ', array_keys( $taxonomies ) )
-					)
+					),
+					array( 'status' => 400 )
 				);
 			}
 
@@ -1098,7 +1100,8 @@ class Visual_Portfolio_Abilities {
 				return new WP_Error(
 					'vpf_invalid_image',
 					// translators: %d - attachment id.
-					sprintf( __( 'Image %d is not an image attachment the current user can read.', 'visual-portfolio' ), $id )
+					sprintf( __( 'Image %d is not an image attachment the current user can read.', 'visual-portfolio' ), $id ),
+					array( 'status' => 400 )
 				);
 			}
 		}
@@ -1107,7 +1110,8 @@ class Visual_Portfolio_Abilities {
 		if ( isset( $input['settings']['per_page'] ) && 0 === (int) $input['settings']['per_page'] ) {
 			return new WP_Error(
 				'vpf_invalid_per_page',
-				__( '`per_page` must be -1 for all items, or 1 to 100.', 'visual-portfolio' )
+				__( '`per_page` must be -1 for all items, or 1 to 100.', 'visual-portfolio' ),
+				array( 'status' => 400 )
 			);
 		}
 
@@ -1122,7 +1126,8 @@ class Visual_Portfolio_Abilities {
 				return new WP_Error(
 					'vpf_invalid_post_type',
 					// translators: %s - post type.
-					sprintf( __( 'Post type `%s` does not exist or has no public pages.', 'visual-portfolio' ), $post_type )
+					sprintf( __( 'Post type `%s` does not exist or has no public pages.', 'visual-portfolio' ), $post_type ),
+					array( 'status' => 400 )
 				);
 			}
 		}
@@ -1165,7 +1170,8 @@ class Visual_Portfolio_Abilities {
 		if ( $post instanceof WP_Post && Visual_Portfolio_Saved_Layouts::POST_TYPE === $post->post_type && ! empty( $input['saved_layout'] ) ) {
 			return new WP_Error(
 				'vpf_saved_layout_in_layout',
-				__( 'A gallery inside a Saved Layout cannot sync with a Saved Layout.', 'visual-portfolio' )
+				__( 'A gallery inside a Saved Layout cannot sync with a Saved Layout.', 'visual-portfolio' ),
+				array( 'status' => 400 )
 			);
 		}
 

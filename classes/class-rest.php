@@ -834,7 +834,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	public function update_gallery_items_count_notice_state_permission( $request ) {
 		$post_id = (int) $request['post_id'];
 
-		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return $this->error( 'user_dont_have_permission', esc_html__( 'User don\'t have permissions to change options.', 'visual-portfolio' ), true );
 		}
 
@@ -849,7 +849,14 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
 	 */
 	public function update_gallery_items_count_notice_state( $request ) {
-		update_option( 'visual_portfolio_items_count_notice_state', $request->get_param( 'notice_state' ) );
+		$state = 'hide' === $request->get_param( 'notice_state' ) ? 'hide' : 'show';
+
+		// An administrator answers for the whole site, anyone else for themselves.
+		if ( current_user_can( 'manage_options' ) ) {
+			update_option( 'visual_portfolio_items_count_notice_state', $state );
+		} else {
+			update_user_meta( get_current_user_id(), 'vpf_items_count_notice_state', $state );
+		}
 
 		return $this->success( true );
 	}

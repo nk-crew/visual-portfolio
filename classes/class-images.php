@@ -194,7 +194,8 @@ class Visual_Portfolio_Images {
 
 		$lazyload_exclusions = Visual_Portfolio_Settings::get_option( 'lazy_loading_excludes', 'vp_images' );
 		if ( $lazyload_exclusions ) {
-			self::$lazyload_user_exclusions = explode( "\n", $lazyload_exclusions );
+			// The settings textarea saves line breaks as `\r\n`.
+			self::$lazyload_user_exclusions = array_map( 'trim', explode( "\n", $lazyload_exclusions ) );
 
 			add_filter( 'vpf_lazyload_skip_image_with_attributes', 'Visual_Portfolio_Images::add_lazyload_exclusions', 10, 2 );
 		}

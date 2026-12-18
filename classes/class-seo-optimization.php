@@ -38,6 +38,10 @@ class Visual_Portfolio_SEO_Optimization {
 	 */
 	public function init() {
 		add_filter( 'wp_robots', array( $this, 'filter_robots' ) );
+
+		// Rank Math and All in One SEO remove `wp_robots` and print their own tag.
+		add_filter( 'rank_math/frontend/robots', array( $this, 'filter_rank_math_robots' ) );
+		add_filter( 'aioseo_robots_meta', array( $this, 'filter_aioseo_robots' ) );
 		add_action( 'wp_head', array( $this, 'add_pagination_links' ), 1 );
 	}
 
@@ -52,7 +56,7 @@ class Visual_Portfolio_SEO_Optimization {
 	 * @return array
 	 */
 	public function filter_robots( $robots ) {
-		if ( $this->is_not_vp_archive( get_queried_object_id() ) && $this->is_narrowed_request() ) {
+		if ( $this->is_noindexed_request() ) {
 			unset( $robots['index'] );
 			$robots['noindex'] = true;
 
@@ -62,6 +66,47 @@ class Visual_Portfolio_SEO_Optimization {
 		}
 
 		return $robots;
+	}
+
+	/**
+	 * Add "noindex" to the robots tag of Rank Math.
+	 *
+	 * @param array $robots Directives keyed `index` and `follow`.
+	 * @return array
+	 */
+	public function filter_rank_math_robots( $robots ) {
+		if ( is_array( $robots ) && $this->is_noindexed_request() ) {
+			$robots['index'] = 'noindex';
+
+			if ( empty( $robots['follow'] ) ) {
+				$robots['follow'] = 'follow';
+			}
+		}
+
+		return $robots;
+	}
+
+	/**
+	 * Add "noindex" to the robots tag of All in One SEO.
+	 *
+	 * @param array $attributes Directives keyed by name, empty when not set.
+	 * @return array
+	 */
+	public function filter_aioseo_robots( $attributes ) {
+		if ( is_array( $attributes ) && $this->is_noindexed_request() ) {
+			$attributes['noindex'] = 'noindex';
+		}
+
+		return $attributes;
+	}
+
+	/**
+	 * Whether this request shows a filtered, sorted, searched or later page of a gallery.
+	 *
+	 * @return bool
+	 */
+	private function is_noindexed_request() {
+		return $this->is_not_vp_archive( get_queried_object_id() ) && $this->is_narrowed_request();
 	}
 
 	/**

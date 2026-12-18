@@ -131,6 +131,31 @@ class Test_Visual_Portfolio_Security_Capabilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * "Ok, I understand" on the large gallery warning is kept for an editor too, for them alone.
+	 */
+	public function test_items_count_notice_state_is_kept_per_editor() {
+		$hide = function ( $post_id ) {
+			$request = new WP_REST_Request( 'POST', '/visual-portfolio/v1/update_gallery_items_count_notice_state' );
+			$request->set_param( 'post_id', $post_id );
+			$request->set_param( 'notice_state', 'hide' );
+
+			return rest_do_request( $request );
+		};
+
+		$editor  = $this->login_as( 'editor' );
+		$post_id = self::factory()->post->create( array( 'post_author' => $editor ) );
+
+		$this->assertSame( 200, $hide( $post_id )->get_status() );
+		$this->assertSame( 'hide', get_user_meta( $editor, 'vpf_items_count_notice_state', true ) );
+		$this->assertFalse( get_option( 'visual_portfolio_items_count_notice_state' ) );
+
+		$this->login_as( 'administrator' );
+
+		$this->assertSame( 200, $hide( $post_id )->get_status() );
+		$this->assertSame( 'hide', get_option( 'visual_portfolio_items_count_notice_state' ) );
+	}
+
+	/**
 	 * An administrator saves a Saved Layout.
 	 *
 	 * @return void

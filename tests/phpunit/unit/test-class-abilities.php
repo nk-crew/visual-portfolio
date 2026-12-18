@@ -303,6 +303,7 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 		$result  = Visual_Portfolio_Loop_Gallery::create( 'visual-portfolio/nope', array(), array() );
 
 		$this->assertSame( 'vpf_unknown_layout', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
 		$this->assertStringContainsString( 'visual-portfolio/gallery-grid-classic', $result->get_error_message() );
 
 		$result = $this->run_ability(
@@ -640,6 +641,8 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertSame( 'vpf_invalid_per_page', $result->get_error_code() );
+		// Over REST, an error's status is the response's.
+		$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
 		$this->assertSame( self::SURROUNDINGS, get_post( $post_id )->post_content );
 	}
 
