@@ -423,7 +423,7 @@ export default function ImageSettingsModal({
 						type="url"
 						label={__('Link URL', 'visual-portfolio')}
 						help={__(
-							'Where the item links to. Left empty, it opens the image in the popup.',
+							'Where the item links to. Left empty, it opens the image in the lightbox.',
 							'visual-portfolio'
 						)}
 						placeholder="https://"
