@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<!-- wp:visual-portfolio/loop {"align":"wide","block_id":"vppatblogroll","queryType":"posts","baseQuery":{"perPage":6}} -->
+<!-- wp:visual-portfolio/loop {"align":"wide","block_id":"vppatblogroll","queryType":"posts","postsQuery":{"source":"post"},"baseQuery":{"perPage":6}} -->
 <div class="vp-block-loop alignwide">
 	<!-- wp:visual-portfolio/item-template {"layoutType":"grid","layoutColumnsMode":"manual","layoutColumnCount":2} -->
 		<!-- wp:visual-portfolio/item-image {"aspectRatio":"16/9","clickAction":"url"} /-->

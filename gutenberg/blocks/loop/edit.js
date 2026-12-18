@@ -189,18 +189,72 @@ function useMaxPages({ attributes, setAttributes }) {
 }
 
 /**
+ * Whether a query finds more items than a page should carry.
+ *
+ * Only the images source knows its count here. Any other source is asked for
+ * the pages it would have at the limit: a second page means more items.
+ *
+ * @param {Object}  attributes - block attributes.
+ * @param {boolean} isLarge    - whether the page may carry more than the limit.
+ * @return {boolean} whether the items pass the limit, false until known.
+ */
+function useHasManyItems(attributes, isLarge) {
+	const { queryType, postsQuery, imagesQuery, sourceQuery } = attributes;
+	const isImages = 'images' === queryType;
+	const [hasMany, setHasMany] = useState(false);
+
+	useEffect(() => {
+		setHasMany(false);
+
+		if (!isLarge || isImages) {
+			return undefined;
+		}
+
+		let cancelled = false;
+
+		// Settings are usually changed in bursts - only ask once they settle.
+		const timeout = setTimeout(() => {
+			apiFetch({
+				path: '/visual-portfolio/v1/get_max_pages/',
+				method: 'POST',
+				data: {
+					queryType,
+					baseQuery: { perPage: NOTICE_AFTER },
+					postsQuery,
+					imagesQuery,
+					sourceQuery,
+				},
+			})
+				.then((response) => {
+					if (!cancelled) {
+						setHasMany(1 < parseInt(response?.max_pages, 10));
+					}
+				})
+				.catch(() => {});
+		}, 500);
+
+		return () => {
+			cancelled = true;
+			clearTimeout(timeout);
+		};
+	}, [isLarge, isImages, queryType, postsQuery, imagesQuery, sourceQuery]);
+
+	return isImages
+		? isLarge && (imagesQuery?.images?.length || 0) > NOTICE_AFTER
+		: hasMany;
+}
+
+/**
  * The gallery-size warning, and its "do not show this again" state.
  *
  * The state is a site option shared with the legacy inspector, so dismissing it
  * in one place dismisses it in both.
  *
- * @param {Object} props           - component props.
- * @param {number} props.perPage   - items per page.
- * @param {string} props.queryType - selected source.
- * @param {number} props.imagesCount - number of images of the images source.
+ * @param {Object} props            - component props.
+ * @param {Object} props.attributes - block attributes.
  * @return {Element|null} component.
  */
-function ItemsCountNotice({ perPage, queryType, imagesCount }) {
+function ItemsCountNotice({ attributes }) {
 	const [isHidden, setIsHidden] = useState(
 		'hide' === window.VPGutenbergVariables.items_count_notice
 	);
@@ -210,14 +264,12 @@ function ItemsCountNotice({ perPage, queryType, imagesCount }) {
 		[]
 	);
 
-	const isLarge = perPage > NOTICE_AFTER || PER_PAGE_ALL === perPage;
+	const perPage = attributes.baseQuery?.perPage;
+	const isLarge =
+		!isHidden && (perPage > NOTICE_AFTER || PER_PAGE_ALL === perPage);
 
 	// A small gallery cannot render more than it holds, however high the count.
-	if (
-		isHidden ||
-		!isLarge ||
-		('images' === queryType && imagesCount <= NOTICE_AFTER)
-	) {
+	if (!useHasManyItems(attributes, isLarge)) {
 		return null;
 	}
 
@@ -398,7 +450,17 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 	const { baseQuery, queryType, imagesQuery, postsQuery } = attributes;
 	const perPage = baseQuery?.perPage;
 	const imagesCount = imagesQuery?.images?.length || 0;
-	const isPosts = 'images' !== queryType;
+	const postsSource = postsQuery?.source || 'portfolio';
+
+	// The page's own query is paged by the page, so the count is not ours.
+	const isCurrentQuery =
+		'posts' === queryType && 'current_query' === postsSource;
+
+	// The query skips items only where it is built from a post type: other
+	// sources, a manual selection and a written query have no offset.
+	const hasOffset =
+		'posts' === queryType &&
+		!['ids', 'custom_query', 'current_query'].includes(postsSource);
 
 	const setBase = (values) =>
 		setAttributes({ baseQuery: { ...baseQuery, ...values } });
@@ -412,7 +474,7 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 			resetAll={(filters) => {
 				setBase({ perPage: 6, maxPagesLimit: 0 });
 
-				if (isPosts) {
+				if (hasOffset) {
 					setPosts({ offset: 0 });
 				}
 
@@ -425,53 +487,60 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 				hasValue={() => 6 !== perPage}
 				onDeselect={() => setBase({ perPage: 6 })}
 			>
-				<VStack spacing={4}>
-					<ToggleControl
-						label={__('Display all items', 'visual-portfolio')}
-						help={__(
-							'Render the whole gallery on a single page.',
+				{isCurrentQuery ? (
+					<p className="components-base-control__help">
+						{__(
+							'The page this gallery is on decides how many items it shows, as it does for its own list of posts.',
 							'visual-portfolio'
 						)}
-						checked={PER_PAGE_ALL === perPage}
-						onChange={(checked) =>
-							setBase({ perPage: checked ? PER_PAGE_ALL : 6 })
-						}
-					/>
-
-					{PER_PAGE_ALL === perPage ? null : (
-						<RangeControl
-							label={__('Items per page', 'visual-portfolio')}
+					</p>
+				) : (
+					<VStack spacing={4}>
+						<ToggleControl
+							label={__('Display all items', 'visual-portfolio')}
 							help={__(
-								'How many items one page of the gallery carries.',
+								'Render the whole gallery on a single page.',
 								'visual-portfolio'
 							)}
-							min={1}
-							max={100}
-							value={perPage}
-							onChange={(value) =>
-								setBase({ perPage: parseInt(value, 10) || 1 })
+							checked={PER_PAGE_ALL === perPage}
+							onChange={(checked) =>
+								setBase({ perPage: checked ? PER_PAGE_ALL : 6 })
 							}
 						/>
-					)}
 
-					<PaginationNotice
-						clientId={clientId}
-						perPage={perPage}
-						queryType={queryType}
-						imagesCount={imagesCount}
-					/>
+						{PER_PAGE_ALL === perPage ? null : (
+							<RangeControl
+								label={__('Items per page', 'visual-portfolio')}
+								help={__(
+									'How many items one page of the gallery carries.',
+									'visual-portfolio'
+								)}
+								min={1}
+								max={100}
+								value={perPage}
+								onChange={(value) =>
+									setBase({
+										perPage: parseInt(value, 10) || 1,
+									})
+								}
+							/>
+						)}
 
-					<ItemsCountNotice
-						perPage={perPage}
-						queryType={queryType}
-						imagesCount={imagesCount}
-					/>
+						<PaginationNotice
+							clientId={clientId}
+							perPage={perPage}
+							queryType={queryType}
+							imagesCount={imagesCount}
+						/>
 
-					<RandomOrderNotice attributes={attributes} />
-				</VStack>
+						<ItemsCountNotice attributes={attributes} />
+
+						<RandomOrderNotice attributes={attributes} />
+					</VStack>
+				)}
 			</ToolsPanelItem>
 
-			{isPosts ? (
+			{hasOffset ? (
 				<ToolsPanelItem
 					label={_x(
 						'Offset',
