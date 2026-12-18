@@ -269,6 +269,52 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Restricted galleries add no entries.
+	 *
+	 * @return void
+	 */
+	public function test_restricted_galleries_are_not_listed() {
+		$markup = $this->get_loop_markup(
+			array(
+				'block_id'    => 'sitemap-gated',
+				'queryType'   => 'images',
+				'imagesQuery' => array( 'images' => $this->get_images( 1 ) ),
+				'sourceQuery' => array( 'protection' => array( 'age' => true ) ),
+			),
+			array( 'visual-portfolio/item-image' )
+		);
+
+		$this->assertCount( 1, $this->get_sitemap_images( $markup ) );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'     => 'page',
+				'post_content'  => $markup,
+				'post_password' => 'secret',
+			)
+		);
+
+		$this->assertSame( array(), ( new Visual_Portfolio_Sitemap() )->add_images_to_sitemap( array(), $post_id ) );
+
+		// The options Visual Portfolio Pro maps a loop's protection to.
+		$gate = static function ( $legacy, $query_type, $source_query ) {
+			if ( ! empty( $source_query['protection']['age'] ) ) {
+				$legacy['age_protection'] = true;
+			}
+
+			return $legacy;
+		};
+
+		add_filter( 'vpf_convert_loop_source_attributes', $gate, 10, 3 );
+
+		try {
+			$this->assertSame( array(), $this->get_sitemap_images( $markup ) );
+		} finally {
+			remove_filter( 'vpf_convert_loop_source_attributes', $gate, 10 );
+		}
+	}
+
+	/**
 	 * A posts loop adds nothing: those posts are in the sitemap already.
 	 *
 	 * @return void
