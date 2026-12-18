@@ -110,7 +110,6 @@ class IframePreview extends Component {
 			uniqueId: `vpf-preview-${uniqueIdCount}`,
 			currentIframeHeight: 0,
 			latestIframeHeight: 0,
-			blockPosition: null,
 		};
 
 		uniqueIdCount += 1;
@@ -152,10 +151,11 @@ class IframePreview extends Component {
 
 		const { clientId } = self.props;
 
-		// Set initial block position
-		this.setState({
-			blockPosition: this.getBlockPosition(clientId),
-		});
+		// Kept on the instance, not in state: the store notifies this
+		// subscriber again before React applies a state update, and each of
+		// those calls would take the not yet stored position for a move and
+		// reload the preview once more.
+		this.blockPosition = this.getBlockPosition(clientId);
 
 		// Subscribe to block position changes
 		this.unsubscribe = subscribe(() => {
@@ -368,10 +368,10 @@ class IframePreview extends Component {
 	trackBlockPosition(clientId) {
 		const newPosition = this.getBlockPosition(clientId);
 
-		if (this.state.blockPosition !== newPosition) {
+		if (this.blockPosition !== newPosition) {
+			this.blockPosition = newPosition;
 			this.setState(
 				{
-					blockPosition: newPosition,
 					loading: true,
 				},
 				() => {
