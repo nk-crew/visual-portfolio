@@ -154,6 +154,32 @@ class ClassImages extends WP_UnitTestCase {
     }
 
     /**
+     * Every line of Lazy Loading Excludes skips its images, as the settings textarea saves them.
+     */
+    public function test_lazy_loading_excludes_every_line() {
+        update_option(
+            'vp_images',
+            array(
+                'lazy_loading'          => 'full',
+                'lazy_loading_excludes' => "first-logo.png\r\nsecond-logo.png",
+            )
+        );
+        Visual_Portfolio_Images::init_lazyload();
+
+        foreach ( array( 'first-logo.png', 'second-logo.png' ) as $file ) {
+            $image_string = '<img src="' . $file . '" alt="" width="10" height="10">';
+            $this->assertSame( $image_string, Visual_Portfolio_Images::add_image_placeholders( $image_string ), $file );
+        }
+
+        $image_string = '<img src="other.png" alt="" width="10" height="10">';
+        $this->assertStringContainsString( 'vp-lazyload', Visual_Portfolio_Images::add_image_placeholders( $image_string ) );
+
+        remove_filter( 'vpf_lazyload_skip_image_with_attributes', 'Visual_Portfolio_Images::add_lazyload_exclusions' );
+        Visual_Portfolio_Images::$lazyload_user_exclusions = array();
+        delete_option( 'vp_images' );
+    }
+
+    /**
      * Skip lazy loading attributes.
      */
     public function test_lazy_loading_skip_attribute() {
