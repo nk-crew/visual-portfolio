@@ -194,6 +194,58 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An image whose id this site gives to another file is dropped on import,
+	 * in a block layout and in a legacy one, while the same file stays.
+	 */
+	public function test_import_drops_another_file_under_the_same_id() {
+		$image  = self::factory()->attachment->create_upload_object( dirname( __DIR__ ) . '/fixtures/image.png' );
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_title'   => 'Exported',
+				'post_content' => $this->layout_content( $image ),
+			)
+		);
+		update_post_meta( $layout, 'vp_images', wp_json_encode( array( array( 'id' => $image ) ) ) );
+
+		$file = $this->request( 'GET', '/visual-portfolio/v1/saved-layouts/export', array( 'ids' => array( $layout ) ) )->get_data();
+		$file = json_decode( wp_json_encode( $file ), true );
+
+		$same = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
+		$this->assertSame( 1, $same['droppedImages'] );
+
+		// The other site's attachment of that id holds another file.
+		update_post_meta( $image, '_wp_attached_file', '2026/12/someone-else.png' );
+
+		$other    = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
+		$imported = $other['created'][0];
+		$loop     = Visual_Portfolio_Saved_Layouts::find_block( parse_blocks( get_post( $imported )->post_content ), 'visual-portfolio/loop' );
+
+		$this->assertSame( 3, $other['droppedImages'] );
+		$this->assertSame( array( array( 'imgUrl' => 'https://example.com/a.jpg' ) ), $loop['attrs']['imagesQuery']['images'] );
+		$this->assertSame( array(), json_decode( get_post_meta( $imported, 'vp_images', true ), true ) );
+	}
+
+	/**
+	 * A copy is published like its original, and a draft is copied as a draft.
+	 */
+	public function test_duplicate_keeps_a_draft_a_draft() {
+		$published = self::factory()->post->create( array( 'post_type' => 'vp_lists' ) );
+		$draft     = self::factory()->post->create(
+			array(
+				'post_type'   => 'vp_lists',
+				'post_status' => 'draft',
+			)
+		);
+
+		$published_copy = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/' . $published . '/duplicate' )->get_data()['id'];
+		$draft_copy     = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/' . $draft . '/duplicate' )->get_data()['id'];
+
+		$this->assertSame( 'publish', get_post_status( $published_copy ) );
+		$this->assertSame( 'draft', get_post_status( $draft_copy ) );
+	}
+
+	/**
 	 * Editors without the Saved Layout capabilities read published layouts to
 	 * sync with, but not drafts, and the library field stays out of view.
 	 */
