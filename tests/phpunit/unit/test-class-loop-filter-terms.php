@@ -846,4 +846,19 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 		$this->assertSame( array( 'All', 'Gamma' ), $labels );
 		$this->assertSame( array( 'facet' => array( 'by' => 'category' ) ), $seen );
 	}
+
+	/**
+	 * Filter Taxonomies in the settings takes names written with a space
+	 * after the comma.
+	 *
+	 * @return void
+	 */
+	public function test_filter_taxonomies_setting_takes_spaced_names() {
+		update_option( 'vp_general', array( 'filter_taxonomies' => 'post_tag, portfolio_tag ,genre' ) );
+
+		$this->assertTrue( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'post_tag' ) );
+		$this->assertTrue( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'portfolio_tag' ) );
+		$this->assertTrue( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'genre' ) );
+		$this->assertFalse( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'post_format' ) );
+	}
 }

@@ -23,9 +23,11 @@
 		"color": {
 			"text": true,
 			"gradients": true,
+			"link": true,
 			"__experimentalDefaultControls": {
 				"text": true,
-				"background": true
+				"background": true,
+				"link": true
 			}
 		},
 		"typography": {

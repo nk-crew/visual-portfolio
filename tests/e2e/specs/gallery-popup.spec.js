@@ -1946,6 +1946,50 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		);
 	});
 
+	test('each video plays with the settings of its own link', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - video settings',
+			blockId: 'e2e-popup-video-settings',
+			queryId: 1,
+			images: [
+				{ ...images[0], videoUrl: `${VIDEO_URL}&start=30` },
+				{ ...images[1], videoUrl: VIDEO_URL },
+				{
+					...images[2],
+					videoUrl: 'https://vimeo.com/76979871/8272103f6e',
+				},
+			],
+			clickAction: 'popup',
+		});
+
+		// The players themselves are not loaded: the test reads where they point.
+		await page.route(
+			/^https:\/\/(www\.youtube|player\.vimeo)\.com\//,
+			(route) => route.abort()
+		);
+
+		const frame = page.locator(
+			`${REUSE} .re-lightbox-slide[aria-hidden="false"] iframe, .fancybox-slide--current iframe`
+		);
+
+		await page.locator(TRIGGER).nth(1).click();
+		await expect(frame).toHaveAttribute('src', /\/embed\/aBcDeFgHiJk\?/);
+		expect(await frame.getAttribute('src')).not.toContain('start=');
+
+		await page.keyboard.press('Escape');
+		await expect(page.locator(POPUP)).toHaveCount(0);
+
+		// An unlisted Vimeo video is played by the hash in its address.
+		await page.locator(TRIGGER).nth(2).click();
+		await expect(frame).toHaveAttribute(
+			'src',
+			/^https:\/\/player\.vimeo\.com\/video\/76979871\?(.+&)?h=8272103f6e(&|$)/
+		);
+	});
+
 	test('the lightbox holds the items a load more appended', async ({
 		page,
 		requestUtils,

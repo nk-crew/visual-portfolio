@@ -68,5 +68,18 @@
 		&.is-active {
 			background-color: color-mix(in srgb, currentColor 18%, transparent);
 		}
+
+		// A background set on the items replaces the fills above, so the
+		// active and hovered ones are shaded over it instead.
+		&.has-background {
+			&:hover,
+			&:focus {
+				box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 12%, transparent);
+			}
+
+			&.is-active {
+				box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 18%, transparent);
+			}
+		}
 	}
 }

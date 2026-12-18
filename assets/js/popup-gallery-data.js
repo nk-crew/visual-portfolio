@@ -121,7 +121,7 @@ const VPPopupAPI = {
 			vendor: 'vimeo',
 			embedUrl: 'https://player.vimeo.com/video/{{video_id}}?{{params}}',
 			pattern:
-				/https?:\/\/(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/([^/]*)\/videos\/|album\/(\d+)\/video\/|video\/|)(\d+)(?:$|\/|\?)(.*)/,
+				/https?:\/\/(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/([^/]*)\/videos\/|album\/(\d+)\/video\/|video\/|)(\d+)(?:\/([\da-f]+))?(?:$|\/|\?)(.*)/,
 			patternIndex: 3,
 			params: {
 				autoplay: 1,
@@ -131,7 +131,18 @@ const VPPopupAPI = {
 				show_portrait: 0,
 				fullscreen: 1,
 			},
-			paramsIndex: 4,
+			paramsIndex: 5,
+			embedCallback(url, match) {
+				// An unlisted video's address carries its hash after the ID,
+				// `vimeo.com/ID/HASH`, and the player takes it as `h`.
+				const query = match[4]
+					? [`h=${match[4]}`, match[5]].filter(Boolean).join('&')
+					: match[5];
+				const withHash = [...match];
+				withHash[5] = query;
+
+				return VPPopupAPI.embedCallback(this, match[3], url, withHash);
+			},
 		},
 	],
 
@@ -189,8 +200,8 @@ const VPPopupAPI = {
 	prepareParams(match, vendorData) {
 		let result = '';
 
-		// Prepare default params.
-		const params = vendorData.params || {};
+		// Prepare default params, a copy: the vendor's are shared by every video.
+		const params = { ...vendorData.params };
 
 		// Parse params from URL.
 		if (vendorData.paramsIndex && match && match[vendorData.paramsIndex]) {
