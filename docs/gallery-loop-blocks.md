@@ -1362,7 +1362,12 @@ send, not an edited one.
 
 `vp-loop-loaded` comes after the loop shows what it loaded, with the same
 `detail.href` and `detail.purpose`. It is not sent for a load that failed or
-that a newer one replaced.
+that a newer one replaced, and no event of its own reports either: a
+`vp-loop-request` that no `vp-loop-loaded` with the same `href` follows was
+one of the two. A failed load the visitor started by a click loads the
+address in full, so the page leaves. A failed `append` an infinite trigger
+started on its own stops there, and the trigger stays a Load More button
+that loads the page again when it is clicked or comes back into view.
 
 A script working from the markup can rely on these: the loop wrapper has
 `vp-is-loading` while it loads; a navigate link is
