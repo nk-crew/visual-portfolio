@@ -518,12 +518,12 @@ class Visual_Portfolio_Assets {
 
 		if ( 'reuse' === $popup_vendor ) {
 			self::store_used_assets( $classic_gallery ? 'visual-portfolio-popup-gallery' : 'visual-portfolio-popup-gallery-data', true, 'script' );
-		} elseif ( 'photoswipe' === $popup_vendor && apply_filters( 'vpf_enqueue_plugin_photoswipe', true ) ) {
+		} elseif ( 'photoswipe' === $popup_vendor ) {
 			self::store_used_assets( 'visual-portfolio-plugin-photoswipe', true, 'script' );
 			self::store_used_assets( 'visual-portfolio-popup-photoswipe', true, 'style' );
 
 			// Fancybox.
-		} elseif ( 'fancybox' === $popup_vendor && apply_filters( 'vpf_enqueue_plugin_fancybox', true ) ) {
+		} elseif ( 'fancybox' === $popup_vendor ) {
 			self::store_used_assets( 'visual-portfolio-plugin-fancybox', true, 'script' );
 			self::store_used_assets( 'visual-portfolio-popup-fancybox', true, 'style' );
 		}
