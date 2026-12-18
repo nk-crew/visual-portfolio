@@ -392,7 +392,8 @@ class Visual_Portfolio_Gutenberg {
 
 		// Asking for the sort options fires `vpf_loop_sort_options`, and the
 		// block that reads them ships with the Gallery Loop family.
-		$loop_blocks = visual_portfolio()->supports_loop_blocks();
+		$loop_blocks  = visual_portfolio()->supports_loop_blocks();
+		$notice_state = get_user_meta( get_current_user_id(), 'vpf_items_count_notice_state', true );
 
 		wp_localize_script(
 			'visual-portfolio-gutenberg',
@@ -418,7 +419,7 @@ class Visual_Portfolio_Gutenberg {
 				'attributes'               => $attributes,
 				'controls'                 => Visual_Portfolio_Controls::get_registered_array(),
 				'controls_categories'      => Visual_Portfolio_Controls::get_registered_categories(),
-				'items_count_notice'       => get_option( 'visual_portfolio_items_count_notice_state', 'show' ),
+				'items_count_notice'       => $notice_state ? $notice_state : get_option( 'visual_portfolio_items_count_notice_state', 'show' ),
 				'items_count_notice_limit' => 40,
 			)
 		);
