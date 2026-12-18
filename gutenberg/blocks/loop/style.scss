@@ -28,12 +28,15 @@
 }
 
 // Outranks a theme's `.editor-styles-wrapper a` rule in the editor canvas.
-:where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination) :is(a.vp-block-loop-filter-item, a.vp-block-loop-sort__item, a.vp-block-loop-pagination-next, a.vp-block-loop-pagination-previous, a.vp-block-loop-pagination-trigger, .vp-block-loop-pagination-numbers > a):where(:not(.is-active)) {
+:where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination) :is(a.vp-block-loop-filter-item, a.vp-block-loop-sort__item, a.vp-block-loop-pagination-next, a.vp-block-loop-pagination-previous, a.vp-block-loop-pagination-trigger, .vp-block-loop-pagination-numbers > a):where(:not(.is-active, :hover)) {
 	text-decoration-line: none;
+}
 
-	&:hover {
-		text-decoration-line: underline;
-	}
+// Outranks a theme's `.entry-content a:hover` or `.editor-styles-wrapper a:hover`,
+// yet ranks below the item's own style, so a pill or a button drawn without an
+// underline, by the Fill style or by a theme, gets none on hover either.
+body :where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination) a:where(.vp-block-loop-filter-item, .vp-block-loop-sort__item, .vp-block-loop-pagination-next, .vp-block-loop-pagination-previous, .vp-block-loop-pagination-trigger, .vp-block-loop-pagination-numbers > a):where(:not(.is-active)):hover {
+	text-decoration-line: underline;
 }
 
 :where(.vp-block-loop) :is(.vp-block-loop-filter, .vp-block-loop-sort, .vp-block-loop-pagination, .wp-block-visual-portfolio-item-template) a:focus-visible {
