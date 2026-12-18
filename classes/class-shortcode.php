@@ -65,7 +65,8 @@ class Visual_Portfolio_Shortcode {
 
 		$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
 
-		if ( ! $atts['id'] || ! Visual_Portfolio_Saved_Layouts::is_visible( $atts['id'] ) ) {
+		// A block layout keeps its filter and sort as blocks inside the gallery.
+		if ( ! $atts['id'] || ! Visual_Portfolio_Saved_Layouts::is_visible( $atts['id'] ) || Visual_Portfolio_Saved_Layouts::is_block_layout( $atts['id'] ) ) {
 			return '';
 		}
 
@@ -91,7 +92,8 @@ class Visual_Portfolio_Shortcode {
 
 		$atts['id'] = Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] );
 
-		if ( ! $atts['id'] || ! Visual_Portfolio_Saved_Layouts::is_visible( $atts['id'] ) ) {
+		// A block layout keeps its filter and sort as blocks inside the gallery.
+		if ( ! $atts['id'] || ! Visual_Portfolio_Saved_Layouts::is_visible( $atts['id'] ) || Visual_Portfolio_Saved_Layouts::is_block_layout( $atts['id'] ) ) {
 			return '';
 		}
 
