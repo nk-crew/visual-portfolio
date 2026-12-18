@@ -284,7 +284,8 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 			array( 'visual-portfolio/item-image' )
 		);
 
-		$this->assertCount( 1, $this->get_sitemap_images( $markup ) );
+		// Visual Portfolio Pro maps the protection itself, so the gated loop is already left out.
+		$this->assertCount( visual_portfolio()->is_pro() ? 0 : 1, $this->get_sitemap_images( $markup ) );
 
 		$post_id = self::factory()->post->create(
 			array(
