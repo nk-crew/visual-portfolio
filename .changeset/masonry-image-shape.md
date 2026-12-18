@@ -2,4 +2,4 @@
 "visual-portfolio": patch
 ---
 
-A masonry whose images are cropped to one aspect ratio now offers to restore each image's own shape.
+Switching a gallery to masonry now clears the aspect ratio of its images, so each item keeps its own shape. Undo brings the ratio back.
