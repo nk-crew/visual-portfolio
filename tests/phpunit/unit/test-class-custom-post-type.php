@@ -57,6 +57,45 @@ class Test_Visual_Portfolio_Custom_Post_Type extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Portfolio roles manage the portfolio categories and tags.
+	 *
+	 * @return void
+	 */
+	public function test_portfolio_roles_manage_portfolio_terms() {
+		Visual_Portfolio_Custom_Post_Type::sync_roles_and_caps( true );
+
+		$registered = ! taxonomy_exists( 'portfolio_category' );
+
+		if ( $registered ) {
+			update_option( 'vp_general', array( 'register_portfolio_post_type' => 'on' ) );
+			( new Visual_Portfolio_Custom_Post_Type() )->add_custom_post_type();
+		}
+
+		foreach ( array( 'portfolio_manager', 'portfolio_author' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+
+			$this->assertFalse( current_user_can( 'manage_categories' ), $role );
+
+			foreach ( array( 'portfolio_category', 'portfolio_tag' ) as $taxonomy ) {
+				$caps = get_taxonomy( $taxonomy )->cap;
+
+				$this->assertTrue( current_user_can( $caps->manage_terms ), $role . ' ' . $taxonomy );
+				$this->assertTrue( current_user_can( $caps->assign_terms ), $role . ' ' . $taxonomy );
+			}
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+
+		$this->assertFalse( current_user_can( get_taxonomy( 'portfolio_category' )->cap->manage_terms ) );
+
+		if ( $registered ) {
+			unregister_taxonomy( 'portfolio_category' );
+			unregister_taxonomy( 'portfolio_tag' );
+			unregister_post_type( 'portfolio' );
+		}
+	}
+
+	/**
 	 * Test disabling portfolio post type keeps manager role for Saved Layouts.
 	 *
 	 * @return void
