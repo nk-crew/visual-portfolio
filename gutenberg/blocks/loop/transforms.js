@@ -55,7 +55,11 @@ function getGalleryClickAction(linkTo, images) {
 	}
 
 	if (!linkTo || 'none' === linkTo) {
-		return 'none';
+		// "Enlarge on click" is set on each image rather than on the gallery,
+		// and a loop has one click action for all of them.
+		return images.some((image) => image.lightbox?.enabled)
+			? 'popup'
+			: 'none';
 	}
 
 	return 'attachment' === linkTo ? 'url' : 'popup';

@@ -510,6 +510,32 @@ const SHAPED_BLOCKS = [
 ];
 
 /**
+ * What an item template that has no items says instead.
+ *
+ * @param {string}      queryType - selected source.
+ * @param {string|null} error     - message of a request that failed.
+ * @return {string} message.
+ */
+function getEmptyMessage(queryType, error) {
+	// A refused request is not an empty gallery: a security plugin or a
+	// firewall may block the editor's request.
+	if (error) {
+		return sprintf(
+			// translators: %s: the reason the request failed.
+			__('The items could not be loaded: %s', 'visual-portfolio'),
+			error
+		);
+	}
+
+	return 'posts' === queryType
+		? __(
+				'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.',
+				'visual-portfolio'
+			)
+		: __('No results found.', 'visual-portfolio');
+}
+
+/**
  * Turn a REST item into the block context of a single gallery item.
  *
  * The endpoint leaves the `vp/` namespace off gallery keys and adds image sizes
@@ -810,7 +836,7 @@ export default function BlockEdit({
 		]
 	);
 
-	const { items, isLoading, answeredQuery } = useLoopItems(query);
+	const { items, isLoading, answeredQuery, error } = useLoopItems(query);
 
 	// The read-only copies show the item and nothing else: a carousel control
 	// dropped in the template is drawn once, by the item being edited.
@@ -1919,14 +1945,7 @@ export default function BlockEdit({
 			<>
 				{blockControls}
 				{inspectorControls}
-				<p {...blockProps}>
-					{'posts' === queryType
-						? __(
-								'No items to show. Publish some, or change the source or the filters in the Gallery Loop settings.',
-								'visual-portfolio'
-							)
-						: __('No results found.', 'visual-portfolio')}
-				</p>
+				<p {...blockProps}>{getEmptyMessage(queryType, error)}</p>
 			</>
 		);
 	}

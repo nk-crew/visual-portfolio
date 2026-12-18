@@ -5491,10 +5491,27 @@ test.describe('Gallery Item Template layouts', () => {
 		// The default pattern is a plain three column grid of squares, so the
 		// presets have to be able to change it. They are a button of the block
 		// toolbar, and every preset is drawn from the notation it stands for
-		// and named after it.
+		// and named by its number and size, not the notation a screen reader
+		// would read out as code.
 		await page.getByRole('button', { name: 'Pattern presets' }).click();
 		await expect(page.locator('.vp-tiles-preset')).not.toHaveCount(0);
-		await page.locator(`.vp-tiles-preset[aria-label="${TILES}"]`).click();
+
+		const number =
+			1 +
+			(await page.evaluate(
+				(tiles) => window.VPGalleryTilesPresets.indexOf(tiles),
+				TILES
+			));
+
+		await page
+			.locator('.vp-tiles-preset')
+			.and(
+				page.getByRole('button', {
+					name: `Pattern ${number}: 3 columns, 5 tiles`,
+					exact: true,
+				})
+			)
+			.click();
 
 		// Picked, the catalogue closes.
 		await expect(page.locator('.vp-tiles-preset')).toHaveCount(0);

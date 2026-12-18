@@ -331,6 +331,64 @@ test.describe('Gallery Loop integrations', () => {
 		);
 	});
 
+	test('a gallery that links nowhere keeps the images that enlarge on click', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		await editor.insertBlock({
+			name: 'core/gallery',
+			attributes: { linkTo: 'none' },
+			innerBlocks: [
+				{
+					name: 'core/image',
+					attributes: { id: images[0].id, url: images[0].url },
+				},
+				{
+					name: 'core/image',
+					attributes: { id: images[1].id, url: images[1].url },
+				},
+			],
+		});
+
+		// Turned on for one image the way a user does it: the gallery resets
+		// the lightbox of its images when it is inserted.
+		const selectBlock = (image) =>
+			page.evaluate((index) => {
+				const { select, dispatch } = window.wp.data;
+				const [gallery] = select('core/block-editor').getBlocks();
+
+				dispatch('core/block-editor').selectBlock(
+					undefined === index
+						? gallery.clientId
+						: gallery.innerBlocks[index].clientId
+				);
+			}, image);
+
+		await selectBlock(0);
+		await editor.showBlockToolbar();
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Link', exact: true })
+			.click();
+		await page.getByRole('menuitem', { name: /^Enlarge on click/ }).click();
+		await selectBlock();
+
+		await transformToLoop(page, editor, 'Gallery');
+
+		const [loop] = await editor.getBlocks();
+
+		expect(loop.innerBlocks[0].innerBlocks[0].attributes.clickAction).toBe(
+			'popup'
+		);
+	});
+
 	test('core latest posts become a loop of posts', async ({
 		admin,
 		editor,
