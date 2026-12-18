@@ -165,6 +165,17 @@ test.describe('added images to saved layout', () => {
 			})
 			.click();
 
+		// The wizard shows every picked image on one page.
+		const itemsCountMode = page.getByRole('radiogroup', {
+			name: 'Items count mode',
+		});
+		await expect(
+			itemsCountMode.getByRole('radio', { name: 'All Items' })
+		).toBeChecked();
+		await itemsCountMode
+			.getByRole('radio', { name: 'Custom Count' })
+			.click();
+
 		await page
 			.locator('.components-base-control__field', {
 				hasText: 'Items Per Page',
