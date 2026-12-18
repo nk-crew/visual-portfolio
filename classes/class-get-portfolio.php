@@ -407,7 +407,7 @@ class Visual_Portfolio_Get {
 	public static function allow_taxonomies_for_filter( $taxonomy ) {
 		// check taxonomies from settings.
 		$custom_taxonomies        = Visual_Portfolio_Settings::get_option( 'filter_taxonomies', 'vp_general' );
-		$custom_taxonomies        = explode( ',', $custom_taxonomies );
+		$custom_taxonomies        = array_map( 'trim', explode( ',', $custom_taxonomies ) );
 		$custom_taxonomies_result = false;
 		if ( $custom_taxonomies && ! empty( $custom_taxonomies ) ) {
 			foreach ( $custom_taxonomies as $tax ) {
