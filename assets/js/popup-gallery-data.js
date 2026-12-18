@@ -189,8 +189,8 @@ const VPPopupAPI = {
 	prepareParams(match, vendorData) {
 		let result = '';
 
-		// Prepare default params.
-		const params = vendorData.params || {};
+		// Prepare default params, a copy: the vendor's are shared by every video.
+		const params = { ...vendorData.params };
 
 		// Parse params from URL.
 		if (vendorData.paramsIndex && match && match[vendorData.paramsIndex]) {
