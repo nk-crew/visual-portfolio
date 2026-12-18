@@ -1604,9 +1604,9 @@ and URL, usage, shortcode, and edit link. It also uses these routes of
 | Route | Does |
 |---|---|
 | `GET saved-layouts/<id>/usage` | Posts that use the layout, with how and with how many changed settings |
-| `POST saved-layouts/<id>/duplicate` | Copies the content and the `vp_*` meta into "<title> (copy)" |
-| `GET saved-layouts/export?ids[]=` | The export file, `{ "type": "visual-portfolio/saved-layouts", "version": 1, "layouts": [ … ] }` |
-| `POST saved-layouts/import` | Creates layouts from an export file, dropping images the site does not have |
+| `POST saved-layouts/<id>/duplicate` | Copies the content and the `vp_*` meta into "<title> (copy)"; a published or private layout keeps its status, others become drafts |
+| `GET saved-layouts/export?ids[]=` | The export file, `{ "type": "visual-portfolio/saved-layouts", "version": 1, "layouts": [ … ], "attachments": { "<id>": "<file name>" } }` |
+| `POST saved-layouts/import` | Creates layouts from an export file, dropping images the site does not have, or has under another file name when the file lists names |
 
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who

@@ -475,7 +475,11 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	}
 
 	/**
-	 * Copy a layout into a new draft named "<title> (copy)".
+	 * Copy a layout into a new one named "<title> (copy)".
+	 *
+	 * A published layout's copy is published, ready to sync with like an
+	 * imported one, and a private one's stays private. Any other is copied as
+	 * a draft: a copy does not publish what its author has not.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
@@ -487,7 +491,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 			wp_slash(
 				array(
 					'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
-					'post_status'  => 'publish',
+					'post_status'  => in_array( $source->post_status, array( 'publish', 'private' ), true ) ? $source->post_status : 'draft',
 					'post_title'   => sprintf(
 						// translators: %s - title of the copied layout.
 						__( '%s (copy)', 'visual-portfolio' ),
@@ -519,23 +523,38 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 */
 	public function export( $request ) {
 		$layouts = array();
+		$files   = array();
 
 		foreach ( (array) $request['ids'] as $id ) {
 			$post = get_post( (int) $id );
+			$meta = self::get_layout_meta( $post->ID );
 
 			$layouts[] = array(
 				'title'   => $post->post_title,
 				'kind'    => Visual_Portfolio_Saved_Layouts::is_block_layout( $post ) ? 'blocks' : 'legacy',
 				'content' => $post->post_content,
-				'meta'    => self::get_layout_meta( $post->ID ),
+				'meta'    => $meta,
 			);
+
+			$ids = self::get_block_image_ids( parse_blocks( $post->post_content ) );
+
+			foreach ( self::get_meta_images( $meta['vp_images'] ?? null ) ?? array() as $image ) {
+				$ids[] = is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0;
+			}
+
+			foreach ( array_filter( $ids ) as $image_id ) {
+				$files[ $image_id ] = self::get_attachment_file_name( $image_id );
+			}
 		}
 
 		return rest_ensure_response(
 			array(
-				'type'    => self::EXPORT_TYPE,
-				'version' => self::EXPORT_VERSION,
-				'layouts' => $layouts,
+				'type'        => self::EXPORT_TYPE,
+				'version'     => self::EXPORT_VERSION,
+				'layouts'     => $layouts,
+				// The file name of every image, so the importing site keeps an
+				// image only where its attachment of that id is the same file.
+				'attachments' => (object) $files,
 			)
 		);
 	}
@@ -544,7 +563,9 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 * Create layouts from an exported file.
 	 *
 	 * Attachments do not travel between sites, so an image id the site does
-	 * not have is dropped from the layout, and the response counts them.
+	 * not have, or has for another file, is dropped from the layout, and the
+	 * response counts them. A file exported before file names were listed
+	 * is checked for the id alone.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
@@ -567,6 +588,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 
 		$created = array();
 		$dropped = 0;
+		$files   = isset( $file['attachments'] ) && is_array( $file['attachments'] ) ? $file['attachments'] : null;
 
 		foreach ( $file['layouts'] as $layout ) {
 			if ( ! is_array( $layout ) ) {
@@ -578,7 +600,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 
 			if ( has_blocks( $content ) ) {
 				$blocks  = parse_blocks( $content );
-				$blocks  = self::drop_missing_images( $blocks, $dropped );
+				$blocks  = self::drop_missing_images( $blocks, $files, $dropped );
 				$content = serialize_blocks( $blocks );
 			}
 
@@ -603,8 +625,12 @@ class Visual_Portfolio_Saved_Layouts_REST {
 					continue;
 				}
 
-				if ( 'vp_images' === $key && is_array( $value ) ) {
-					$value = self::filter_existing_images( $value, $dropped );
+				// Older layouts keep their images as JSON.
+				$images = 'vp_images' === $key ? self::get_meta_images( $value ) : null;
+
+				if ( null !== $images ) {
+					$images = self::filter_existing_images( $images, $files, $dropped );
+					$value  = is_string( $value ) ? wp_json_encode( $images ) : $images;
 				}
 
 				update_post_meta( $id, $key, wp_slash( $value ) );
@@ -652,21 +678,73 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	}
 
 	/**
-	 * Remove images the site does not have from every loop's images source.
+	 * Attachment ids of every loop's images source.
 	 *
 	 * @param array $blocks - parsed blocks.
-	 * @param int   $dropped - count of removed images.
 	 *
-	 * @return array
+	 * @return int[]
 	 */
-	private static function drop_missing_images( $blocks, &$dropped ) {
-		foreach ( $blocks as $index => $block ) {
+	private static function get_block_image_ids( $blocks ) {
+		$ids = array();
+
+		foreach ( $blocks as $block ) {
 			if ( 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && isset( $block['attrs']['imagesQuery']['images'] ) && is_array( $block['attrs']['imagesQuery']['images'] ) ) {
-				$blocks[ $index ]['attrs']['imagesQuery']['images'] = self::filter_existing_images( $block['attrs']['imagesQuery']['images'], $dropped );
+				foreach ( $block['attrs']['imagesQuery']['images'] as $image ) {
+					$ids[] = is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0;
+				}
 			}
 
 			if ( ! empty( $block['innerBlocks'] ) ) {
-				$blocks[ $index ]['innerBlocks'] = self::drop_missing_images( $block['innerBlocks'], $dropped );
+				$ids = array_merge( $ids, self::get_block_image_ids( $block['innerBlocks'] ) );
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Images of a legacy layout's `vp_images`, which older layouts keep as JSON.
+	 *
+	 * @param mixed $value - meta value.
+	 *
+	 * @return array|null images, null when the value holds none.
+	 */
+	private static function get_meta_images( $value ) {
+		if ( is_string( $value ) ) {
+			$value = json_decode( $value, true );
+		}
+
+		return is_array( $value ) ? $value : null;
+	}
+
+	/**
+	 * Name of an attachment's file, without its folders.
+	 *
+	 * @param int $id - attachment id.
+	 *
+	 * @return string
+	 */
+	private static function get_attachment_file_name( $id ) {
+		return wp_basename( (string) get_post_meta( $id, '_wp_attached_file', true ) );
+	}
+
+	/**
+	 * Remove images the site does not have from every loop's images source.
+	 *
+	 * @param array      $blocks - parsed blocks.
+	 * @param array|null $files - file names by id the export listed, if any.
+	 * @param int        $dropped - count of removed images.
+	 *
+	 * @return array
+	 */
+	private static function drop_missing_images( $blocks, $files, &$dropped ) {
+		foreach ( $blocks as $index => $block ) {
+			if ( 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && isset( $block['attrs']['imagesQuery']['images'] ) && is_array( $block['attrs']['imagesQuery']['images'] ) ) {
+				$blocks[ $index ]['attrs']['imagesQuery']['images'] = self::filter_existing_images( $block['attrs']['imagesQuery']['images'], $files, $dropped );
+			}
+
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$blocks[ $index ]['innerBlocks'] = self::drop_missing_images( $block['innerBlocks'], $files, $dropped );
 			}
 		}
 
@@ -674,14 +752,15 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	}
 
 	/**
-	 * Images whose attachment exists here.
+	 * Images whose attachment exists here, and is the file the export named.
 	 *
-	 * @param array $images - images, each with an `id`.
-	 * @param int   $dropped - count of removed images.
+	 * @param array      $images - images, each with an `id`.
+	 * @param array|null $files - file names by id the export listed, if any.
+	 * @param int        $dropped - count of removed images.
 	 *
 	 * @return array
 	 */
-	private static function filter_existing_images( $images, &$dropped ) {
+	private static function filter_existing_images( $images, $files, &$dropped ) {
 		$kept = array();
 
 		foreach ( $images as $image ) {
@@ -692,8 +771,11 @@ class Visual_Portfolio_Saved_Layouts_REST {
 
 			$id = (int) ( $image['id'] ?? 0 );
 
+			// Another site's attachment may hold the same id.
+			$is_same_file = null === $files || ( isset( $files[ $id ] ) && self::get_attachment_file_name( $id ) === $files[ $id ] );
+
 			// An image added by URL has no attachment and travels as it is.
-			if ( ( ! $id && ! empty( $image['imgUrl'] ) ) || ( $id && 'attachment' === get_post_type( $id ) ) ) {
+			if ( ( ! $id && ! empty( $image['imgUrl'] ) ) || ( $id && 'attachment' === get_post_type( $id ) && $is_same_file ) ) {
 				$kept[] = $image;
 			} else {
 				++$dropped;

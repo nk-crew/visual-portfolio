@@ -168,7 +168,7 @@ function SyncModal({ current, onClose, onSync }) {
 						__nextHasNoMarginBottom
 						label={__('Saved Layout', 'visual-portfolio')}
 						help={__(
-							'The gallery takes its layout, item blocks and lightbox from the Saved Layout. Its images, and settings changed here, stay its own.',
+							'The gallery takes its layout, item blocks and lightbox from the Saved Layout. Its images, and any setting it already changed, such as a Masonry layout, stay its own: press Reset after syncing to follow the Saved Layout in everything.',
 							'visual-portfolio'
 						)}
 						value={selected}
