@@ -84,3 +84,6 @@ Thumbs.db
 .specs/
 output/
 .oner/
+
+# Amp orb portals
+.amp/portals/
