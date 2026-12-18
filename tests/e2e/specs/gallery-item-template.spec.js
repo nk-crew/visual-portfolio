@@ -693,6 +693,57 @@ test.describe('Gallery Item Template', () => {
 			.toBe(true);
 	});
 
+	test('switching to masonry clears the picture ratio as one undo step', async ({
+		page,
+		admin,
+		editor,
+		pageUtils,
+	}) => {
+		await admin.createNewPost({
+			title: 'Gallery Item Template - masonry ratio',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+
+		await editor.insertBlock(
+			getLoopBlock({
+				query: { queryType: 'images', imagesQuery: { images } },
+				perPage: IMAGES_COUNT,
+				layout: { layoutType: 'grid' },
+			})
+		);
+
+		const readShape = async () => {
+			const [loop] = await editor.getBlocks();
+			const template = loop.innerBlocks.find(
+				(block) => 'visual-portfolio/item-template' === block.name
+			);
+
+			return [
+				template.attributes.layoutType,
+				template.innerBlocks[0].attributes.aspectRatio,
+			];
+		};
+
+		await editor.selectBlocks(
+			getEditorCanvas(page, editor).locator(
+				'[data-type="visual-portfolio/item-template"]'
+			)
+		);
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole('radio', { name: 'Transform to Masonry' }).click();
+
+		await expect.poll(readShape).toEqual(['masonry', '']);
+
+		// The ratio comes back on its own, and the masonry stays.
+		await pageUtils.pressKeys('primary+z');
+		await expect.poll(readShape).toEqual(['masonry', '1']);
+
+		await pageUtils.pressKeys('primary+z');
+		await expect.poll(readShape).toEqual(['grid', '1']);
+	});
+
 	test('core Post Title shows each item in the editor and on the front end', async ({
 		page,
 		admin,

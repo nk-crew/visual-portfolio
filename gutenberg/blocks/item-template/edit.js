@@ -31,8 +31,8 @@ import {
 	__experimentalUnitControl as UnitControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
-import { memo, useMemo, useRef, useState } from '@wordpress/element';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { memo, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
 import {
@@ -503,6 +503,12 @@ const TEMPLATE = [
 	],
 ];
 
+// Picture blocks that crop the item to a shape of their own.
+const SHAPED_BLOCKS = [
+	'visual-portfolio/item-image',
+	'visual-portfolio/item-cover',
+];
+
 /**
  * Turn a REST item into the block context of a single gallery item.
  *
@@ -697,6 +703,49 @@ export default function BlockEdit({
 		carouselStretchSlides,
 		carouselSlidesPerGroup,
 	} = attributes;
+	const registry = useRegistry();
+	const { updateBlockAttributes } = useDispatch(blockEditorStore);
+	const previousLayoutType = useRef(layoutType);
+
+	// A masonry stacks items of their own heights, and an aspect ratio on the
+	// picture would crop every item to one shape, so the grid the user left
+	// would stay. The ratio is cleared once, as its own undo step, when the
+	// user picks masonry: a ratio set after that is theirs to keep. A change
+	// that is not persistent (Saved Layout sync, undo, redo) clears nothing.
+	useEffect(() => {
+		const previous = previousLayoutType.current;
+		previousLayoutType.current = layoutType;
+
+		const { getBlocks, isLastBlockChangePersistent } =
+			registry.select(blockEditorStore);
+
+		if (
+			'masonry' !== layoutType ||
+			'masonry' === previous ||
+			!isLastBlockChangePersistent()
+		) {
+			return;
+		}
+
+		const shaped = [];
+		const visit = (blocks) =>
+			blocks.forEach((block) => {
+				if (
+					SHAPED_BLOCKS.includes(block.name) &&
+					block.attributes.aspectRatio
+				) {
+					shaped.push(block.clientId);
+				}
+
+				visit(block.innerBlocks);
+			});
+
+		visit(getBlocks(clientId));
+
+		if (shaped.length) {
+			updateBlockAttributes(shaped, { aspectRatio: '' });
+		}
+	}, [layoutType, clientId, registry, updateBlockAttributes]);
 	// Which screen a count of its own is being set for: whichever one the
 	// editor is previewing. A view of the editor rather than anything saved
 	// with the post - and only a screen the theme has a breakpoint for, since
@@ -1637,7 +1686,7 @@ export default function BlockEdit({
 				<UnitControl
 					label={__('Slide height', 'visual-portfolio')}
 					help={__(
-						'The height of the box a slide is drawn in. Left empty, a slide is as tall as the tallest one beside it.',
+						'The height of the box a slide is drawn in. Left empty, a slide is as tall as the tallest one beside it. The image keeps its own height unless Blocks fill the slide is on.',
 						'visual-portfolio'
 					)}
 					value={carouselSlideHeight}
