@@ -20,9 +20,15 @@ async function globalSetup(config) {
 	// Authenticate and save the storageState to disk.
 	await requestUtils.setupRest();
 
+	// Switch the theme before any other request. `switch_theme()` writes
+	// `template` and `stylesheet` one after the other, and a request that
+	// reads them in between takes the old theme for a child of the new one:
+	// the default theme then requires its own files from empty-theme and
+	// WordPress answers 500.
+	await requestUtils.activateTheme('empty-theme');
+
 	// Reset the test environment before running the tests.
 	await Promise.all([
-		requestUtils.activateTheme('empty-theme'),
 		// The plugin is mounted through `mappings` in `.wp-env.json`, which does
 		// not activate it, so make sure it is on before the specs run.
 		requestUtils.activatePlugin(getPluginSlug()),
