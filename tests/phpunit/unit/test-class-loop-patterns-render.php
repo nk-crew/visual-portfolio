@@ -29,7 +29,8 @@ class ClassLoopPatternsRender extends WP_UnitTestCase {
 	private static $images = array();
 
 	/**
-	 * Create the images and the portfolio posts once for the whole case.
+	 * Create the images, the portfolio posts and the blog posts once for the
+	 * whole case. The posts patterns show blog posts, the others projects.
 	 *
 	 * @return void
 	 */
@@ -68,6 +69,14 @@ class ClassLoopPatternsRender extends WP_UnitTestCase {
 
 			set_post_thumbnail( $post, $image );
 			wp_set_object_terms( $post, $term, 'portfolio_category' );
+
+			$blog_post = self::factory()->post->create(
+				array(
+					'post_title' => 'Pattern Post ' . ( $i + 1 ),
+				)
+			);
+
+			set_post_thumbnail( $blog_post, $image );
 		}
 	}
 
