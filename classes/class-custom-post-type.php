@@ -202,8 +202,7 @@ class Visual_Portfolio_Custom_Post_Type {
 					'show_in_nav_menus'  => true,
 					'show_in_rest'       => true,
 					'show_admin_column'  => true,
-					'map_meta_cap'       => true,
-					'capability_type'    => 'portfolio',
+					'capabilities'       => self::get_term_caps(),
 				)
 			);
 			register_taxonomy(
@@ -225,8 +224,7 @@ class Visual_Portfolio_Custom_Post_Type {
 					'show_in_nav_menus'  => true,
 					'show_in_rest'       => true,
 					'show_admin_column'  => true,
-					'map_meta_cap'       => true,
-					'capability_type'    => 'portfolio',
+					'capabilities'       => self::get_term_caps(),
 				)
 			);
 		}
@@ -676,6 +674,20 @@ class Visual_Portfolio_Custom_Post_Type {
 			'edit_portfolio_terms',
 			'delete_portfolio_terms',
 			'assign_portfolio_terms',
+		);
+	}
+
+	/**
+	 * Capabilities of the portfolio taxonomies, which the portfolio roles have.
+	 *
+	 * @return array
+	 */
+	public static function get_term_caps() {
+		return array(
+			'manage_terms' => 'manage_portfolio_terms',
+			'edit_terms'   => 'edit_portfolio_terms',
+			'delete_terms' => 'delete_portfolio_terms',
+			'assign_terms' => 'assign_portfolio_terms',
 		);
 	}
 
