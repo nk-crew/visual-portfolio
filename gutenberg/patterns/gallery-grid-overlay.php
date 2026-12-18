@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<!-- wp:visual-portfolio/item-template {"layoutType":"grid","layoutColumnsMode":"manual","layoutColumnCount":3} -->
 		<!-- wp:visual-portfolio/item-cover {"effect":"fade","clickAction":"popup","customHoverOverlayColor":"#000000","hoverDimRatio":60} -->
 			<!-- wp:visual-portfolio/item-title {"style":{"color":{"text":"#ffffff"},"typography":{"textAlign":"center"}}} /-->
-			<!-- wp:visual-portfolio/item-categories {"style":{"color":{"text":"#ffffff"},"typography":{"textAlign":"center"}}} /-->
+			<!-- wp:visual-portfolio/item-categories {"style":{"color":{"text":"#ffffff"},"elements":{"link":{"color":{"text":"#ffffff"}}},"typography":{"textAlign":"center"}}} /-->
 		<!-- /wp:visual-portfolio/item-cover -->
 	<!-- /wp:visual-portfolio/item-template -->
 	<!-- wp:visual-portfolio/loop-no-results -->

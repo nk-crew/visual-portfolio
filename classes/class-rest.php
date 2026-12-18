@@ -619,8 +619,16 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 					Visual_Portfolio_Block_Item_Template::get_item_post_context( $item, $result['options'] )
 				);
 
+				// An item without a picture shows the placeholder image of the
+				// settings on the page, so the preview shows it too.
+				$image_id = $item['image_id'] ?? '';
+
+				if ( ! $image_id && empty( $item_data['itemImgUrl'] ) ) {
+					$image_id = $item_data['itemNoImgId'] ?? '';
+				}
+
 				$item_data['imageSizes'] = $this->get_item_image_sizes(
-					$item['image_id'] ?? '',
+					$image_id,
 					$item_data['itemImgUrl'] ?? ''
 				);
 

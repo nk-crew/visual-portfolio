@@ -91,7 +91,7 @@ export function TilesSwatch({ value, className }) {
 export function TilesPresetsGrid({ presets, value, onSelect }) {
 	return (
 		<div className="vp-tiles-presets">
-			{presets.map((preset) => (
+			{presets.map((preset, index) => (
 				<button
 					key={preset}
 					type="button"
@@ -99,7 +99,13 @@ export function TilesPresetsGrid({ presets, value, onSelect }) {
 						'is-active': preset === value,
 					})}
 					aria-pressed={preset === value}
-					aria-label={preset}
+					// Patterns of the same size read alike, so each is numbered.
+					aria-label={sprintf(
+						// translators: %1$d: number of the pattern, %2$s: "3 columns, 5 tiles".
+						__('Pattern %1$d: %2$s', 'visual-portfolio'),
+						index + 1,
+						getPatternLabel(presets, preset)
+					)}
 					onClick={() => onSelect(preset)}
 				>
 					<TilesSwatch value={preset} />
