@@ -2034,6 +2034,46 @@ test.describe('Gallery Item Template layouts', () => {
 		}
 	});
 
+	test('only horizontal wheel input interrupts a driven carousel', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - carousel wheel',
+			blockId: 'e2e-carousel-wheel',
+			images,
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 4,
+				carouselRepeat: true,
+			},
+		});
+		const list = page.locator(LIST);
+		await expect(list).toHaveAttribute('data-vp-carousel-repeat', 'true', {
+			timeout: 15000,
+		});
+
+		const interruptions = await list.evaluate((element) => {
+			let count = 0;
+			element.addEventListener('vp-carousel-travel-start', () => count++);
+			return [
+				{ deltaY: 80 },
+				{ deltaX: 80 },
+				{ deltaY: -80, shiftKey: true },
+			].map((input) => {
+				element.dispatchEvent(
+					new CustomEvent('vp-carousel-place', {
+						detail: { position: element.scrollLeft },
+					})
+				);
+				element.dispatchEvent(new WheelEvent('wheel', input));
+				return count;
+			});
+		});
+		expect(interruptions).toEqual([0, 1, 2]);
+	});
+
 	test('the arrow keys step a repeating carousel one slide across its seam', async ({
 		page,
 		requestUtils,

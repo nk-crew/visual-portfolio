@@ -2216,9 +2216,9 @@ function initCarousel(list, restore) {
 	);
 	list.addEventListener(
 		'wheel',
-		() => {
+		({ deltaX, deltaY, shiftKey }) => {
 			pending.delete(list);
-			if (driver) {
+			if (driver && (shiftKey || Math.abs(deltaX) > Math.abs(deltaY))) {
 				beginTravel(noop, false);
 			}
 		},
