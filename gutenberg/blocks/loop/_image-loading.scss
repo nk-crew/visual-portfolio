@@ -1,5 +1,7 @@
+$image-loading-background: rgba(128, 128, 128, 0.14);
+
 .vp-loop-image-pending {
-	background-color: #eee;
+	background-color: $image-loading-background;
 }
 
 :where(html.vp-lazyload-enabled) :where(.wp-block-visual-portfolio-item-image:not(:has(> a)), .wp-block-visual-portfolio-item-image > a, .wp-block-visual-portfolio-item-cover__media):has(img.vp-loop-image:is(.vp-lazyload, .vp-lazyloading))::before {
@@ -7,7 +9,7 @@
 	inset: 0;
 	pointer-events: none;
 	content: "";
-	background-color: #eee;
+	background-color: $image-loading-background;
 	border-radius: inherit;
 }
 

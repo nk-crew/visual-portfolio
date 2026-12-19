@@ -1140,7 +1140,7 @@ test.describe('Gallery Loop paging', () => {
 			await expect(image).toHaveAttribute('loading', 'eager');
 			await expect(image).toHaveCSS(
 				'background-color',
-				'rgb(238, 238, 238)'
+				'rgba(128, 128, 128, 0.14)'
 			);
 		} finally {
 			releaseImages();
@@ -1198,7 +1198,7 @@ test.describe('Gallery Loop paging', () => {
 			await page.locator(TRIGGER).click();
 			await expect(page.locator(ITEM)).toHaveCount(8);
 			await expect(page.locator(`${LOOP} noscript img`)).toHaveCount(0);
-			await expect.poll(backdrop).toBe('rgb(238, 238, 238)');
+			await expect.poll(backdrop).toBe('rgba(128, 128, 128, 0.14)');
 			await picture.scrollIntoViewIfNeeded();
 		} finally {
 			releaseImages();
