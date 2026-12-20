@@ -81,5 +81,9 @@ tests_add_filter( 'wp_die_handler', 'fail_if_died' );
 // Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';
 
+// WordPress clears posts between classes, so a bootstrap attachment would
+// leave a dangling ID. Only the first-install test needs a new database.
+update_option( 'vpf_db_version', VISUAL_PORTFOLIO_VERSION );
+
 // Use existing behavior for wp_die during actual test execution.
 remove_filter( 'wp_die_handler', 'fail_if_died' );
