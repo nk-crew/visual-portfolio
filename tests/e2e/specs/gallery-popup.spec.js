@@ -1523,11 +1523,12 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			queryId: 1,
 			images,
 			clickAction: 'popup',
+			title: true,
 		});
 		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
 		const cover = page.locator(ITEM).first();
 		await cover.locator('img').evaluate((img) => img.decode());
-		const trigger = cover.locator(TRIGGER).first();
+		const trigger = cover.locator(TRIGGER).last();
 		await trigger.focus();
 		const full = new URL('/album-full.png', page.url()).href;
 		const pending = Promise.withResolvers();
@@ -1546,7 +1547,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 					width: 800,
 					height: 600,
 				};
-				const tile = item.el.querySelector('img').currentSrc;
+				const picture = item.el.querySelector('img');
+				const tile = picture.currentSrc;
 				const first = {
 					...item,
 					src: `${tile}?full`,
@@ -1557,7 +1559,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 					0,
 					gallery
 				);
-				return api.instance.getState().item.origin() === link;
+				return api.instance.getState().item.origin() === picture;
 			},
 			{ src: full, srcSmall: images[1].url, selector: ITEM }
 		);
