@@ -61,7 +61,9 @@ test.describe('archive pages', () => {
 		).href;
 	});
 
-	test.afterEach(async ({ requestUtils }) => {
+	test.afterEach(async ({ admin, page, requestUtils }) => {
+		// The next worker uses pretty REST URLs even if a Plain test failed.
+		await setPermalinkSettings(admin, page, 'Post name');
 		await Promise.all([
 			requestUtils.deleteAllPages(),
 			requestUtils.deleteAllPosts(),
@@ -462,7 +464,11 @@ test.describe('archive pages', () => {
 		const href = await trigger.getAttribute('href');
 		if (!href) return;
 		if (typePagination === 'inf') {
-			await trigger.evaluate((element) => element.scrollIntoView());
+			// Wait for the grid to stop growing before scrolling. Auto-loading
+			// can replace the link while it moves, but the wrapper stays put.
+			await page
+				.locator('.vp-portfolio__pagination-wrap')
+				.scrollIntoViewIfNeeded();
 		} else {
 			await trigger.click();
 		}
@@ -1145,8 +1151,6 @@ test.describe('archive pages', () => {
 		const receivedCategories = await getReceivedCategories(page);
 
 		expect(receivedCategories).toEqual(expectedArchiveCategoryDefault);
-
-		await setPermalinkSettings(admin, page, 'Post name');
 	});
 
 	test('check archive page with default pagination and category filter (post name permalinks)', async ({
@@ -1321,8 +1325,6 @@ test.describe('archive pages', () => {
 		expect(receivedCategories).toEqual(
 			expectedArchiveCategoryLoadMoreDefault
 		);
-
-		await setPermalinkSettings(admin, page, 'Post name');
 	});
 
 	test('check archive page with load more pagination and category filter (post name permalinks)', async ({
@@ -1411,8 +1413,6 @@ test.describe('archive pages', () => {
 		expect(receivedCategories).toEqual(
 			expectedArchiveCategoryInfinityDefault
 		);
-
-		await setPermalinkSettings(admin, page, 'Post name');
 	});
 
 	test('check archive page with infinity pagination and category filter (post name permalinks)', async ({
