@@ -74,7 +74,6 @@ checkout mounted and the plugin active. Playground uses SQLite. Use the Docker c
 for MariaDB behavior.
 
 Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters after `--`.
-On Linux without `DISPLAY`, use `xvfb-run -a npm run ci:local` and prefix WebKit checks with `xvfb-run -a`. Chromium alone needs no display.
 `npm run check:playwright -- --list` lists tests without starting WordPress.
 
 The local checks use disposable Docker sites with their own databases and uploads.
