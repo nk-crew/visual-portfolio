@@ -76,9 +76,11 @@ for MariaDB behavior.
 Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters after `--`.
 `npm run check:playwright -- --list` lists tests without starting WordPress.
 
-The local checks use disposable Docker sites with their own databases and uploads.
+In Linux orbs, standalone PHPUnit and Playwright checks reuse one Docker site per
+checkout, resetting the database, uploads and caches before each repeat. Set
+`NK_CHECK_FRESH=1` for a disposable site. CI, groups and shards still use disposable sites.
 The toolkit honors Oner's memory gate and allows two heavy checks across cooperating
-checkouts. Sites started by the checks are removed on exit, including interruption.
+checkouts.
 Grouped PHPUnit and Playwright runs share one site in sequence. Use
 `npm run check:playwright:shards` to run two isolated shards, with each run's reports under
 `artifacts/toolkit-*`. Use `npm run env:start` for a persistent development site.
