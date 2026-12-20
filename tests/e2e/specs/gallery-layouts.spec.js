@@ -2661,12 +2661,12 @@ test.describe('Gallery Item Template layouts', () => {
 				node.parentElement.style.width = `${frame}px`;
 				node.scrollTo({ left: -node.scrollWidth, behavior: 'instant' });
 			}, width);
-			await page.waitForTimeout(800);
+			await settle(list);
 
 			const end = await list.evaluate((node) => node.scrollLeft);
 
 			await page.locator(PREV_ARROW).click();
-			await page.waitForTimeout(250);
+			await settle(list);
 
 			if (end === (await list.evaluate((node) => node.scrollLeft))) {
 				stuck.push(width);
@@ -3829,7 +3829,12 @@ test.describe('Gallery Item Template layouts', () => {
 			)
 			.toBe(18);
 		await dots.last().click();
-		await page.waitForTimeout(80);
+		await page.waitForFunction((selector) => {
+			const width = document
+				.querySelector(selector)
+				.getBoundingClientRect().width;
+			return width > 6 && width < 18;
+		}, `${NAV} ${DOT} .vp-block-loop-carousel-dot-value`);
 		await dots.nth(3).click();
 		const gaps = await dots.evaluateAll(async (nodes) => {
 			const gaps = [];
@@ -5148,10 +5153,13 @@ test.describe('Gallery Item Template layouts', () => {
 		await page.addInitScript(() => {
 			const supports = window.CSS.supports.bind(window.CSS);
 
-			window.CSS.supports = (...args) =>
-				'display' === args[0] && 'grid-lanes' === args[1]
-					? true
-					: supports(...args);
+			window.CSS.supports = (...args) => {
+				if ('display' === args[0] && 'grid-lanes' === args[1]) {
+					window.__vpCheckedGridLanes = true;
+					return true;
+				}
+				return supports(...args);
+			};
 		});
 
 		await publishLoop(requestUtils, page, {
@@ -5169,7 +5177,7 @@ test.describe('Gallery Item Template layouts', () => {
 
 		await expect(list).toHaveClass(/vp-layout-masonry/);
 
-		await page.waitForTimeout(2000);
+		await page.waitForFunction(() => window.__vpCheckedGridLanes);
 
 		// The script finds Grid Lanes and writes nothing: no lane, no offset,
 		// no marker of its fallback on the list.

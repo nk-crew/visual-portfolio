@@ -260,7 +260,13 @@ test.describe('Gallery Item Cover placement', () => {
 		await cover.hover();
 
 		// Settled, so that the panel is measured where it arrived.
-		await page.waitForTimeout(500);
+		await cover.evaluate((node) =>
+			Promise.all(
+				node
+					.getAnimations({ subtree: true })
+					.map((animation) => animation.finished)
+			)
+		);
 
 		const boxes = await readBoxes(cover);
 
@@ -347,7 +353,6 @@ test.describe('Gallery Item Cover placement', () => {
 			rect.x + rect.width / 2,
 			rect.y + rect.height / 2
 		);
-		await page.waitForTimeout(500);
 
 		await expect(inner).toHaveCSS('opacity', '1');
 		await expect(overlay).toHaveCSS('opacity', '0.6');
@@ -414,14 +419,14 @@ test.describe('Gallery Item Cover placement', () => {
 			const cover = page.locator(`${COVER}.vp-show-content-${state}`);
 
 			await page.mouse.move(0, 0);
-			await page.waitForTimeout(500);
-
-			expect(await readPanel(cover), `${state} at rest`).toEqual(atRest);
+			await expect
+				.poll(() => readPanel(cover), `${state} at rest`)
+				.toEqual(atRest);
 
 			await cover.hover();
-			await page.waitForTimeout(500);
-
-			expect(await readPanel(cover), `${state} hovered`).toEqual(hovered);
+			await expect
+				.poll(() => readPanel(cover), `${state} hovered`)
+				.toEqual(hovered);
 		}
 	});
 
