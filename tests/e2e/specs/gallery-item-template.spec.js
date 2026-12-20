@@ -251,7 +251,7 @@ test.describe('Gallery Item Template', () => {
 			path: '/wp/v2/posts',
 			params: {
 				include: createdPostIds.join(','),
-				orderby: 'date',
+				orderby: 'id',
 				order: 'desc',
 				per_page: 100,
 			},
@@ -266,7 +266,8 @@ test.describe('Gallery Item Template', () => {
 				source: 'ids',
 				ids: createdPostIds,
 				order: 'desc',
-				orderBy: 'post_date',
+				// The whole batch can share one publication second.
+				orderBy: 'id',
 			},
 		};
 	});
@@ -403,10 +404,9 @@ test.describe('Gallery Item Template', () => {
 		// The region came back from one server render, so the second page holds
 		// the rest of the posts rather than a reshuffle of the first.
 		const secondPage = await titles.allInnerTexts();
-
-		expect(
-			secondPage.filter((title) => firstPage.includes(title))
-		).toHaveLength(0);
+		expect([...firstPage, ...secondPage]).toEqual(
+			createdPosts.map((post) => post.title.rendered)
+		);
 	});
 
 	test('load more appends the next page instead of replacing it', async ({
