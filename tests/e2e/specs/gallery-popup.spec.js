@@ -1513,6 +1513,69 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(trigger).toBeFocused();
 	});
 
+	test('a slide sharing a cover shows its own preview while loading', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - shared cover',
+			blockId: 'e2e-popup-shared-cover',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+		const cover = page.locator(ITEM).first();
+		await cover.locator('img').evaluate((img) => img.decode());
+		const trigger = cover.locator(TRIGGER).first();
+		await trigger.focus();
+		const full = new URL('/album-full.png', page.url()).href;
+		const pending = Promise.withResolvers();
+		await page.route(full, pending.resolve);
+		const fromCover = await trigger.evaluate(
+			async (link, { src, srcSmall, selector }) => {
+				const api = window.VPPopupAPI;
+				const gallery = api.getLoopGallery(
+					link.closest('.vp-block-loop')
+				);
+				const item = {
+					type: 'image',
+					el: link.closest(selector),
+					linkEl: link,
+					isAlbumImage: true,
+					width: 800,
+					height: 600,
+				};
+				const tile = item.el.querySelector('img').currentSrc;
+				const first = {
+					...item,
+					src: `${tile}?full`,
+					srcset: `${tile} 800w`,
+				};
+				await api.openReuse(
+					[first, { ...item, src, srcSmall }],
+					0,
+					gallery
+				);
+				return api.instance.getState().item.origin() === link;
+			},
+			{ src: full, srcSmall: images[1].url, selector: ITEM }
+		);
+		expect(fromCover).toBe(true);
+		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, 2);
+		const route = await pending.promise;
+		await expect(page.locator(POPUP_IMAGE)).toHaveAttribute(
+			'src',
+			images[1].url
+		);
+		await route.fulfill({ path: getFixturePath('image-800x600.png') });
+		await expect(page.locator(POPUP_IMAGE)).toHaveAttribute('src', full);
+		await page.keyboard.press('Escape');
+		await expect(trigger).toBeFocused();
+	});
+
 	test('Free closes into the cropped picture and returns focus to its title', async ({
 		page,
 		requestUtils,

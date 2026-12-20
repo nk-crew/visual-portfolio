@@ -94,6 +94,16 @@ function toSlide(item, isLoop, opener) {
 		(template?.$title?.outerHTML || '') +
 			(template?.$description?.outerHTML || '');
 	const poster = item.poster || template?.data?.vpPopupPoster;
+	// Reuse prefers an image inside the origin link over previewSrc. An album
+	// shares that link even when its cover is not the photo being opened.
+	const cover = image?.currentSrc;
+	const useCover =
+		!item.isAlbumImage ||
+		(cover &&
+			([item.src, item.srcMedium, item.srcSmall].includes(cover) ||
+				(item.srcset || '').split(/\s+/).includes(cover)));
+	const previewSrc = useCover ? poster || cover : undefined;
+	const originLink = useCover ? link : null;
 	const slide = {
 		width: item.width,
 		height: item.height,
@@ -103,15 +113,12 @@ function toSlide(item, isLoop, opener) {
 		origin: () =>
 			item.type === 'image' && !item.isAlbumImage && image?.naturalWidth
 				? image
-				: link || null,
+				: originLink || null,
 		focusTarget: () => getFocusTarget(link, opener),
-		previewSrc: poster || image?.currentSrc || item.srcSmall,
+		previewSrc: previewSrc || item.srcSmall,
 		thumbnailSrc:
 			item.srcSmall ||
-			(!isLoop &&
-				(poster ||
-					image?.currentSrc ||
-					(item.type === 'image' && item.src))) ||
+			(!isLoop && (previewSrc || (item.type === 'image' && item.src))) ||
 			undefined,
 		raw: item,
 	};
