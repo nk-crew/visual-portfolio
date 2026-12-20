@@ -712,8 +712,11 @@ test.describe('Gallery Loop paging', () => {
 
 			// The first trigger comes into its 300px look-ahead alone, and the
 			// visitor goes on past it while its page is on the way.
+			const loading = page.waitForRequest(
+				(request) => request.resourceType() === 'fetch'
+			);
 			await page.evaluate((y) => window.scrollTo(0, y), first.top - 1000);
-			await page.waitForTimeout(300);
+			await loading;
 			await page.evaluate(
 				(y) => window.scrollTo(0, y),
 				first.bottom + 310

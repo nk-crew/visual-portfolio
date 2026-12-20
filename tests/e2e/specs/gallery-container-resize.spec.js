@@ -67,7 +67,7 @@ function getLoopMarkup(loop, layout) {
  * @param {string}                          selector - item selector.
  * @return {Promise<Object>} `{ width, items }`.
  */
-function measure(page, selector) {
+function measure(page, selector, boxId = BOX) {
 	return page.evaluate(
 		({ box, item }) => {
 			const container = document.getElementById(box);
@@ -87,8 +87,31 @@ function measure(page, selector) {
 				}),
 			};
 		},
-		{ box: BOX, item: selector }
+		{ box: boxId, item: selector }
 	);
+}
+
+// Let the resize observer run and require two unchanged samples after it.
+async function settle(page, selector, boxId = BOX) {
+	let previous;
+	let stable = 0;
+	await expect
+		.poll(
+			async () => {
+				const { items } = await measure(page, selector, boxId);
+				const current = JSON.stringify(items);
+				stable =
+					items.length === IMAGES_COUNT &&
+					items.every(({ bottom, top }) => bottom > top) &&
+					current === previous
+						? stable + 1
+						: 0;
+				previous = current;
+				return stable;
+			},
+			{ intervals: [100, 150] }
+		)
+		.toBe(2);
 }
 
 /**
@@ -137,8 +160,7 @@ async function widenAfterLayout(page, link, selector) {
 		{ box: BOX, width: WIDE }
 	);
 
-	// Longer than any layout transition here.
-	await page.waitForTimeout(1500);
+	await settle(page, selector);
 
 	const after = await measure(page, selector);
 
@@ -179,7 +201,7 @@ async function openSettled(page, link, selector) {
 			{ timeout: 20000 }
 		)
 		.toBe(true);
-	await page.waitForTimeout(1000);
+	await settle(page, selector);
 }
 
 // A scrollbar that takes space, as on Windows, which headless Chromium hides.
@@ -325,7 +347,7 @@ test.describe('Gallery inside a container that changes width', () => {
 				},
 				{ box: BOX, hidden: hiddenBox, width: WIDE }
 			);
-			await page.waitForTimeout(1000);
+			await settle(page, LEGACY_ITEM);
 
 			// Read on the first frame after showing it, before any transition.
 			const shown = await page.evaluate(
@@ -521,7 +543,7 @@ test.describe('Gallery inside a container that changes width', () => {
 				// enough to need none.
 				await page.setViewportSize({ width: 1280, height: 4000 });
 				await page.goto(link);
-				await page.waitForTimeout(1500);
+				await settle(page, item, box);
 
 				const tall = await getPageHeight();
 				const scrollbar = await page.evaluate(() => {
@@ -540,7 +562,7 @@ test.describe('Gallery inside a container that changes width', () => {
 					width: 1280 - scrollbar,
 					height: 4000,
 				});
-				await page.waitForTimeout(1500);
+				await settle(page, item, box);
 
 				const short = await getPageHeight();
 
@@ -622,7 +644,7 @@ test.describe('Gallery inside a container that changes width', () => {
 
 			await page.setViewportSize({ width: 1280, height: 4000 });
 			await page.goto(link);
-			await page.waitForTimeout(1500);
+			await settle(page, LEGACY_ITEM, box);
 
 			// An accordion opening below the gallery.
 			await page.evaluate(() => {
@@ -631,7 +653,7 @@ test.describe('Gallery inside a container that changes width', () => {
 				tall.style.height = '8000px';
 				document.body.append(tall);
 			});
-			await page.waitForTimeout(1500);
+			await settle(page, LEGACY_ITEM, box);
 
 			const gap = await page.evaluate((id) => {
 				const wrap = document.querySelector(
@@ -675,9 +697,8 @@ test.describe('Gallery inside a container that changes width', () => {
 
 			for (const width of [770, 766]) {
 				await page.setViewportSize({ width, height: 800 });
-				await page.waitForTimeout(300);
+				await settle(page, LEGACY_ITEM);
 			}
-			await page.waitForTimeout(1500);
 
 			const { items } = await measure(page, LEGACY_ITEM);
 
