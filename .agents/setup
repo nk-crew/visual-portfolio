@@ -20,8 +20,9 @@ if [ ! -f "$sury_list" ]; then
 fi
 packages=(unzip xvfb xauth)
 for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
-# wp-env needs Compose; orbs ship Docker Engine and Docker's apt repository without it.
+# Buildx keeps wp-env's build cache after a disposable check removes its images.
 docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
+docker buildx version >/dev/null 2>&1 || packages+=(docker-buildx-plugin)
 missing=()
 for p in "${packages[@]}"; do
 	dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
@@ -78,15 +79,28 @@ install_deps() {
 	fi
 }
 
+# Warm the images wp-env uses without making a registry outage block JS work.
+step "Docker images"
+(
+	for image in mariadb:lts wordpress:latest wordpress:cli; do
+		docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" || echo "wp-env will retry $image"
+	done
+) &
+images=$!
+trap 'wait' EXIT
+
 step "Visual Portfolio dependencies"
 install_deps "$repo"
+
+step "Playwright browsers"
+(cd "$repo" && npx playwright install --with-deps chromium webkit) &
+browsers=$!
 
 if [ -f "$pro/package.json" ]; then
 	step "Visual Portfolio Pro dependencies"
 	install_deps "$pro"
 fi
 
-step "Playwright browsers"
-(cd "$repo" && npx playwright install --with-deps chromium webkit)
-
+wait "$browsers"
+wait "$images"
 step "Done"
