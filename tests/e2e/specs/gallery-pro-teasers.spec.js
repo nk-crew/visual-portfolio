@@ -7,9 +7,9 @@
  * And without Pro, each of those settings has a place in the editor that says
  * what it would do.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

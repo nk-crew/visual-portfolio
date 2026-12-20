@@ -1,9 +1,4 @@
 /**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
-/**
  * Test Images
  */
 import rawImageFixtures from '../../fixtures/images.json';
@@ -19,6 +14,7 @@ import {
 	openMediaLibrary,
 	selectMediaLibraryImages,
 } from '../utils/media-library';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 import { waitForPortfolioPreview } from '../utils/portfolio-preview';

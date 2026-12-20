@@ -1,10 +1,6 @@
-/**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import { createRegularPosts } from '../utils/create-posts';
 import { getEditorCanvas } from '../utils/editor-canvas';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 test.describe('iframe preview resize', () => {

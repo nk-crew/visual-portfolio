@@ -6,14 +6,13 @@
  * source, ends up in the inner blocks.
  */
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import { getFixturePath } from '../utils/fixture-path';
 import {
 	confirmMediaLibrarySelection,
 	openMediaLibrary,
 	selectMediaLibraryImages,
 } from '../utils/media-library';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const PREFIX = 'visual-portfolio/';

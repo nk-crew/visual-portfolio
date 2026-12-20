@@ -2,9 +2,9 @@
  * The settings of the Gallery Filter block in the free plugin: its label and
  * order on the page, and where it points at the settings Pro adds.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { createRegularPosts } from '../utils/create-posts';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

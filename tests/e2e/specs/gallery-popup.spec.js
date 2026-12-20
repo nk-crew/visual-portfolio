@@ -10,10 +10,8 @@
  * end, and one of them runs with JavaScript switched off.
  */
 import { execFileSync } from 'node:child_process';
-
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LIST = 'ul.wp-block-visual-portfolio-item-template';

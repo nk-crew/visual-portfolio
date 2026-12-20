@@ -9,15 +9,11 @@
  */
 
 /**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
-/**
  * Internal dependencies
  */
 import { getEditorCanvas } from '../utils/editor-canvas';
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LIST = 'ul.wp-block-visual-portfolio-item-template';

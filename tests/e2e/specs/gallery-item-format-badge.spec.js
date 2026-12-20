@@ -1,9 +1,9 @@
 /**
  * Gallery Loop: the badge an item image puts on a video, audio or gallery item.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 
 test.describe('Gallery Loop format badge', () => {
 	let images = [];

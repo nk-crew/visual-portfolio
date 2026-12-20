@@ -1,6 +1,5 @@
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 
 const STYLES = ['default', 'fade', 'emerge', 'fly'];
 const pageIds = [];

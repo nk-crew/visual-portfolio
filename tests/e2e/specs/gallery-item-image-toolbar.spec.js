@@ -6,7 +6,7 @@
  * the loop's attributes are what is asserted; the item catches up with them
  * through the endpoint, which is checked once on the canvas.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
 import { createRegularPosts } from '../utils/create-posts';
 import { getEditorCanvas } from '../utils/editor-canvas';
 import { getFixturePath } from '../utils/fixture-path';
@@ -15,6 +15,7 @@ import {
 	openMediaLibrary,
 	selectMediaLibraryImages,
 } from '../utils/media-library';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const ITEM = '.wp-block-visual-portfolio-item-template__item';

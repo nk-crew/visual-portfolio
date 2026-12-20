@@ -7,9 +7,9 @@
  * that only listens to the window keeps the positions it measured at the old
  * width, and the rows overlap.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const BOX = 'e2e-resize-box';

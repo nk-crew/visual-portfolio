@@ -5,9 +5,9 @@
  * PHP, or from another editor. The front end and the preview render it by id,
  * so the panel has to show the same images rather than empty grey squares.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const ITEM_BUTTON = '.vpf-component-gallery-control-item-button';
