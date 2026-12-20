@@ -5,13 +5,6 @@
  * id. The manager adds it, draws it, and moves it into the library on request;
  * the page renders it from the address.
  */
-import {
-	Admin,
-	Editor,
-	expect,
-	PageUtils,
-	test,
-} from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
 import {
@@ -19,6 +12,7 @@ import {
 	openMediaLibrary,
 	selectMediaLibraryImages,
 } from '../utils/media-library';
+import { Admin, Editor, expect, PageUtils, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

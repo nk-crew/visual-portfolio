@@ -5,11 +5,12 @@
  * replaces them in place, so everything here is asserted against the rendered
  * page - what the editor stored proves almost nothing about either.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
 import { createRegularPosts } from '../utils/create-posts';
 import { getEditorCanvas } from '../utils/editor-canvas';
 import { getFixturePath } from '../utils/fixture-path';
 import { getLoopParam } from '../utils/loop-query-params';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

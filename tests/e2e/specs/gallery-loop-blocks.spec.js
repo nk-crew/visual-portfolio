@@ -5,10 +5,10 @@
  * page counts on every request, so the assertions here deliberately check the
  * frontend markup rather than what the editor stored.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { createRegularPosts } from '../utils/create-posts';
 import { getLoopParamPattern } from '../utils/loop-query-params';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

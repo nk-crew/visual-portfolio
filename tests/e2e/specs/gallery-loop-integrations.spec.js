@@ -3,9 +3,9 @@
  * page - the block names the server translated, the core blocks it replaces,
  * and the events a script answers the loads of a loop through.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LOOP = '.vp-block-loop';

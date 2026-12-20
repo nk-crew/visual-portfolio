@@ -1,13 +1,9 @@
 /**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
-/**
  * Internal dependencies
  */
 import { deleteAllSavedLayouts } from '../utils/delete-all-saved-layouts';
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LIBRARY = ['admin.php', 'page=vpf-saved-layouts'];

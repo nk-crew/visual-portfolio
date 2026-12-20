@@ -9,9 +9,10 @@
  * every test here is about the front end, and one of them runs with JavaScript
  * switched off, where the editor could not have built anything.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
 import { getEditorCanvas } from '../utils/editor-canvas';
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

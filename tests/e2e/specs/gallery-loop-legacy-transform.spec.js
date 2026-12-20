@@ -2,10 +2,10 @@
  * Gallery Loop: the transform from the legacy Visual Portfolio block and the
  * Saved Layout block.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { createRegularPosts } from '../utils/create-posts';
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const LOOP_TITLE = 'Gallery Loop';

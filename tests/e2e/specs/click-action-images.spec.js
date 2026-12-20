@@ -1,8 +1,3 @@
-/**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import expectedPopupPresetFixture from '../../fixtures/click-actions/popup-expected-preset.json';
 import expectedUrlPresetFixture from '../../fixtures/click-actions/url-expected-preset.json';
 import { getPortfolioPreviewFrame } from '../utils/editor-canvas';
@@ -13,6 +8,7 @@ import {
 	openMediaLibrary,
 	selectMediaLibraryImages,
 } from '../utils/media-library';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

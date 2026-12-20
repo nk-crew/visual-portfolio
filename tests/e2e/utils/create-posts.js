@@ -1,8 +1,12 @@
 import { getFixturePath } from './fixture-path';
 
-/**
- * Create posts with test data for Visual Portfolio testing
- */
+const imageFiles = [
+	'image-800x600.png',
+	'image-1920x1080.jpeg',
+	'image-3840x2160.jpeg',
+	'image-300x200.jpeg',
+	'image-2000x2000.jpeg',
+];
 
 /**
  * Create regular posts with images for testing posts-based galleries
@@ -61,48 +65,15 @@ export async function createRegularPosts({
 			postData.categories = [categoryIds[i % categoryIds.length]];
 		}
 
-		try {
-			const post = await requestUtils.rest({
-				path: '/wp/v2/posts',
-				method: 'POST',
-				data: postData,
-			});
-
-			postIds.push(post.id);
-
-			// Add featured image
-			try {
-				// Use existing test images
-				const imageFiles = [
-					'image-800x600.png',
-					'image-1920x1080.jpeg',
-					'image-3840x2160.jpeg',
-					'image-300x200.jpeg',
-					'image-2000x2000.jpeg',
-				];
-
-				const imageFile = imageFiles[i % imageFiles.length];
-				const media = await requestUtils.uploadMedia(
-					getFixturePath(imageFile)
-				);
-
-				if (media && media.id) {
-					await requestUtils.rest({
-						path: `/wp/v2/posts/${post.id}`,
-						method: 'POST',
-						data: {
-							featured_media: media.id,
-						},
-					});
-				}
-			} catch (mediaError) {
-				// Could not add featured image - continue without it
-				void mediaError; // eslint-disable-line no-unused-expressions
-			}
-		} catch (error) {
-			// Error creating blog post - continue to next
-			void error; // eslint-disable-line no-unused-expressions
-		}
+		const image = await requestUtils.uploadMedia(
+			getFixturePath(imageFiles[i % imageFiles.length])
+		);
+		const post = await requestUtils.rest({
+			path: '/wp/v2/posts',
+			method: 'POST',
+			data: { ...postData, featured_media: image.id },
+		});
+		postIds.push(post.id);
 	}
 
 	return postIds;

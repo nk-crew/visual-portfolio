@@ -5,10 +5,10 @@
  * The abilities are called the way the MCP Adapter calls them for an agent,
  * over the Abilities REST API as a logged-in user.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { deleteAllSavedLayouts } from '../utils/delete-all-saved-layouts';
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const ITEM = '.wp-block-visual-portfolio-item-template__item';

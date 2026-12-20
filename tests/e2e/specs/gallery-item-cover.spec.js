@@ -7,9 +7,9 @@
  * the foot of the card and no taller than its own text, and what makes a flying
  * one fly is the side it rests on when the pointer leaves.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const COVER = '.wp-block-visual-portfolio-item-cover';

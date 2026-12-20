@@ -5,10 +5,10 @@
  * the whole point of naming them after the block: paging or filtering one
  * gallery has to leave the other one exactly where the visitor left it.
  */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 import { createRegularPosts } from '../utils/create-posts';
 import { getLoopParams } from '../utils/loop-query-params';
+import { expect, test } from '../utils/media-test';
 import { openPublishedPage } from '../utils/open-published-page';
 import { getPluginSlug } from '../utils/plugin-slug';
 

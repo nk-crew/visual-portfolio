@@ -1,9 +1,4 @@
 /* eslint-disable no-console */
-/**
- * WordPress dependencies
- */
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-
 import expectedArchiveCategoryDefault from '../../fixtures/archive/expected-category-default.json';
 import expectedArchiveCategoryInfinityDefault from '../../fixtures/archive/expected-category-infinity-default.json';
 import expectedArchiveCategoryInfinityPostName from '../../fixtures/archive/expected-category-infinity-post-name.json';
@@ -22,6 +17,7 @@ import { deleteAllPortfolio } from '../utils/delete-all-portfolio';
 import { getEditorCanvas } from '../utils/editor-canvas';
 import { findAsyncSequential } from '../utils/find-async-sequential';
 import { getWordpressImages } from '../utils/get-wordpress-images';
+import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
 
 const logsEnabled = process.env.LOGS || false;

@@ -26,6 +26,7 @@ async function globalSetup(config) {
 	// the default theme then requires its own files from empty-theme and
 	// WordPress answers 500.
 	await requestUtils.activateTheme('empty-theme');
+	await requestUtils.activatePlugin('vpf-test-media');
 
 	// Reset the test environment before running the tests.
 	await Promise.all([
