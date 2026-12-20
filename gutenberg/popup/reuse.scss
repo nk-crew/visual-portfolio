@@ -6,6 +6,11 @@
 		top: var(--wp-admin--admin-bar--height, 0);
 	}
 
+	// Reuse pins the stage to the full dialog height on close, ignoring the top offset.
+	&[data-phase="closing"] .re-lightbox-stage {
+		max-block-size: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+	}
+
 	p.re-lightbox-caption {
 		display: none;
 	}

@@ -1618,6 +1618,36 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(title).toBeFocused();
 	});
 
+	test('Reuse keeps the stage below the admin bar when closing after paging', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - admin bar',
+			blockId: 'e2e-popup-admin-bar',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await page.addStyleTag({
+			content: 'html { --wp-admin--admin-bar--height: 32px; }',
+		});
+		await page.locator(TRIGGER).first().click();
+		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		const heights = await page
+			.locator('.re-lightbox-stage')
+			.evaluate((stage) => {
+				const open = stage.clientHeight;
+				window.VPPopupAPI.close();
+				return [open, stage.clientHeight];
+			});
+		expect(heights[1]).toBe(heights[0]);
+	});
+
 	test('Reuse returns visible keyboard focus to the current cover after paging', async ({
 		page,
 		requestUtils,
