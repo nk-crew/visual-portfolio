@@ -890,3 +890,22 @@ const adminPagesConfig = {
 };
 
 module.exports = [newConfig, moduleConfig, adminPagesConfig];
+
+// All three compilers inherit the same name from wp-scripts. Never share their caches.
+if (
+	isProduction &&
+	!process.env.CI &&
+	!process.env.WP_DEVTOOL &&
+	!process.env.WP_NO_EXTERNALS &&
+	!process.env.WP_BUNDLE_ANALYZER
+) {
+	for (const [index, config] of module.exports.entries()) {
+		config.cache = {
+			type: 'filesystem',
+			name: `visual-portfolio-${index}`,
+			buildDependencies: {
+				config: [__filename, require.resolve('./babel.config.js')],
+			},
+		};
+	}
+}
