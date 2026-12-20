@@ -49,8 +49,7 @@ included, is the user's call: ask before building it.
 
 | Task | Command |
 |------|---------|
-| Watch build | `npm run dev` |
-| One-off build | `npm run build` |
+| Before focused tests | `npm run build:if-needed` |
 | Lint JS + CSS | `npm run lint` |
 | PHP coding standards | `npm run check:phpcs` |
 | Focused PHPUnit | `npm run check:phpunit -- --filter ClassBlockBindings` |
@@ -74,8 +73,7 @@ For visual QA, `npm run play` builds the assets and starts WordPress Playground 
 checkout mounted and the plugin active. Playground uses SQLite. Use the Docker checks
 for MariaDB behavior.
 
-Use Node 22. Before focused tests, build missing or stale assets with
-`npm run build:if-needed`. Pass test filters after `--`.
+Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters after `--`.
 `npm run check:playwright -- --list` lists tests without starting WordPress.
 
 The local checks use disposable Docker sites with their own databases and uploads.
@@ -102,8 +100,8 @@ test, and check again after restoring it. A restart can leave a manual `wp-confi
 ## Worktrees
 
 Parallel work happens in `git worktree` checkouts. Run
-`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup` in a fresh checkout.
-It installs dependencies and starts WordPress. `npm run env:start` and `npm run play`
+`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env` in a fresh worktree.
+It installs dependencies without starting WordPress. `npm run env:start` and `npm run play`
 build any missing runtime assets before starting WordPress.
 
 `wp-env` already gives every checkout its own containers and database. Ports are the
