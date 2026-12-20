@@ -103,17 +103,20 @@ function toSlide(item, isLoop, opener) {
 			([item.src, item.srcMedium, item.srcSmall].includes(cover) ||
 				(item.srcset || '').split(/\s+/).includes(cover)));
 	const previewSrc = useCover ? poster || cover : undefined;
-	const originLink = useCover ? link : null;
 	const slide = {
 		width: item.width,
 		height: item.height,
 		alt: image?.alt,
 		caption: caption.content.textContent.trim(),
 		captionMarkup: caption.content,
-		origin: () =>
-			item.type === 'image' && !item.isAlbumImage && image?.naturalWidth
+		origin: () => {
+			if (!useCover) {
+				return null;
+			}
+			return item.type === 'image' && image?.naturalWidth
 				? image
-				: originLink || null,
+				: link || null;
+		},
 		focusTarget: () => getFocusTarget(link, opener),
 		previewSrc: previewSrc || item.srcSmall,
 		thumbnailSrc:
