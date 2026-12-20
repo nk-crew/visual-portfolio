@@ -89,18 +89,20 @@ step "Docker images"
 images=$!
 trap 'wait' EXIT
 
+if [ -f "$pro/package.json" ]; then
+	step "Visual Portfolio Pro dependencies"
+	install_deps "$pro" &
+	pro_install=$!
+fi
+
 step "Visual Portfolio dependencies"
 install_deps "$repo"
 
 step "Playwright browsers"
-(cd "$repo" && npx playwright install --with-deps chromium webkit) &
-browsers=$!
+(cd "$repo" && npx playwright install --with-deps chromium webkit)
 
-if [ -f "$pro/package.json" ]; then
-	step "Visual Portfolio Pro dependencies"
-	install_deps "$pro"
+if [ -n "${pro_install:-}" ]; then
+	wait "$pro_install"
 fi
-
-wait "$browsers"
 wait "$images"
 step "Done"
