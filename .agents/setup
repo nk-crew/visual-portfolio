@@ -78,15 +78,28 @@ install_deps() {
 	fi
 }
 
+# Warm the images wp-env uses without making a registry outage block JS work.
+step "Docker images"
+(
+	for image in mariadb:lts wordpress:latest wordpress:cli; do
+		docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" || echo "wp-env will retry $image"
+	done
+) &
+images=$!
+trap 'wait' EXIT
+
 step "Visual Portfolio dependencies"
 install_deps "$repo"
+
+step "Playwright browsers"
+(cd "$repo" && npx playwright install --with-deps chromium webkit) &
+browsers=$!
 
 if [ -f "$pro/package.json" ]; then
 	step "Visual Portfolio Pro dependencies"
 	install_deps "$pro"
 fi
 
-step "Playwright browsers"
-(cd "$repo" && npx playwright install --with-deps chromium webkit)
-
+wait "$browsers"
+wait "$images"
 step "Done"
