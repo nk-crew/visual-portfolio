@@ -289,6 +289,31 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A batch published in one second must span two pages without repeats.
+	 *
+	 * @return void
+	 */
+	public function test_same_second_posts_keep_their_order_across_pages() {
+		$ids  = $this->factory->post->create_many( 6, array( 'post_date' => '2024-01-01 12:00:00' ) );
+		$body = $this->get_body(
+			'posts',
+			3,
+			array(
+				'source'  => 'ids',
+				'ids'     => $ids,
+				'orderBy' => 'post_date',
+				'order'   => 'desc',
+			)
+		);
+
+		$body['queryId'] = 4;
+		$first           = $this->get_items( $this->dispatch( $body ) );
+		$second          = $this->get_items( $this->dispatch( $body, array( 'vp-4-page' => '2' ) ) );
+
+		$this->assertSame( array_reverse( $ids ), wp_list_pluck( array_merge( $first, $second ), 'postId' ) );
+	}
+
+	/**
 	 * The preview of a post types set with posts applies its sticky choice.
 	 *
 	 * @return void

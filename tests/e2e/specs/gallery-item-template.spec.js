@@ -266,8 +266,7 @@ test.describe('Gallery Item Template', () => {
 				source: 'ids',
 				ids: createdPostIds,
 				order: 'desc',
-				// The whole batch can share one publication second.
-				orderBy: 'id',
+				orderBy: 'post_date',
 			},
 		};
 	});
