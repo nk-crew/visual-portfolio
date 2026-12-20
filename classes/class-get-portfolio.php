@@ -2706,6 +2706,36 @@ class Visual_Portfolio_Get {
 
 		$query_opts = apply_filters( 'vpf_extend_query_args', $query_opts, $options, $layout_id );
 
+		// LIMIT can return tied posts on both pages. Keep the final sort chosen
+		// by the archive, visitor or filter, including menu order's date fallback.
+		if ( 'post-based' === $options['content_source'] ) {
+			$orderby = $query_opts['orderby'] ?? '';
+			if ( '' === $orderby && empty( $query_opts['s'] ) ) {
+				$orderby = 'date';
+			}
+
+			$keys     = is_array( $orderby ) ? array_keys( $orderby ) : wp_parse_list( $orderby );
+			$sortable = array(
+				'date',
+				'post_date',
+				'modified',
+				'post_modified',
+				'title',
+				'post_title',
+				'menu_order',
+				'comment_count',
+				'meta_value',
+				'meta_value_num',
+			);
+			if ( $keys && ! array_diff( $keys, $sortable ) ) {
+				if ( is_array( $orderby ) ) {
+					$query_opts['orderby']['ID'] = reset( $orderby );
+				} else {
+					$query_opts['orderby'] = $orderby . ' ID';
+				}
+			}
+		}
+
 		return $query_opts;
 	}
 
