@@ -44,6 +44,11 @@ test.describe('archive pages', () => {
 	// into no-ops. See the note on the helper itself.
 	let currentPermalinkStructure;
 
+	test.beforeAll(async ({ requestUtils }) => {
+		// The default Portfolio page would match the same settings search.
+		await requestUtils.deleteAllPages();
+	});
+
 	test.beforeEach(async ({ admin, page, requestUtils }) => {
 		await setPermalinkSettings(admin, page, 'Post name');
 		const pluginName = getPluginSlug();
@@ -263,6 +268,10 @@ test.describe('archive pages', () => {
 		return archiveItems;
 	}
 
+	// Exercise each pagination flow in the editor once, then publish its saved
+	// markup on a fresh page under the current permalink structure.
+	const archiveMarkup = new Map();
+
 	/**
 	 * We create an archives page and place a block with archive settings on it.
 	 * We select the number of elements displayed on the page, skin and pagination display.
@@ -271,6 +280,7 @@ test.describe('archive pages', () => {
 	 * @param {Page}   page           Provides methods to interact with a single tab in a Browser, or an extension background page in Chromium.
 	 * @param {Admin}  admin          End to end test utilities for WordPress admin’s user interface.
 	 * @param {Editor} editor         End to end test utilities for the WordPress Block Editor.
+	 * @param {Object} requestUtils   WordPress REST client.
 	 * @param {string} typePagination Type of Pagination.
 	 * @return {{archiveID: number, archiveUrl: string}} Return object with archive page ID and archive URL.
 	 */
@@ -278,8 +288,22 @@ test.describe('archive pages', () => {
 		page,
 		admin,
 		editor,
+		requestUtils,
 		typePagination = 'paged'
 	) {
+		if (archiveMarkup.has(typePagination)) {
+			const { id, link } = await requestUtils.rest({
+				path: '/wp/v2/pages',
+				method: 'POST',
+				data: {
+					title: 'Portfolio',
+					status: 'publish',
+					content: archiveMarkup.get(typePagination),
+				},
+			});
+			return { archiveID: id, archiveUrl: link };
+		}
+
 		await admin.createNewPost({
 			title: 'Portfolio',
 			postType: 'page',
@@ -346,6 +370,11 @@ test.describe('archive pages', () => {
 			.inputValue();
 		archiveID =
 			typeof archiveID === 'string' ? parseInt(archiveID, 10) : null;
+		const { content } = await requestUtils.rest({
+			path: `/wp/v2/pages/${archiveID}`,
+			params: { context: 'edit', _fields: 'content.raw' },
+		});
+		archiveMarkup.set(typePagination, content.raw);
 
 		return {
 			archiveID,
@@ -394,12 +423,13 @@ test.describe('archive pages', () => {
 	// This function ensures that the page is fully loaded before any data collection begins.
 	async function awaitPageLoading(page) {
 		// Ensure the page is fully loaded before collecting data
-		await page.waitForSelector('.vp-portfolio__ready', {
-			state: 'attached',
-			timeout: 15000,
-		});
-		await page.waitForLoadState('networkidle');
-		await page.waitForLoadState('domcontentloaded');
+		await page.waitForSelector(
+			'.vp-portfolio__ready:not(.vp-portfolio__loading)',
+			{
+				state: 'attached',
+				timeout: 15000,
+			}
+		);
 	}
 
 	// This function handles pagination by clicking the appropriate button to content.
@@ -427,26 +457,16 @@ test.describe('archive pages', () => {
 			).toHaveCount(0);
 			return;
 		}
-		await Promise.all([
-			page
-				.waitForSelector('.vp-portfolio__ready', {
-					state: 'detached',
-					timeout: 500,
-				})
-				.catch(() => {
-					/* ignore if it doesn’t detach */
-				}),
-			page.waitForSelector('.vp-portfolio__ready', {
-				state: 'attached',
-				timeout: 15000,
-			}),
-			pagination
-				.locator(button)
-				.click()
-				.catch(() => {
-					/* ignore if it doesn’t detach */
-				}),
-		]);
+		// Load More appends in place. The ready class never detaches.
+		const trigger = pagination.locator(button);
+		const href = await trigger.getAttribute('href');
+		if (!href) return;
+		if (typePagination === 'inf') {
+			await trigger.evaluate((element) => element.scrollIntoView());
+		} else {
+			await trigger.click();
+		}
+		await expect(trigger).not.toHaveAttribute('href', href);
 	}
 
 	/**
@@ -644,45 +664,11 @@ test.describe('archive pages', () => {
 					.count()) &&
 				(typePagination === 'loadMore' || typePagination === 'inf')
 			) {
-				await page.waitForSelector('a.vp-pagination__load-more', {
-					state: 'visible',
-				});
-
-				// Bringing the trigger into view is what starts an infinite
-				// load, and the load replaces the trigger while it is still
-				// being scrolled to - so the scroll must not wait for the
-				// element to hold still, and one that lost its element has
-				// done its job.
-				await page
-					.locator('a.vp-pagination__load-more')
-					.evaluate(
-						(element) => element.scrollIntoView(),
-						undefined,
-						{
-							timeout: 5000,
-						}
-					)
-					.catch(() => {
-						/* the load it started took the trigger away */
-					});
-
 				const nextPageAttribute = await pagination
 					.locator('a.vp-pagination__load-more')
 					.getAttribute('href');
 				if (nextPageAttribute !== '') {
-					try {
-						if (logsEnabled) {
-							console.log('Loading more items...');
-						}
-
-						await clickToPagination(
-							page,
-							pagination,
-							typePagination
-						);
-					} catch (error) {
-						console.error('Error clicking "Load More":', error);
-					}
+					await clickToPagination(page, pagination, typePagination);
 				}
 
 				if (
@@ -1138,7 +1124,8 @@ test.describe('archive pages', () => {
 		const { archiveID, archiveUrl } = await createArchivePage(
 			page,
 			admin,
-			editor
+			editor,
+			requestUtils
 		);
 		await setArchiveSettings(admin, page);
 
@@ -1171,7 +1158,12 @@ test.describe('archive pages', () => {
 		await setPermalinkSettings(admin, page, 'Post name');
 		await maybeCreatePortfolioPosts(page, admin, editor, requestUtils);
 
-		const { archiveUrl } = await createArchivePage(page, admin, editor);
+		const { archiveUrl } = await createArchivePage(
+			page,
+			admin,
+			editor,
+			requestUtils
+		);
 		await setArchiveSettings(admin, page);
 
 		const testBaseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL;
@@ -1299,6 +1291,7 @@ test.describe('archive pages', () => {
 			page,
 			admin,
 			editor,
+			requestUtils,
 			'loadMore'
 		);
 		await setArchiveSettings(admin, page);
@@ -1345,6 +1338,7 @@ test.describe('archive pages', () => {
 			page,
 			admin,
 			editor,
+			requestUtils,
 			'loadMore'
 		);
 		await setArchiveSettings(admin, page);
@@ -1390,6 +1384,7 @@ test.describe('archive pages', () => {
 			page,
 			admin,
 			editor,
+			requestUtils,
 			'inf'
 		);
 		await setArchiveSettings(admin, page);
@@ -1433,6 +1428,7 @@ test.describe('archive pages', () => {
 			page,
 			admin,
 			editor,
+			requestUtils,
 			'inf'
 		);
 		await setArchiveSettings(admin, page);
@@ -1769,7 +1765,12 @@ test.describe('archive pages', () => {
 		await deleteAllPortfolioTaxonomies(requestUtils);
 
 		// Create and configure archive page first
-		const { archiveUrl } = await createArchivePage(page, admin, editor);
+		const { archiveUrl } = await createArchivePage(
+			page,
+			admin,
+			editor,
+			requestUtils
+		);
 		await setArchiveSettings(admin, page);
 
 		// Create portfolio posts
@@ -1837,7 +1838,12 @@ test.describe('archive pages', () => {
 		await deleteAllPortfolioTaxonomies(requestUtils);
 
 		// Create and configure archive page first
-		const { archiveUrl } = await createArchivePage(page, admin, editor);
+		const { archiveUrl } = await createArchivePage(
+			page,
+			admin,
+			editor,
+			requestUtils
+		);
 		await setArchiveSettings(admin, page);
 
 		// Flush rewrite rules by visiting Permalinks page
@@ -1935,7 +1941,12 @@ test.describe('archive pages', () => {
 		await deleteAllPortfolio({ requestUtils });
 
 		// Create and configure archive page first (but no posts)
-		const { archiveUrl } = await createArchivePage(page, admin, editor);
+		const { archiveUrl } = await createArchivePage(
+			page,
+			admin,
+			editor,
+			requestUtils
+		);
 		await setArchiveSettings(admin, page);
 		// Test RSS feed with no portfolio posts using archiveUrl
 		const feedUrl = `${archiveUrl.replace(/\/$/, '')}/feed/`;
