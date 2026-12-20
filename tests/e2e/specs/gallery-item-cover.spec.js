@@ -176,6 +176,13 @@ test.describe('Gallery Item Cover placement', () => {
 		expect(boxes.inner.top).toBeGreaterThanOrEqual(boxes.media.top);
 		expect(boxes.inner.bottom).toBeLessThanOrEqual(boxes.media.bottom);
 
+		// Only panel padding and gap should separate the title from its neighbours.
+		const title = page.locator(
+			`${INNER} > .wp-block-visual-portfolio-item-title`
+		);
+		await expect(title).toHaveCSS('margin-block-start', '0px');
+		await expect(title).toHaveCSS('margin-block-end', '0px');
+
 		// A ratio of one, by default.
 		expect(boxes.cover.height).toBe(boxes.cover.width);
 	});

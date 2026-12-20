@@ -16,6 +16,11 @@
 	}
 }
 
+// Let cover padding and gap replace the browser's heading margins.
+:where(.wp-block-visual-portfolio-item-cover__inner > .wp-block-visual-portfolio-item-title) {
+	margin-block: 0;
+}
+
 .wp-block-visual-portfolio-item-title .vp-numbered-title {
 	display: inline-flex;
 	max-width: 100%;
