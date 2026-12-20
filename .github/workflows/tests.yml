@@ -143,6 +143,17 @@ jobs:
           npm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/visual-portfolio/vendor/bin/phpunit -- --version || true
           npm run wp-env run tests-wordpress locale -a || true
 
+  # Forks skip the PHPUnit matrix but still run lint.
+  lint:
+    if: github.repository != 'nk-crew/visual-portfolio'
+    name: Lint JS + CSS
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/setup-node
+      - run: npm run lint
+
   phpcs:
     name: PHP coding standards
     runs-on: blacksmith-2vcpu-ubuntu-2404
