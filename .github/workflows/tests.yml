@@ -4,6 +4,12 @@ on:
   workflow_call:
   # Allow manually triggering the workflow.
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Blacksmith runner for a one-off comparison
+        type: choice
+        options: [blacksmith-2vcpu-ubuntu-2604, blacksmith-4vcpu-ubuntu-2604]
+        default: blacksmith-2vcpu-ubuntu-2604
 
 permissions:
   contents: read
@@ -14,7 +20,7 @@ jobs:
     # 2 vCPU, not 4: PHPUnit is single-threaded and the rest of the job waits on
     # Docker and the network. Blacksmith bills per vCPU and meters the free tier
     # in 2 vCPU minutes, so a 4 vCPU runner costs exactly double for no gain.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ${{ inputs.runner || 'blacksmith-2vcpu-ubuntu-2604' }}
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
     strategy:

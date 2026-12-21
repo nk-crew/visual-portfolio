@@ -1,6 +1,13 @@
 name: Dependency checks
 
 on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Blacksmith runner for a one-off comparison
+        type: choice
+        options: [blacksmith-2vcpu-ubuntu-2604, blacksmith-4vcpu-ubuntu-2604]
+        default: blacksmith-2vcpu-ubuntu-2604
   pull_request:
     paths:
       - .github/setup-node/**
@@ -29,7 +36,7 @@ permissions:
 jobs:
   lint-build:
     name: Lint and build
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ${{ inputs.runner || 'blacksmith-2vcpu-ubuntu-2604' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
