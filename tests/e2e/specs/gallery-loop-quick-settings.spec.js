@@ -586,6 +586,75 @@ test.describe('Gallery Loop quick settings', () => {
 			.toBe('visual-portfolio/item-image');
 	});
 
+	test('a click action is left out where its source cannot open it', async ({
+		editor,
+		page,
+	}) => {
+		await page.evaluate(() =>
+			window.wp.hooks.addFilter(
+				'vpf.itemClickActions',
+				'vpf-e2e/not-for-images',
+				(actions) => [
+					...actions,
+					{
+						label: 'Not for images',
+						value: 'not-for-images',
+						excludeSources: ['images'],
+					},
+					{
+						label: 'Not for posts',
+						value: 'not-for-posts',
+						excludeSources: ['posts'],
+					},
+				]
+			)
+		);
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'images',
+				imagesQuery: { images },
+			},
+			innerBlocks: [
+				{
+					name: 'visual-portfolio/item-template',
+					innerBlocks: [
+						{ name: 'visual-portfolio/item-image' },
+						{ name: 'visual-portfolio/item-title' },
+						{ name: 'visual-portfolio/item-read-more' },
+					],
+				},
+			],
+		});
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		for (const name of ['item-image', 'item-title', 'item-read-more']) {
+			await page.evaluate((blockName) => {
+				const { getClientIdsWithDescendants, getBlockName } =
+					window.wp.data.select('core/block-editor');
+
+				window.wp.data
+					.dispatch('core/block-editor')
+					.selectBlock(
+						getClientIdsWithDescendants().find(
+							(id) => blockName === getBlockName(id)
+						)
+					);
+			}, PREFIX + name);
+
+			const select = sidebar.getByRole('combobox', { name: 'On click' });
+
+			await expect(select).toBeVisible();
+			await expect(
+				select.locator('option[value="not-for-posts"]')
+			).toHaveCount(1);
+			await expect(
+				select.locator('option[value="not-for-images"]')
+			).toHaveCount(0);
+		}
+	});
+
 	test('the content list names the text shown when nothing is found', async ({
 		page,
 	}) => {

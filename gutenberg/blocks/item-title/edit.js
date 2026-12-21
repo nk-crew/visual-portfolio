@@ -32,6 +32,7 @@ export default function ItemTitleEdit({
 		'vp/itemTitle': itemTitle,
 		'vp/itemNumber': itemNumber,
 		'vp/itemUrl': itemUrl,
+		'vp/queryType': queryType,
 	},
 }) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -124,7 +125,10 @@ export default function ItemTitleEdit({
 								<SelectControl
 									label={__('On click', 'visual-portfolio')}
 									value={clickAction}
-									options={getClickActions()}
+									options={getClickActions(
+										queryType,
+										clickAction
+									)}
 									onChange={(value) =>
 										setAttributes({ clickAction: value })
 									}
