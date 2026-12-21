@@ -992,7 +992,8 @@ class Visual_Portfolio_Assets {
 				// get all IDs from shortcodes.
 				foreach ( $shortcodes as $shortcode ) {
 					if ( isset( $shortcode['id'] ) && $shortcode['id'] && ! in_array( $shortcode['id'], $layout_ids, true ) ) {
-						$layout_ids[] = str_replace( '"', '', $shortcode['id'] );
+						// Divi 5 keeps shortcodes in block attributes, where it stores `"` as \u0022.
+						$layout_ids[] = trim( str_replace( '\u0022', '"', $shortcode['id'] ), '"\'' );
 					}
 				}
 			}

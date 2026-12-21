@@ -166,4 +166,64 @@ class Test_Visual_Portfolio_Legacy_Saved_Layout_Visibility extends WP_UnitTestCa
 			visual_portfolio()->plugin_name = $original_name;
 		}
 	}
+
+	/**
+	 * How the gallery ID can be written in a shortcode stored in the post content.
+	 *
+	 * @return array
+	 */
+	public function data_shortcode_id_quotes() {
+		return array(
+			'double quotes'                => array( '[visual_portfolio id="%d"]' ),
+			'single quotes'                => array( "[visual_portfolio id='%d']" ),
+			'no quotes'                    => array( '[visual_portfolio id=%d]' ),
+			'Divi 5 Code module attribute' => array( '<!-- wp:divi/code {"content":{"innerContent":{"desktop":{"value":"[visual_portfolio id=\u0022%d\u0022]"}}}} /-->' ),
+		);
+	}
+
+	/**
+	 * Page builders that render shortcodes outside the page request rely on the content scan to load the gallery assets.
+	 *
+	 * @dataProvider data_shortcode_id_quotes
+	 *
+	 * @param string $content Post content with the gallery ID placeholder.
+	 */
+	public function test_shortcodes_in_content_load_the_layout_assets( $content ) {
+		global $wp_query;
+
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists', array( 'map_meta_cap' => true ) );
+		}
+
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'  => 'vp_lists',
+				'meta_input' => array( 'vp_layout' => 'slider' ),
+			)
+		);
+		$page   = self::factory()->post->create_and_get(
+			array(
+				'post_type'    => 'page',
+				// wp_insert_post() unslashes the content, which would eat the backslash of \u0022.
+				'post_content' => wp_slash( sprintf( $content, $layout ) ),
+			)
+		);
+
+		$stored = new ReflectionProperty( 'Visual_Portfolio_Assets', 'stored_assets' );
+		$stored->setAccessible( true );
+		$original = $stored->getValue();
+		$stored->setValue( null, array_map( '__return_empty_array', $original ) );
+
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$wp_query        = new WP_Query();
+		$wp_query->posts = array( $page );
+
+		try {
+			( new ReflectionClass( 'Visual_Portfolio_Assets' ) )->newInstanceWithoutConstructor()->maybe_parse_shortcodes_from_content();
+
+			$this->assertArrayHasKey( 'visual-portfolio-layout-slider', $stored->getValue()['script'] ?? array() );
+		} finally {
+			$stored->setValue( null, $original );
+		}
+	}
 }
