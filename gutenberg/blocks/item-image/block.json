@@ -29,19 +29,16 @@
 	"attributes": {
 		"clickAction": {
 			"type": "string",
-			"default": "none",
-			"role": "content"
+			"default": "none"
 		},
 		"rel": {
 			"type": "string",
 			"attribute": "rel",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"linkTarget": {
 			"type": "string",
-			"default": "_self",
-			"role": "content"
+			"default": "_self"
 		},
 		"sizeSlug": {
 			"type": "string",

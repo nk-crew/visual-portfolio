@@ -11,8 +11,7 @@
 	"usesContext": ["vp/itemTitle", "vp/itemUrl", "vp/itemPopupData"],
 	"attributes": {
 		"text": {
-			"type": "string",
-			"role": "content"
+			"type": "string"
 		},
 		"showArrow": {
 			"type": "boolean",
@@ -20,18 +19,15 @@
 		},
 		"clickAction": {
 			"type": "string",
-			"default": "url",
-			"role": "content"
+			"default": "url"
 		},
 		"rel": {
 			"type": "string",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"linkTarget": {
 			"type": "string",
-			"default": "_self",
-			"role": "content"
+			"default": "_self"
 		},
 		"extensions": {
 			"type": "object",

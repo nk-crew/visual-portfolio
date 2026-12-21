@@ -140,29 +140,37 @@ async function insertPostsGrid(editor, page, name) {
 }
 
 /**
- * Check the first loop of the post can be edited as ordinary blocks.
+ * Check the first loop of the post is a section: one block to select, with
+ * its blocks behind Edit pattern, and no pattern name core would look up.
  *
  * @param {Object} editor - editor utils.
  * @param {Object} page   - Playwright page.
  * @return {Promise<void>} resolves once checked.
  */
-async function expectUnlocked(editor, page) {
+async function expectSection(editor, page) {
 	await expect
 		.poll(async () => (await editor.getBlocks())[0].attributes.metadata)
 		.not.toHaveProperty('patternName');
+	expect((await editor.getBlocks())[0].attributes.templateLock).toBe(
+		'contentOnly'
+	);
 
 	const mode = await page.evaluate(() => {
 		const { getBlocks, getBlockEditingMode } =
 			window.wp.data.select('core/block-editor');
-		const [template] = getBlocks()[0].innerBlocks;
+		const [loop] = getBlocks();
 
-		return getBlockEditingMode(template.clientId);
+		window.wp.data.dispatch('core/block-editor').selectBlock(loop.clientId);
+
+		return getBlockEditingMode(loop.innerBlocks[0].clientId);
 	});
 
-	expect(mode).toBe('default');
+	expect(mode).toBe('disabled');
 	await expect(
-		page.getByRole('button', { name: 'Edit pattern' })
-	).toHaveCount(0);
+		page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Edit pattern' })
+	).toBeVisible();
 }
 
 const test = blank.extend({
@@ -527,7 +535,7 @@ test.describe('Gallery Loop setup', () => {
 		expect(ids[0]).not.toBe(ids[1]);
 	});
 
-	test('a layout picked in the chooser is not locked', async ({
+	test('a layout picked in the chooser is a section', async ({
 		editor,
 		page,
 	}) => {
@@ -539,10 +547,10 @@ test.describe('Gallery Loop setup', () => {
 			.getByRole('option', { name: 'Posts Cards', exact: true })
 			.click();
 
-		await expectUnlocked(editor, page);
+		await expectSection(editor, page);
 	});
 
-	test('a layout inserted as a pattern is not locked', async ({
+	test('a layout inserted as a pattern is a section', async ({
 		editor,
 		page,
 	}) => {
@@ -555,7 +563,7 @@ test.describe('Gallery Loop setup', () => {
 			.getByRole('option', { name: 'Tiles Mosaic', exact: true })
 			.click();
 
-		await expectUnlocked(editor, page);
+		await expectSection(editor, page);
 	});
 
 	test('a loop built by hand can change its layout', async ({

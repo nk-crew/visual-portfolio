@@ -93,18 +93,15 @@
 		},
 		"clickAction": {
 			"type": "string",
-			"default": "none",
-			"role": "content"
+			"default": "none"
 		},
 		"linkTarget": {
 			"type": "string",
-			"default": "_self",
-			"role": "content"
+			"default": "_self"
 		},
 		"rel": {
 			"type": "string",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"showFormatBadge": {
 			"type": "boolean",

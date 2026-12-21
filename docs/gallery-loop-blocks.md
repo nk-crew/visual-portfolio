@@ -27,6 +27,34 @@ for layouts built with Gallery Loop.
 
 ## For users
 
+**A gallery is one block.** From WordPress 7.0, a new gallery is locked to its
+settings, as core locks a pattern: `templateLock: "contentOnly"` on the loop
+makes core treat it as a section. A click on a picture, a title or a filter
+selects the gallery, and the sidebar shows what most galleries need, in the
+order a gallery is set up: the source's own settings, *Layout* (grid, masonry,
+tiles or justified, with columns, the minimum column width, the row height or
+the tiles pattern), *Filters and sort*, *Display* (pagination and how many
+items) and *On click* (what a click on the picture opens). *Edit pattern* in
+the toolbar opens the blocks and the full settings as before, and *Exit
+pattern* locks them again. The editor's setup, the plugin's patterns and the
+`create-gallery` ability lock a gallery they make; a gallery made earlier, or on
+WordPress before 7.0, stays unlocked, and its stored lock does nothing there.
+A gallery inside a pattern of the user's own shows the same settings, since its
+queries carry the `content` role.
+
+*Filters and sort* puts what it adds in one row above the items: filters at the
+start, search and sort at the end, wrapping on a narrow screen
+(`blocks/loop/quick-settings/structure.js`). The row is a group of nothing but
+these controls, or of two groups of them; a control that is a direct child of
+the loop, as the plugin's patterns place one, joins it. A control placed
+anywhere else by hand stays where it is, and switching it off removes only it.
+The settings find blocks anywhere in the gallery, but not in a gallery nested
+inside it. Where they find several of one control or pagination, or a
+pagination of no known shape, they say so and leave the change to *Edit
+pattern*. Switching between Load More and Infinite Scroll changes only the
+trigger, so its own label and styles stay; other changes replace the
+pagination where it is. Every change is one step to undo.
+
 **Sources.** A loop shows either posts of any type (with taxonomy filters,
 ordering, offsets and manual selections) or a gallery of images managed inside
 the block. Visual Portfolio Pro adds social networks and taxonomy sources to the
@@ -192,8 +220,11 @@ Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one
 thing the blocks can do: Grid Rounded, Masonry Reveal, Filtered Portfolio Grid,
 Paged Posts Grid, Carousel Coverflow and Blog Roll. A pattern is a starting
-point and nothing more: everything in it is ordinary blocks, and it is inserted
-unlocked, from the chooser and from the inserter alike. *Change layout* in the
+point and nothing more: everything in it is ordinary blocks, behind *Edit
+pattern* from WordPress 7.0 (see the start of this section) and unlocked before,
+from the chooser and from the inserter alike. The inserter names the pattern on
+the loop, and the loop drops the name, since core would look up a pattern of
+that name for its section. *Change layout* in the
 toolbar of any loop opens the chooser again and replaces its blocks. The loop
 keeps its items per page, its pagination or the lack of one, what its pictures
 open and in which tab (the lightbox when any of them opened it), and a name the
@@ -784,6 +815,17 @@ password, age gate and right-click protection. The item image has a Protection
 panel for the watermark. A trigger set to infinite scroll has an Infinite Scroll
 panel for loading on startup, pausing every few pages and the threshold
 distance.
+
+The *Filters and sort* panel of a locked gallery lists the controls of
+`vpf.loopQuickControls`, filtered with `{ queryType }`: entries `{ name, label,
+help, blockName, side, create(), isMatch( block ), supports, sources, teaser }`
+(`blocks/loop/quick-settings/index.js`). `side` is `start` for a filter and
+`end` for search and sort. `isMatch` tells the control's block apart from other
+uses of the block, such as a date filter by year from one by range. `supports`
+names the `vpf_loop_source_supports` control the source must support, `filter`
+by default, and `sources` the `queryType`s it is for. The free plugin lists
+Pro's Year filter and Author filter with `teaser: true`, shown disabled and
+marked "(Pro)" without Pro and dropped with it; Pro replaces them by `name`.
 
 ### The legacy block transform
 

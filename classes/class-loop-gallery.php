@@ -350,6 +350,12 @@ class Visual_Portfolio_Loop_Gallery {
 		$loop['attrs']['block_id'] = self::get_free_block_id( $blocks );
 		$loop['attrs']['queryId']  = self::get_free_query_id( $blocks );
 
+		// As in the editor, a new gallery is locked where WordPress edits it as
+		// a section: its settings in the sidebar, its blocks behind Edit pattern.
+		if ( is_wp_version_compatible( '7.0' ) ) {
+			$loop['attrs']['templateLock'] = 'contentOnly';
+		}
+
 		$before = $loop;
 
 		if ( ! empty( $input['saved_layout'] ) ) {

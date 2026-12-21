@@ -1,0 +1,391 @@
+/**
+ * Gallery Loop: the settings of a locked gallery.
+ *
+ * A new gallery is a section: a click selects the whole of it, the sidebar
+ * holds the settings people change most, and Edit pattern opens its blocks.
+ * The settings change the blocks the gallery is made of, and say so when
+ * those blocks were rearranged by hand.
+ */
+import { getFixturePath } from '../utils/fixture-path';
+import { expect, test } from '../utils/media-test';
+import { getPluginSlug } from '../utils/plugin-slug';
+
+const PREFIX = 'visual-portfolio/';
+
+/**
+ * The inner blocks of the first loop, as an outline of names: the items and
+ * the controls that list their own entries are left closed.
+ *
+ * @param {Object} page - Playwright page.
+ * @return {Promise<Array>} outline.
+ */
+async function getOutline(page) {
+	return page.evaluate((prefix) => {
+		const outline = (blocks) =>
+			blocks.map(({ name, innerBlocks }) => {
+				const short = name.replace(prefix, '');
+
+				return ['core/group', 'loop-pagination'].includes(short)
+					? { [short]: outline(innerBlocks) }
+					: short;
+			});
+		const [loop] = window.wp.data.select('core/block-editor').getBlocks();
+
+		return outline(loop.innerBlocks);
+	}, PREFIX);
+}
+
+/**
+ * The first loop's block attributes.
+ *
+ * @param {Object} page - Playwright page.
+ * @return {Promise<Object>} attributes.
+ */
+async function getLoopAttributes(page) {
+	return page.evaluate(
+		() =>
+			window.wp.data.select('core/block-editor').getBlocks()[0].attributes
+	);
+}
+
+/**
+ * Select the first loop, as a click on it does.
+ *
+ * @param {Object} page - Playwright page.
+ * @return {Promise<void>} resolves once selected.
+ */
+async function selectLoop(page) {
+	await page.evaluate(() => {
+		const [loop] = window.wp.data.select('core/block-editor').getBlocks();
+
+		window.wp.data.dispatch('core/block-editor').selectBlock(loop.clientId);
+	});
+}
+
+test.describe('Gallery Loop quick settings', () => {
+	let images = [];
+
+	test.beforeAll(async ({ requestUtils }) => {
+		await requestUtils.activatePlugin(getPluginSlug());
+
+		const uploaded = await Promise.all(
+			['image-1600x1200.jpeg', 'image-2000x2000.jpeg'].map((name) =>
+				requestUtils.uploadMedia(getFixturePath(name))
+			)
+		);
+
+		images = uploaded.map(({ id }, index) => ({
+			id,
+			title: `Photo ${index + 1}`,
+			categories: [index ? 'Teens' : 'Kids'],
+		}));
+	});
+
+	test.beforeEach(async ({ admin }) => {
+		await admin.createNewPost({
+			title: 'Gallery Loop - quick settings',
+			postType: 'page',
+			showWelcomeGuide: false,
+			legacyCanvas: true,
+		});
+	});
+
+	/**
+	 * Insert a gallery of the two images.
+	 *
+	 * @param {Object} editor      - editor utils.
+	 * @param {Object} attributes  - loop attributes over the defaults.
+	 * @param {Array}  innerBlocks - blocks after the item template.
+	 * @return {Promise<void>} resolves once inserted.
+	 */
+	async function insertGallery(editor, attributes = {}, innerBlocks = []) {
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'images',
+				imagesQuery: { images, categories: ['Kids', 'Teens'] },
+				baseQuery: { perPage: -1, maxPages: 1, maxPagesLimit: 0 },
+				templateLock: 'contentOnly',
+				...attributes,
+			},
+			innerBlocks: [
+				{
+					name: 'visual-portfolio/item-template',
+					innerBlocks: [
+						{
+							name: 'visual-portfolio/item-image',
+							attributes: { clickAction: 'popup' },
+						},
+						{ name: 'visual-portfolio/item-title' },
+					],
+				},
+				...innerBlocks,
+			],
+		});
+	}
+
+	test('a click on a picture selects the gallery and shows its settings', async ({
+		editor,
+		page,
+	}) => {
+		// One of the two images, without pages.
+		await insertGallery(editor, {
+			baseQuery: { perPage: 1, maxPages: 1, maxPagesLimit: 0 },
+		});
+		// The locked gallery makes its items inert, so Playwright would wait
+		// for them forever; force sends the mouse there as a visitor would.
+		await editor.canvas
+			.locator('.wp-block-visual-portfolio-item-image')
+			.first()
+			.click({ force: true });
+
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const { getSelectedBlockClientId, getBlockName } =
+						window.wp.data.select('core/block-editor');
+
+					return getBlockName(getSelectedBlockClientId());
+				})
+			)
+			.toBe('visual-portfolio/loop');
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		for (const title of ['Layout', 'Filters and sort', 'On click']) {
+			await expect(
+				sidebar.getByRole('button', { name: title, exact: true })
+			).toBeVisible();
+		}
+
+		await expect(sidebar.getByText('Content Source')).toHaveCount(0);
+		await expect(sidebar.getByLabel('Pagination')).toHaveValue('none');
+		// The Pagination select is the one place to add pages.
+		await expect(
+			sidebar.getByRole('button', { name: 'Add Load More' })
+		).toHaveCount(0);
+	});
+
+	test('filters line up at the start of a row and sort at its end', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await sidebar.getByLabel('Sort', { exact: true }).check();
+		await sidebar.getByLabel('Category filter', { exact: true }).check();
+		await sidebar.getByLabel('Search', { exact: true }).check();
+
+		expect(await getOutline(page)).toEqual([
+			{
+				'core/group': [
+					{ 'core/group': ['loop-filter'] },
+					{ 'core/group': ['loop-search', 'loop-sort'] },
+				],
+			},
+			'item-template',
+		]);
+
+		const row = await page.evaluate(
+			() =>
+				window.wp.data.select('core/block-editor').getBlocks()[0]
+					.innerBlocks[0].attributes.layout
+		);
+
+		expect(row).toMatchObject({
+			type: 'flex',
+			flexWrap: 'wrap',
+			justifyContent: 'space-between',
+		});
+
+		// One side left: its controls stay in the row, at the end of it.
+		await sidebar.getByLabel('Category filter', { exact: true }).uncheck();
+
+		expect(await getOutline(page)).toEqual([
+			{ 'core/group': ['loop-search', 'loop-sort'] },
+			'item-template',
+		]);
+
+		await sidebar.getByLabel('Search', { exact: true }).uncheck();
+		await sidebar.getByLabel('Sort', { exact: true }).uncheck();
+
+		expect(await getOutline(page)).toEqual(['item-template']);
+
+		// One step to undo, one control back.
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').undo()
+		);
+
+		expect(await getOutline(page)).toEqual([
+			{ 'core/group': ['loop-sort'] },
+			'item-template',
+		]);
+	});
+
+	test('the pagination changes kind and keeps the trigger it had', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const pagination = page
+			.getByRole('region', { name: 'Editor settings' })
+			.getByLabel('Pagination');
+
+		await pagination.selectOption('load-more');
+
+		expect(await getOutline(page)).toEqual([
+			'item-template',
+			{
+				'loop-pagination': [
+					'loop-pagination-trigger',
+					'loop-pagination-end',
+				],
+			},
+		]);
+		// Every item on one page left nothing to page through.
+		expect((await getLoopAttributes(page)).baseQuery.perPage).toBe(6);
+
+		await page.evaluate(() => {
+			const { getBlocks, updateBlockAttributes } = {
+				...window.wp.data.select('core/block-editor'),
+				...window.wp.data.dispatch('core/block-editor'),
+			};
+			const [trigger] = getBlocks()[0].innerBlocks[1].innerBlocks;
+
+			updateBlockAttributes(trigger.clientId, { label: 'More photos' });
+		});
+		await pagination.selectOption('infinite');
+
+		const trigger = await page.evaluate(
+			() =>
+				window.wp.data.select('core/block-editor').getBlocks()[0]
+					.innerBlocks[1].innerBlocks[0].attributes
+		);
+
+		expect(trigger).toMatchObject({
+			triggerType: 'infinite',
+			label: 'More photos',
+		});
+
+		await pagination.selectOption('paged');
+
+		expect(await getOutline(page)).toEqual([
+			'item-template',
+			{
+				'loop-pagination': [
+					'loop-pagination-previous',
+					'loop-pagination-numbers',
+					'loop-pagination-next',
+				],
+			},
+		]);
+
+		// A set of images without pages is shown whole.
+		await pagination.selectOption('none');
+
+		expect(await getOutline(page)).toEqual(['item-template']);
+		expect((await getLoopAttributes(page)).baseQuery.perPage).toBe(-1);
+	});
+
+	test('a gallery with two paginations says where to change them', async ({
+		editor,
+		page,
+	}) => {
+		const pagination = {
+			name: 'visual-portfolio/loop-pagination',
+			innerBlocks: [{ name: 'visual-portfolio/loop-pagination-numbers' }],
+		};
+
+		await insertGallery(editor, {}, [
+			pagination,
+			{ name: 'core/group', innerBlocks: [pagination] },
+		]);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await expect(
+			sidebar.getByText(
+				'The pagination of this gallery was changed by hand.',
+				{ exact: false }
+			)
+		).toBeVisible();
+		await expect(sidebar.getByLabel('Pagination')).toHaveCount(0);
+		// What it pages stays in reach.
+		await expect(sidebar.getByLabel('Display all items')).toBeVisible();
+	});
+
+	test('Edit pattern opens the blocks and every setting', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Edit pattern' })
+			.click();
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await expect(sidebar.getByText('Content Source')).toBeVisible();
+
+		await editor.canvas
+			.locator('.wp-block-visual-portfolio-item-image')
+			.first()
+			.click();
+
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const { getSelectedBlockClientId, getBlockName } =
+						window.wp.data.select('core/block-editor');
+
+					return getBlockName(getSelectedBlockClientId());
+				})
+			)
+			.toBe('visual-portfolio/item-image');
+	});
+
+	test('a gallery without the lock keeps its blocks and every setting', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor, { templateLock: undefined });
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await expect(sidebar.getByText('Content Source')).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: 'Edit pattern' })
+		).toHaveCount(0);
+		await expect(sidebar.getByLabel('Pagination')).toHaveCount(0);
+	});
+
+	test('Pro filters are listed for a gallery without Pro', async ({
+		editor,
+		page,
+	}) => {
+		const isPro = await page.evaluate(
+			() => !!window.VPGutenbergVariables.pro
+		);
+
+		test.skip(!!process.env.CORE || isPro, 'Pro has the real filters');
+
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const year = page
+			.getByRole('region', { name: 'Editor settings' })
+			.getByLabel('Year filter (Pro)');
+
+		await expect(year).toBeDisabled();
+		await expect(year).not.toBeChecked();
+	});
+});
