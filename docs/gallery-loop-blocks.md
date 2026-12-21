@@ -27,9 +27,9 @@ for layouts built with Gallery Loop.
 
 ## For users
 
-**A gallery is one block.** From WordPress 7.0, a new gallery is locked to its
-settings, as core locks a pattern: `templateLock: "contentOnly"` on the loop
-makes core treat it as a section. A click on a picture, a title or a filter
+**A gallery is one block.** A new gallery is locked to its settings, as core
+locks a pattern: `templateLock: "contentOnly"` on the loop makes core treat it
+as a section. A click on a picture, a title or a filter
 selects the gallery, and the sidebar shows what most galleries need, in the
 order a gallery is set up: the source's own settings, *Layout* (grid, masonry,
 tiles or justified, with columns, the minimum column width, the row height or
@@ -37,8 +37,8 @@ the tiles pattern), *Filters and sort*, *Display* (pagination and how many
 items) and *On click* (what a click on the picture opens). *Edit pattern* in
 the toolbar opens the blocks and the full settings as before, and *Exit
 pattern* locks them again. The editor's setup, the plugin's patterns and the
-`create-gallery` ability lock a gallery they make; a gallery made earlier, or on
-WordPress before 7.0, stays unlocked, and its stored lock does nothing there.
+`create-gallery` ability lock a gallery they make; a gallery made earlier stays
+unlocked.
 A gallery inside a pattern of the user's own shows the same settings, since its
 queries carry the `content` role.
 
@@ -221,8 +221,8 @@ Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one
 thing the blocks can do: Grid Rounded, Masonry Reveal, Filtered Portfolio Grid,
 Paged Posts Grid, Carousel Coverflow and Blog Roll. A pattern is a starting
 point and nothing more: everything in it is ordinary blocks, behind *Edit
-pattern* from WordPress 7.0 (see the start of this section) and unlocked before,
-from the chooser and from the inserter alike. The inserter names the pattern on
+pattern* (see the start of this section), from the chooser and from the
+inserter alike. The inserter names the pattern on
 the loop, and the loop drops the name, since core would look up a pattern of
 that name for its section. *Change layout* in the
 toolbar of any loop opens the chooser again and replaces its blocks. The loop

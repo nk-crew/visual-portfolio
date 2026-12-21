@@ -174,6 +174,7 @@ export default ENTRIES.map(
 			? {
 					attributes: {
 						align: 'wide',
+						templateLock: 'contentOnly',
 						postsQuery: {
 							...metadata.attributes.postsQuery.default,
 							source,

@@ -225,6 +225,65 @@ test.describe('Gallery Loop quick settings', () => {
 		]);
 	});
 
+	test('a side styled by hand keeps its group when the other side goes', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await sidebar.getByLabel('Category filter', { exact: true }).check();
+		await sidebar.getByLabel('Sort', { exact: true }).check();
+
+		// As Edit pattern would: an anchor on the group around Sort.
+		await page.evaluate(() => {
+			const { getBlocks, updateBlockAttributes } = {
+				...window.wp.data.select('core/block-editor'),
+				...window.wp.data.dispatch('core/block-editor'),
+			};
+			const [, end] = getBlocks()[0].innerBlocks[0].innerBlocks;
+
+			updateBlockAttributes(end.clientId, { anchor: 'sort-tools' });
+		});
+
+		await sidebar.getByLabel('Category filter', { exact: true }).uncheck();
+
+		expect(await getOutline(page)).toEqual([
+			{ 'core/group': [{ 'core/group': ['loop-sort'] }] },
+			'item-template',
+		]);
+
+		const anchor = await page.evaluate(
+			() =>
+				window.wp.data.select('core/block-editor').getBlocks()[0]
+					.innerBlocks[0].innerBlocks[0].attributes.anchor
+		);
+
+		expect(anchor).toBe('sort-tools');
+
+		// Back on the other side, the styled group stays at the end.
+		await sidebar.getByLabel('Category filter', { exact: true }).check();
+
+		expect(await getOutline(page)).toEqual([
+			{
+				'core/group': [
+					{ 'core/group': ['loop-filter'] },
+					{ 'core/group': ['loop-sort'] },
+				],
+			},
+			'item-template',
+		]);
+		expect(
+			await page.evaluate(
+				() =>
+					window.wp.data.select('core/block-editor').getBlocks()[0]
+						.innerBlocks[0].innerBlocks[1].attributes.anchor
+			)
+		).toBe('sort-tools');
+	});
+
 	test('the pagination changes kind and keeps the trigger it had', async ({
 		editor,
 		page,
@@ -248,6 +307,17 @@ test.describe('Gallery Loop quick settings', () => {
 			},
 		]);
 		// Every item on one page left nothing to page through.
+		expect((await getLoopAttributes(page)).baseQuery.perPage).toBe(6);
+
+		// The pagination and its count are one step to undo.
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').undo()
+		);
+		expect(await getOutline(page)).toEqual(['item-template']);
+		expect((await getLoopAttributes(page)).baseQuery.perPage).toBe(-1);
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').redo()
+		);
 		expect((await getLoopAttributes(page)).baseQuery.perPage).toBe(6);
 
 		await page.evaluate(() => {

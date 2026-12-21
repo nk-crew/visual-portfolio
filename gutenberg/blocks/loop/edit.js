@@ -37,8 +37,6 @@ import LightboxPanel from './lightbox-panel';
 import PatternSetup, { useLayouts } from './pattern-setup';
 import {
 	ClickPanel,
-	getInnerLock,
-	getNewGalleryLock,
 	LayoutPanel,
 	PaginationControl,
 	useIsLocked,
@@ -743,7 +741,7 @@ function useUnlockedLayout({ attributes: { metadata }, setAttributes }) {
 		__unstableMarkNextChangeAsNotPersistent();
 		setAttributes({
 			metadata: withoutPatternName(metadata),
-			...getNewGalleryLock(),
+			templateLock: 'contentOnly',
 		});
 	}, [
 		isPreview,
@@ -799,7 +797,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 
 		setAttributes({
 			...made.attributes,
-			...getNewGalleryLock(),
+			templateLock: 'contentOnly',
 			startLayout: undefined,
 		});
 		replaceInnerBlocks(clientId, made.blocks);
@@ -928,7 +926,7 @@ export default function BlockEdit(props) {
 	const blockProps = useBlockProps({ className: 'vp-block-loop' });
 	const innerBlocksProps = useInnerBlocksProps(
 		{},
-		{ templateLock: getInnerLock(attributes.templateLock) }
+		{ templateLock: attributes.templateLock }
 	);
 	const isLocked = useIsLocked(clientId);
 

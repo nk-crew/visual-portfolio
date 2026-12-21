@@ -39,7 +39,7 @@ class Test_Class_Abilities_Coverage extends WP_UnitTestCase {
 			'startLayout'           => 'editor setup only, cleared once the layout of an inserter entry is applied',
 			'extensions'            => 'Pro and extensions, through vpf_gallery_ability_apply',
 			'savedLayout'           => 'saved_layout; overrides follow the settings a call changes',
-			'templateLock'          => 'contentOnly on create from WordPress 7.0, as the editor locks a new gallery; update keeps it',
+			'templateLock'          => 'contentOnly on create, as the editor locks a new gallery; update keeps it',
 		),
 		'item-template' => array(
 			// Core offers separate column and row gaps only to a block whose

@@ -439,11 +439,6 @@ class Visual_Portfolio_Gutenberg {
 				'plugin_url'               => visual_portfolio()->plugin_url,
 				'pro'                      => visual_portfolio()->is_pro(),
 				'loop_blocks'              => $loop_blocks,
-
-				// WordPress 7.0 edits a block locked to its content as a
-				// section, behind Edit pattern. Earlier versions would only
-				// hide the gallery's settings, so they keep it unlocked.
-				'loop_sections'            => $loop_blocks && is_wp_version_compatible( '7.0' ),
 				'portfolio_post_type'      => post_type_exists( 'portfolio' ),
 				'loop_sort_options'        => $loop_blocks ? self::get_loop_sort_options() : array(),
 				'loop_source_supports'     => $loop_blocks ? Visual_Portfolio_Get::get_loop_source_supports() : array(),

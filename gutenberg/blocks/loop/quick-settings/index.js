@@ -29,8 +29,7 @@ import {
 	setPagination,
 } from './structure';
 
-const { pro: isProPlugin, loop_sections: hasSections } =
-	window.VPGutenbergVariables;
+const { pro: isProPlugin } = window.VPGutenbergVariables;
 
 const PER_PAGE_ALL = -1;
 const PER_PAGE_DEFAULT = 6;
@@ -41,29 +40,6 @@ const PER_PAGE_DEFAULT = 6;
 const LAYOUTS = ['grid', 'masonry', 'tiles', 'justified'];
 const COLUMN_LAYOUTS = ['grid', 'masonry', 'carousel'];
 const MAX_COLUMN_COUNT = 6;
-
-/**
- * The lock a new gallery starts with: on WordPress 7.0 and later it is a
- * section, edited through its settings, its blocks behind Edit pattern.
- *
- * @return {Object} attributes.
- */
-export function getNewGalleryLock() {
-	return hasSections ? { templateLock: 'contentOnly' } : {};
-}
-
-/**
- * The lock a loop's inner blocks get. A content-only lock is applied only
- * where core edits it as a section.
- *
- * @param {string|boolean} templateLock - attribute of the loop.
- * @return {string|boolean|undefined} lock.
- */
-export function getInnerLock(templateLock) {
-	return 'contentOnly' !== templateLock || hasSections
-		? templateLock
-		: undefined;
-}
 
 /**
  * Whether the blocks of a loop are out of reach: it is a locked section, or it
@@ -441,7 +417,8 @@ export function PaginationControl({ attributes, setBase, clientId }) {
 		(select) => select(blockEditorStore).getBlocks(clientId),
 		[clientId]
 	);
-	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
+	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch(blockEditorStore);
 	const { kind } = getPagination(blocks);
 	const label = __('Pagination', 'visual-portfolio');
 
@@ -459,17 +436,25 @@ export function PaginationControl({ attributes, setBase, clientId }) {
 	const perPage = attributes.baseQuery?.perPage;
 
 	const change = (value) => {
-		replaceInnerBlocks(clientId, setPagination(blocks, value), false);
+		let count;
 
 		if ('none' === value) {
 			// A set of images is shown whole; posts keep their count, the
 			// way a list of the latest few is made.
 			if ('images' === attributes.queryType) {
-				setBase({ perPage: PER_PAGE_ALL });
+				count = PER_PAGE_ALL;
 			}
 		} else if (PER_PAGE_ALL === perPage) {
 			// Every item on one page leaves nothing to page through.
-			setBase({ perPage: PER_PAGE_DEFAULT });
+			count = PER_PAGE_DEFAULT;
+		}
+
+		replaceInnerBlocks(clientId, setPagination(blocks, value), false);
+
+		if (undefined !== count && count !== perPage) {
+			// The count goes with the pagination, in the same step to undo.
+			__unstableMarkNextChangeAsNotPersistent();
+			setBase({ perPage: count });
 		}
 	};
 

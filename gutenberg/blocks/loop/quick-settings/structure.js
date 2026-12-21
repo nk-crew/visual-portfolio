@@ -3,9 +3,11 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	getBlockVariations,
 } from '@wordpress/blocks';
+import isShallowEqual from '@wordpress/is-shallow-equal';
 
 const LOOP = 'visual-portfolio/loop';
 const GROUP = 'core/group';
+const SIDE_LAYOUT = { type: 'flex', flexWrap: 'wrap' };
 export const ITEM_TEMPLATE = 'visual-portfolio/item-template';
 const PAGINATION = 'visual-portfolio/loop-pagination';
 const TRIGGER = 'visual-portfolio/loop-pagination-trigger';
@@ -105,6 +107,24 @@ function getArranged(blocks, controls) {
 }
 
 /**
+ * Whether a group of the row is one the panel made, with nothing set by hand.
+ *
+ * @param {Object} group - core/group block.
+ * @return {boolean} whether it is plain.
+ */
+function isPlainSide(group) {
+	const { layout, ...rest } = group.attributes;
+	const { layout: plainLayout, ...plainRest } = createBlock(GROUP, {
+		layout: SIDE_LAYOUT,
+	}).attributes;
+
+	return (
+		JSON.stringify(layout) === JSON.stringify(plainLayout) &&
+		isShallowEqual(rest, plainRest)
+	);
+}
+
+/**
  * Where the items of a loop are, among its direct children.
  *
  * @param {Array} blocks - inner blocks of the loop.
@@ -186,22 +206,43 @@ export function setControl(blocks, controls, control, isOn) {
 		// One control needs no row, as the plugin's patterns place it.
 		placed = list;
 	} else if (sides.length) {
-		const oldSides = row?.innerBlocks.filter(
-			(inner) => GROUP === inner.name
-		);
-		const children =
-			2 === sides.length
-				? sides.map((side, i) => {
-						const old = oldSides?.[i];
-						const attributes = old?.attributes || {
-							layout: { type: 'flex', flexWrap: 'wrap' },
-						};
+		// A side keeps the group that held its controls, found by what it
+		// holds: its looks and anchor may have been set in Edit pattern.
+		const used = [];
+		const oldSideOf = (side) => {
+			const old = row?.innerBlocks.find(
+				(inner) =>
+					GROUP === inner.name &&
+					!used.includes(inner) &&
+					inner.innerBlocks.some((block) => side.includes(block))
+			);
 
-						return old
-							? { ...old, attributes, innerBlocks: side }
-							: createBlock(GROUP, attributes, side);
-					})
-				: sides[0];
+			if (old) {
+				used.push(old);
+			}
+
+			return old;
+		};
+		let children;
+
+		if (2 === sides.length) {
+			children = sides.map((side) => {
+				const old = oldSideOf(side);
+
+				return old
+					? { ...old, innerBlocks: side }
+					: createBlock(GROUP, { layout: SIDE_LAYOUT }, side);
+			});
+		} else {
+			// One side lines up in the row itself, unless its group was
+			// styled by hand.
+			const old = oldSideOf(sides[0]);
+
+			children =
+				old && !isPlainSide(old)
+					? [{ ...old, innerBlocks: sides[0] }]
+					: sides[0];
+		}
 		let justifyContent = 'right';
 
 		if (2 === sides.length) {

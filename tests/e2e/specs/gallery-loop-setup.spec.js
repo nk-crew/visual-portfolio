@@ -997,6 +997,8 @@ test.describe('Gallery Loop setup', () => {
 						align: 'wide',
 						queryType: 'posts',
 						postsQuery: { source: type },
+						// A section, as every new gallery is.
+						templateLock: 'contentOnly',
 					});
 					expect(getShape(loop.innerBlocks)).toEqual(
 						getShape(
