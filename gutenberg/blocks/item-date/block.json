@@ -24,8 +24,7 @@
 		},
 		"isLink": {
 			"type": "boolean",
-			"default": false,
-			"role": "content"
+			"default": false
 		},
 		"extensions": {
 			"type": "object",

@@ -29,18 +29,15 @@
 		},
 		"prefix": {
 			"type": "string",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"suffix": {
 			"type": "string",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"isLink": {
 			"type": "boolean",
-			"default": false,
-			"role": "content"
+			"default": false
 		},
 		"extensions": {
 			"type": "object",

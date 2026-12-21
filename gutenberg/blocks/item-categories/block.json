@@ -22,8 +22,7 @@
 		},
 		"separator": {
 			"type": "string",
-			"default": ", ",
-			"role": "content"
+			"default": ", "
 		},
 		"limit": {
 			"type": "number",

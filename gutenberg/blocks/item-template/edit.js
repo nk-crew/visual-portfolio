@@ -377,7 +377,7 @@ const MAX_COLUMN_COUNT = 6;
  *
  * @return {Element} component.
  */
-function MinimumColumnWidthControl({ value, onChange }) {
+export function MinimumColumnWidthControl({ value, onChange }) {
 	const label = __('Min. column width', 'visual-portfolio');
 	const [quantity, unit = 'rem'] = parseQuantityAndUnitFromRawValue(value);
 

@@ -37,6 +37,7 @@
 		},
 		"postsQuery": {
 			"type": "object",
+			"role": "content",
 			"default": {
 				"source": "portfolio",
 				"postTypesSet": ["post"],
@@ -59,6 +60,7 @@
 		},
 		"imagesQuery": {
 			"type": "object",
+			"role": "content",
 			"default": {
 				"images": [],
 				"categories": [],
@@ -70,6 +72,7 @@
 		},
 		"sourceQuery": {
 			"type": "object",
+			"role": "content",
 			"default": {}
 		},
 		"lightbox": {
@@ -93,6 +96,10 @@
 		},
 		"savedLayout": {
 			"type": "object"
+		},
+		"templateLock": {
+			"type": ["string", "boolean"],
+			"enum": ["all", "insert", "contentOnly", false]
 		}
 	},
 	"style": "visual-portfolio-block-loop",

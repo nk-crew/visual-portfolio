@@ -35,6 +35,13 @@ import {
 } from './layout-defaults';
 import LightboxPanel from './lightbox-panel';
 import PatternSetup, { useLayouts } from './pattern-setup';
+import {
+	ClickPanel,
+	LayoutPanel,
+	PaginationControl,
+	useIsLocked,
+	VisitorControlsPanel,
+} from './quick-settings';
 import { LayoutStart, SourceStart } from './start';
 
 // The protection Pro adds to a gallery, for an install without it.
@@ -446,7 +453,12 @@ function RandomOrderNotice({ attributes }) {
  * @param {string}   props.clientId      - block client id.
  * @return {Element} component.
  */
-function DisplayPanel({ attributes, setAttributes, clientId }) {
+function DisplayPanel({
+	attributes,
+	setAttributes,
+	clientId,
+	withPagination = false,
+}) {
 	const { baseQuery, queryType, imagesQuery, postsQuery } = attributes;
 	const perPage = baseQuery?.perPage;
 	const imagesCount = imagesQuery?.images?.length || 0;
@@ -461,6 +473,16 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 	const hasOffset =
 		'posts' === queryType &&
 		!['ids', 'custom_query', 'current_query'].includes(postsSource);
+
+	// Beside the choice of pagination, a gallery without one shows a number of
+	// items rather than pages of them.
+	const isUnpaged = useSelect(
+		(select) =>
+			withPagination &&
+			!getLoopPagination(select(blockEditorStore).getBlocks(clientId))
+				.hasPagination,
+		[withPagination, clientId]
+	);
 
 	const setBase = (values) =>
 		setAttributes({ baseQuery: { ...baseQuery, ...values } });
@@ -481,6 +503,20 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 				setAttributes(getResetAllValues(filters));
 			}}
 		>
+			{withPagination && !isCurrentQuery ? (
+				<ToolsPanelItem
+					isShownByDefault
+					label={__('Pagination', 'visual-portfolio')}
+					hasValue={() => false}
+				>
+					<PaginationControl
+						attributes={attributes}
+						setBase={setBase}
+						clientId={clientId}
+					/>
+				</ToolsPanelItem>
+			) : null}
+
 			<ToolsPanelItem
 				isShownByDefault
 				label={__('Items per page', 'visual-portfolio')}
@@ -510,11 +546,28 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 
 						{PER_PAGE_ALL === perPage ? null : (
 							<RangeControl
-								label={__('Items per page', 'visual-portfolio')}
-								help={__(
-									'How many items one page of the gallery carries.',
-									'visual-portfolio'
-								)}
+								label={
+									isUnpaged
+										? __(
+												'Items to show',
+												'visual-portfolio'
+											)
+										: __(
+												'Items per page',
+												'visual-portfolio'
+											)
+								}
+								help={
+									isUnpaged
+										? __(
+												'The gallery shows this many items, and no more.',
+												'visual-portfolio'
+											)
+										: __(
+												'How many items one page of the gallery carries.',
+												'visual-portfolio'
+											)
+								}
 								min={1}
 								max={100}
 								value={perPage}
@@ -526,12 +579,14 @@ function DisplayPanel({ attributes, setAttributes, clientId }) {
 							/>
 						)}
 
-						<PaginationNotice
-							clientId={clientId}
-							perPage={perPage}
-							queryType={queryType}
-							imagesCount={imagesCount}
-						/>
+						{withPagination ? null : (
+							<PaginationNotice
+								clientId={clientId}
+								perPage={perPage}
+								queryType={queryType}
+								imagesCount={imagesCount}
+							/>
+						)}
 
 						<ItemsCountNotice attributes={attributes} />
 
@@ -661,10 +716,12 @@ function withoutPatternName({ patternName, ...metadata } = {}) {
 }
 
 /**
- * Keep a layout unlocked when core inserted it.
+ * Lock a layout core inserted the way a new gallery is locked.
  *
  * The inserter names the pattern on the block it inserts, as core does for any
- * pattern. The name of someone else's pattern stays, along with its lock.
+ * pattern, and core treats the name as the section's. The lock takes its place,
+ * so the gallery shows its own settings rather than a pattern's. The name of
+ * someone else's pattern stays, along with its lock.
  *
  * @param {Object}   props               - block props.
  * @param {Object}   props.attributes    - block attributes.
@@ -682,7 +739,10 @@ function useUnlockedLayout({ attributes: { metadata }, setAttributes }) {
 		}
 
 		__unstableMarkNextChangeAsNotPersistent();
-		setAttributes({ metadata: withoutPatternName(metadata) });
+		setAttributes({
+			metadata: withoutPatternName(metadata),
+			templateLock: 'contentOnly',
+		});
 	}, [
 		isPreview,
 		isOwnLayout,
@@ -735,7 +795,11 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	const choose = (layout) => {
 		const made = buildLayout(layout, attributes);
 
-		setAttributes({ ...made.attributes, startLayout: undefined });
+		setAttributes({
+			...made.attributes,
+			templateLock: 'contentOnly',
+			startLayout: undefined,
+		});
 		replaceInnerBlocks(clientId, made.blocks);
 	};
 
@@ -860,7 +924,11 @@ export default function BlockEdit(props) {
 	);
 
 	const blockProps = useBlockProps({ className: 'vp-block-loop' });
-	const innerBlocksProps = useInnerBlocksProps({});
+	const innerBlocksProps = useInnerBlocksProps(
+		{},
+		{ templateLock: attributes.templateLock }
+	);
+	const isLocked = useIsLocked(clientId);
 
 	// Display block preview if needed.
 	if ('true' === previewExample) {
@@ -896,6 +964,35 @@ export default function BlockEdit(props) {
 					clientId={clientId}
 				/>
 			)}
+			{/* A locked gallery shows the settings people change most, in
+			    the order they set a gallery up: what it shows, how it is laid
+			    out, what visitors can do with it, then what a click opens.
+			    The rest waits behind Edit pattern. */}
+			{isLocked ? (
+				<InspectorControls group="content">
+					<SourcePanel
+						attributes={attributes}
+						setAttributes={setAttributes}
+						clientId={clientId}
+					/>
+					{!attributes.savedLayout?.id && (
+						<LayoutPanel clientId={clientId} />
+					)}
+					<VisitorControlsPanel
+						attributes={attributes}
+						clientId={clientId}
+					/>
+					<DisplayPanel
+						attributes={attributes}
+						setAttributes={setAttributes}
+						clientId={clientId}
+						withPagination
+					/>
+					{!attributes.savedLayout?.id && (
+						<ClickPanel clientId={clientId} />
+					)}
+				</InspectorControls>
+			) : null}
 			{/* The order is the one the core Query block uses, and it is an
 			    argument rather than a habit: what the gallery is made of,
 			    then how it is cut into pages, then what narrows it. */}

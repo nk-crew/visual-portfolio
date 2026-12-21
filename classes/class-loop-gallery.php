@@ -350,6 +350,10 @@ class Visual_Portfolio_Loop_Gallery {
 		$loop['attrs']['block_id'] = self::get_free_block_id( $blocks );
 		$loop['attrs']['queryId']  = self::get_free_query_id( $blocks );
 
+		// As in the editor, a new gallery is a section: its settings in the
+		// sidebar, its blocks behind Edit pattern.
+		$loop['attrs']['templateLock'] = 'contentOnly';
+
 		$before = $loop;
 
 		if ( ! empty( $input['saved_layout'] ) ) {

@@ -16,8 +16,7 @@
 	],
 	"attributes": {
 		"prefix": {
-			"type": "string",
-			"role": "content"
+			"type": "string"
 		},
 		"showAvatar": {
 			"type": "boolean",
@@ -29,19 +28,16 @@
 		},
 		"isLink": {
 			"type": "boolean",
-			"default": false,
-			"role": "content"
+			"default": false
 		},
 		"rel": {
 			"type": "string",
 			"attribute": "rel",
-			"default": "",
-			"role": "content"
+			"default": ""
 		},
 		"linkTarget": {
 			"type": "string",
-			"default": "_self",
-			"role": "content"
+			"default": "_self"
 		},
 		"extensions": {
 			"type": "object",
