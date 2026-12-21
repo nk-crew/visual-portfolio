@@ -603,8 +603,8 @@ class Visual_Portfolio_Assets {
 
 		// Simplebar.
 		if ( apply_filters( 'vpf_enqueue_plugin_simplebar', true ) ) {
-			self::register_style( 'simplebar', 'assets/vendor/simplebar/dist/simplebar.min', array(), '5.3.0' );
-			self::register_script( 'simplebar', 'assets/vendor/simplebar/dist/simplebar.min', array(), '5.3.0' );
+			self::register_style( 'simplebar', 'assets/vendor/simplebar/dist/simplebar.min', array(), '6.3.3' );
+			self::register_script( 'simplebar', 'assets/vendor/simplebar/dist/simplebar.min', array(), '6.3.3' );
 		}
 
 		// Visual Portfolio CSS.

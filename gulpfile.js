@@ -1,8 +1,8 @@
 const path = require('path');
 
 const gulp = require('gulp');
-const zip = require('gulp-zip');
-const del = require('del');
+const zip = require('gulp-zip').default;
+const { deleteAsync } = require('del');
 const { globSync } = require('glob');
 const changeFileContent = require('gulp-change-file-content');
 const yargs = require('yargs');
@@ -122,7 +122,7 @@ gulp.task('bump', (done) => {
 });
 
 gulp.task('zip-clean', () => {
-	return del([
+	return deleteAsync([
 		zipDist,
 		'build',
 		'templates/**/style{,-rtl}.css',

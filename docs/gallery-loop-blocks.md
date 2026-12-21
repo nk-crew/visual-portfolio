@@ -31,29 +31,29 @@ for layouts built with Gallery Loop.
 locks a pattern: `templateLock: "contentOnly"` on the loop makes core treat it
 as a section. A click on a picture, a title or a filter
 selects the gallery, and the sidebar shows what most galleries need, in the
-order a gallery is set up: the source's own settings and *Post filters* for
-posts, *Layout* (grid, masonry, tiles or justified, with columns or slides per
+order a gallery is set up: the source's own settings and _Post filters_ for
+posts, _Layout_ (grid, masonry, tiles or justified, with columns or slides per
 view, the minimum width and maximum count of auto columns, the row height or
 the tiles pattern, the image shape, the gap and a carousel's autoplay),
-*Filters and sort for visitors*, *Display* (pagination and how many items),
-*On click* (what a click on the picture opens, and a new tab for a link),
-*Lightbox* while a picture opens one, and *Protection*, who may see the
-gallery. Core's *Content* list above them names the text shown when nothing is
+_Filters and sort for visitors_, _Display_ (pagination and how many items),
+_On click_ (what a click on the picture opens, and a new tab for a link),
+_Lightbox_ while a picture opens one, and _Protection_, who may see the
+gallery. Core's _Content_ list above them names the text shown when nothing is
 found and the text at the end of the list, so a new gallery's paragraphs carry
 those names. The toolbar keeps the width of the
-gallery, which core leaves out of a section's toolbar. *Edit pattern* in the
-toolbar opens the blocks and the full settings as before, and *Exit pattern*
+gallery, which core leaves out of a section's toolbar. _Edit pattern_ in the
+toolbar opens the blocks and the full settings as before, and _Exit pattern_
 locks them again. The editor's setup, the plugin's patterns and the
 `create-gallery` ability lock a gallery they make; a gallery made earlier stays
 unlocked.
 A gallery inside a pattern of the user's own shows the same settings, since its
 queries carry the `content` role.
 
-*Filters and sort for visitors* puts what it adds in one row above the items:
+_Filters and sort for visitors_ puts what it adds in one row above the items:
 filters at the start, search and sort at the end, wrapping on a narrow screen
 (`blocks/loop/quick-settings/structure.js`). The row is a group of nothing but
 these controls, of one group of one side, or of a group of the start beside a
-group of the end; a group set up in *Edit pattern* keeps its looks. A row of
+group of the end; a group set up in _Edit pattern_ keeps its looks. A row of
 any other shape was built by hand and is left alone. A control that is a direct
 child of the loop, as the plugin's patterns place one, joins the row. A filter
 Pro points at another taxonomy, such as tags, is not the category filter, and
@@ -62,8 +62,8 @@ anywhere else by hand stays where it is, and switching it off removes only it.
 The settings find blocks anywhere in the gallery, but not in a gallery nested
 inside it. Where they find several of one control or pagination, or a
 pagination of no known shape (page numbers are Previous, numbers and Next, in
-that order), they say so and leave the change to *Edit
-pattern*. Switching between Load More and Infinite Scroll changes only the
+that order), they say so and leave the change to _Edit
+pattern_. Switching between Load More and Infinite Scroll changes only the
 trigger, so its own label and styles stay; other changes replace the
 pagination where it is. Every change is one step to undo.
 
@@ -72,7 +72,7 @@ ordering, offsets and manual selections) or a gallery of images managed inside
 the block. Visual Portfolio Pro adds social networks and taxonomy sources to the
 same picker.
 
-A *Custom Query* is kept as its author wrote it, with one exception. When the
+A _Custom Query_ is kept as its author wrote it, with one exception. When the
 user who saves it cannot read other users' private posts, the statuses they may
 not read are dropped, and the query is written again from what a gallery reads
 of it, with the public statuses as its `post_status`. The same holds for a
@@ -86,12 +86,12 @@ user is left alone. The editor previews such a user's query the same way.
 once. The first step of a loop and the sidebar of an emptied gallery take drops
 of files, folders and archives. Both, and the sidebar of a filled gallery, add
 images through one split button (`loop-sources/add-images`): it leads with
-*Upload* on the first step, which takes files and archives, and with *Add media*
-in the sidebar, which opens the Media Library. The first step has a *Media
-Library* button right after it. The menu beside the main button holds the other
-ways: *Upload files or ZIP* in the sidebar, then *Upload folder*, *Insert from
-URL* and the import sources below. A user who cannot upload files gets
-*Insert from URL* alone. An archive is
+_Upload_ on the first step, which takes files and archives, and with _Add media_
+in the sidebar, which opens the Media Library. The first step has a _Media
+Library_ button right after it. The menu beside the main button holds the other
+ways: _Upload files or ZIP_ in the sidebar, then _Upload folder_, _Insert from
+URL_ and the import sources below. A user who cannot upload files gets
+_Insert from URL_ alone. An archive is
 unpacked in the browser, so its size is not bound by the site's upload limit;
 the files inside it and inside nested folders are uploaded one by one, three at
 a time, and join the gallery in the natural order of their paths (`IMG_2`
@@ -100,11 +100,11 @@ before `IMG_10`), whatever order the uploads finish in. System files
 counted and skipped, and so is a file whose name and size match an image the
 gallery already holds, so importing the same folder twice adds nothing. The
 progress shows under the actions until the last file is in, and leaving the
-page meanwhile asks first. A failed file is listed with its reason and *Retry
-failed* sends it again.
+page meanwhile asks first. A failed file is listed with its reason and _Retry
+failed_ sends it again.
 
 **Item image.** On a gallery of images the toolbar of the item image carries
-the two media tools the core Image block has: *Crop* and *Replace*. Both act on
+the two media tools the core Image block has: _Crop_ and _Replace_. Both act on
 the entry of the item in the loop's gallery — the same entry the gallery
 manager edits from the sidebar — so a title, a category, a link or a focal point
 typed into it stays. A crop is saved as a new attachment, the way the core block
@@ -115,8 +115,8 @@ and an upload. A posts loop shows neither: its image is the featured image of
 the post, and belongs to it.
 
 The same toolbar moves the image along the gallery, the way the core Gallery
-moves one of its images: *Move left* and *Move right* swap it with its
-neighbour in the order the gallery is shown, and *Remove from gallery* in the
+moves one of its images: _Move left_ and _Move right_ swap it with its
+neighbour in the order the gallery is shown, and _Remove from gallery_ in the
 options menu takes it out of the gallery and leaves the attachment in the media
 library. The Item Cover block carries the same controls. A gallery sorted by
 date, title or at random has no order of its own, so it offers the removal
@@ -126,9 +126,9 @@ arrows stop at the last image the preview shows, so the image being edited
 stays in sight; the gallery manager in the sidebar moves an image further.
 
 **Format badge.** The Item Image and Item Cover blocks can mark an item that is
-not a still picture. *Format badge* puts the video, audio or gallery icon of the
-classic gallery in a corner of the picture, and *Badge position* picks the
-corner. *Formats* under the switch picks which formats get one, with a checkbox
+not a still picture. _Format badge_ puts the video, audio or gallery icon of the
+classic gallery in a corner of the picture, and _Badge position_ picks the
+corner. _Formats_ under the switch picks which formats get one, with a checkbox
 for each format of the gallery manager that has an icon: the `vpf.loopImageFormats`
 list, so Pro adds Audio and Gallery beside Video. All are checked until one is
 unchecked; `formatBadgeFormats` then holds the formats left, and an empty list
@@ -140,19 +140,19 @@ badge carries the name of the format for screen readers.
 carousel — a block variation each, the way the Group block offers Group, Row,
 Stack and Grid. The editor draws the switcher itself: a row of icons above the
 settings, and an entry in the block switcher of the toolbar. Tiles adds a
-*Pattern* setting once it is the layout: a select of presets, whose toggle shows
+_Pattern_ setting once it is the layout: a select of presets, whose toggle shows
 the pattern in hand as a swatch, and the same catalogue behind a button of the
 block toolbar. A preset is the tiles notation of `layoutTiles` — columns, then
 the width and height of every tile of the repeating pattern, width counted in
 columns and height in column widths. Pro adds an editor of that notation under
 the select: the tiles are drawn on a canvas at the shape the page gives them,
-resized by their handles or by *Width* and *Height*, dragged onto one another to
+resized by their handles or by _Width_ and _Height_, dragged onto one another to
 change places, doubled or removed from a small toolbar over the selected tile.
 
 Columns come in the two shapes the core grid layout offers, and are edited with
-the same controls under the same names. **Auto** asks for a *Min. column width*
-and fits as many columns as the container holds, up to *Max. columns* — zero
-lifts the maximum, and *Fill available space* drops the empty tracks of a row
+the same controls under the same names. **Auto** asks for a _Min. column width_
+and fits as many columns as the container holds, up to _Max. columns_ — zero
+lifts the maximum, and _Fill available space_ drops the empty tracks of a row
 that cannot be filled. **Manual** asks for a count and keeps it. Tiles take
 their columns from the tiles notation, and justified has none.
 
@@ -165,8 +165,8 @@ of the grid. Auto mode is untouched: fitting the container is already what it
 does. The gap is **Block spacing** in the Dimensions panel, like any other block.
 Horizontal is the gap between columns, and between rows as well unless Vertical
 sets one of its own. With only Vertical set, the columns keep the default gap.
-A carousel has one row, so it reads Horizontal alone. With *Responsive styles*
-on, a gap set in the *Tablet* or *Mobile* view applies to that screen alone, on
+A carousel has one row, so it reads Horizontal alone. With _Responsive styles_
+on, a gap set in the _Tablet_ or _Mobile_ view applies to that screen alone, on
 the item template and on the item cover, and so does the cover's padding.
 The blocks inside one item are spaced the way a Group spaces its blocks: the
 theme's block gap between each two, unless a block sets a margin of its own.
@@ -176,8 +176,8 @@ stretch to its height. The block toolbar of a grid aligns them to the top, the
 middle or the bottom of the row instead, as it does for the core Columns block.
 
 Pro lets a manual count answer for one screen at a time, and the screen is the
-one the editor is already previewing: switch the View to *Tablet* or *Mobile*
-with *Responsive styles* on, and the Layout panel carries the count for that
+one the editor is already previewing: switch the View to _Tablet_ or _Mobile_
+with _Responsive styles_ on, and the Layout panel carries the count for that
 screen. A tablet is 782px and narrower, a phone 480px and narrower, unless the
 theme moves the breakpoints in `settings.viewport` of `theme.json` — the count
 applies where the editor previewed it. A screen with no count of its own walks
@@ -187,19 +187,19 @@ Pro the Layout panel of a tablet or phone preview says so, and nothing else.
 
 What a theme overrides in CSS, without touching the markup:
 
-| Property | Meaning |
-|---|---|
-| `--vp-layout-columns` | Column count, or the maximum in auto mode |
-| `--vp-layout-columns-tablet` | Count on a tablet, when Pro set one |
-| `--vp-layout-columns-mobile` | Count on a phone, when Pro set one |
-| `--vp-layout-current-columns` | Columns the layout is drawn with, after narrowing |
-| `--vp-layout-min-column-width` | Minimum column width, auto mode only |
-| `--vp-layout-track` | The `minmax()` track a grid repeats, auto mode only |
-| `--vp-layout-gap` | Block spacing |
-| `--vp-layout-row-gap` | Block spacing between rows, printed only when it differs from the columns |
-| `--vp-layout-gap-tablet`, `--vp-layout-gap-mobile` | Block spacing on that screen, with `vp-has-tablet-gap` or `vp-has-mobile-gap` |
+| Property                                                   | Meaning                                                                                            |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--vp-layout-columns`                                      | Column count, or the maximum in auto mode                                                          |
+| `--vp-layout-columns-tablet`                               | Count on a tablet, when Pro set one                                                                |
+| `--vp-layout-columns-mobile`                               | Count on a phone, when Pro set one                                                                 |
+| `--vp-layout-current-columns`                              | Columns the layout is drawn with, after narrowing                                                  |
+| `--vp-layout-min-column-width`                             | Minimum column width, auto mode only                                                               |
+| `--vp-layout-track`                                        | The `minmax()` track a grid repeats, auto mode only                                                |
+| `--vp-layout-gap`                                          | Block spacing                                                                                      |
+| `--vp-layout-row-gap`                                      | Block spacing between rows, printed only when it differs from the columns                          |
+| `--vp-layout-gap-tablet`, `--vp-layout-gap-mobile`         | Block spacing on that screen, with `vp-has-tablet-gap` or `vp-has-mobile-gap`                      |
 | `--vp-layout-row-gap-tablet`, `--vp-layout-row-gap-mobile` | Block spacing between rows on that screen, with `vp-has-tablet-row-gap` or `vp-has-mobile-row-gap` |
-| `--vp-layout-row-height` | Justified row height |
+| `--vp-layout-row-height`                                   | Justified row height                                                                               |
 
 Auto mode also puts `vp-layout-auto-columns` on the list, and
 `vp-layout-auto-fit` when empty tracks collapse. An aligned grid carries
@@ -232,15 +232,15 @@ Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one
 thing the blocks can do: Grid Rounded, Masonry Reveal, Filtered Portfolio Grid,
 Paged Posts Grid, Carousel Coverflow and Blog Roll. A pattern is a starting
-point and nothing more: everything in it is ordinary blocks, behind *Edit
-pattern* (see the start of this section), from the chooser and from the
+point and nothing more: everything in it is ordinary blocks, behind _Edit
+pattern_ (see the start of this section), from the chooser and from the
 inserter alike. The inserter names the pattern on
 the loop, and the loop drops the name, since core would look up a pattern of
-that name for its section. *Change layout* in the
+that name for its section. _Change layout_ in the
 toolbar of any loop opens the chooser again and replaces its blocks. The loop
 keeps its items per page, its pagination or the lack of one, what its pictures
 open and in which tab (the lightbox when any of them opened it), its filters,
-search and sort as the *Filters and sort for visitors* panel arranges them
+search and sort as the _Filters and sort for visitors_ panel arranges them
 (a gallery without any takes those of the layout), and a name the user gave
 it. A loop with no pictures yet takes its source's click action.
 `update-gallery` with a `layout` keeps the items per page, the click action and
@@ -256,17 +256,17 @@ loop from the block switcher. A gallery becomes an images loop that shows every
 image. It gets masonry when it keeps the proportions of its images and a grid
 otherwise, with the column count of the gallery. A link to the attachment page
 opens the item, and a link to the file opens the lightbox. A gallery where any
-image links to an address of its own gets *Open its link, else in lightbox*, so
+image links to an address of its own gets _Open its link, else in lightbox_, so
 those links stay. The caption of the
 gallery follows the loop as a centred paragraph. An image from outside the
 Media Library is carried by its address; the width and height core stores on an
 image are the size it is shown at, so they are left behind. The transform is
 refused while an image is still uploading. Latest Posts becomes a posts loop with its
 count, order, categories, author and columns, and with item blocks in the order
-core prints them. Its sticky posts are set to *Ignore*, since Latest Posts lists
+core prints them. Its sticky posts are set to _Ignore_, since Latest Posts lists
 by date alone.
 
-A core Query Loop becomes a posts loop too. With *Inherit query from template*,
+A core Query Loop becomes a posts loop too. With _Inherit query from template_,
 Gallery Loop uses the Current Query source. The template's query supplies the
 posts, regardless of the block's saved post type or taxonomy filters. For a
 custom query that lists posts by type, the loop carries over the post type, the
@@ -304,27 +304,27 @@ the plugin, which the white label of Pro may change.
 **Inspector.** The loop sorts its settings the way the core Query block sorts
 its own, in this order:
 
-| Panel | Holds |
-|---|---|
-| Content Source | The source, and the way back to the chooser |
-| Settings | What the source cannot run without. These cannot be hidden |
-| Display | Items per page, offset, and a ceiling on the pages shown |
-| Filters | What narrows the query. Starts empty, opened one option at a time |
-| Lightbox | The title and description sources of the lightbox captions |
+| Panel          | Holds                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Content Source | The source, and the way back to the chooser                       |
+| Settings       | What the source cannot run without. These cannot be hidden        |
+| Display        | Items per page, offset, and a ceiling on the pages shown          |
+| Filters        | What narrows the query. Starts empty, opened one option at a time |
+| Lightbox       | The title and description sources of the lightbox captions        |
 
 A posts loop narrows by authors, a keyword its text contains, formats, sticky
 posts and two exclusions that do not overlap. Visual Portfolio Pro adds a Date
 filter to the same panel, through the `vpf.loopPostsFilterItems` JavaScript
-filter. Settings holds *Excluded Taxonomies* beside *Taxonomies*. The four
+filter. Settings holds _Excluded Taxonomies_ beside _Taxonomies_. The four
 settings the core Query block has as well are stored the way it stores them,
 and are applied where it applies them:
 
-| `postsQuery` key | Legacy option | Applies to |
-|---|---|---|
-| `authors` (user ids) | `posts_authors` | A post type, a post types set and the current query |
-| `formats` (`standard`, `image`, …) | `posts_formats` | A post type and a post types set. `standard` is a post with no format, and formats join by OR |
-| `excludeTaxonomies` (term ids) | `posts_excluded_taxonomies` | A post type and a post types set. Joined to `taxonomies` and `formats` by AND |
-| `sticky` (`''`, `ignore`, `exclude`, `only`) | `posts_sticky` | The Posts source and a post types set that includes posts. `''` includes sticky posts first on the first page, as WordPress does for a set too |
+| `postsQuery` key                             | Legacy option               | Applies to                                                                                                                                     |
+| -------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authors` (user ids)                         | `posts_authors`             | A post type, a post types set and the current query                                                                                            |
+| `formats` (`standard`, `image`, …)           | `posts_formats`             | A post type and a post types set. `standard` is a post with no format, and formats join by OR                                                  |
+| `excludeTaxonomies` (term ids)               | `posts_excluded_taxonomies` | A post type and a post types set. Joined to `taxonomies` and `formats` by AND                                                                  |
+| `sticky` (`''`, `ignore`, `exclude`, `only`) | `posts_sticky`              | The Posts source and a post types set that includes posts. `''` includes sticky posts first on the first page, as WordPress does for a set too |
 
 Formats is offered where the core Query block offers it: for a post type that
 supports post formats, while the theme declares one beside `standard`. Sticky
@@ -332,13 +332,13 @@ posts is offered where posts are queried: the Posts source, or a post types set
 that includes them. A source or a set without posts clears it.
 None of these reaches a manual selection or a custom query.
 
-*Avoid duplicates* hides what the page has already shown — another gallery, or
-the list of a listing page. *Exclude the current post* hides the post being
+_Avoid duplicates_ hides what the page has already shown — another gallery, or
+the list of a listing page. _Exclude the current post_ hides the post being
 viewed, and nothing else. Either, both or neither can be on.
 
 On a single post the page's own list is that post, so the two would otherwise
-be the same switch. The loop leaves that list out when *Exclude the current
-post* is off, which is why it never hides the post on its own. The legacy
+be the same switch. The loop leaves that list out when _Exclude the current
+post_ is off, which is why it never hides the post on its own. The legacy
 gallery has no such switch and keeps the behaviour it always had.
 
 The item template follows the same shape. Its layout is a block variation,
@@ -351,66 +351,66 @@ toolbar alone, beside the editor's own view switchers. The typed width of a
 custom container is asked for in the same toolbar menu.
 
 **Carousel controls.** Everything a carousel is steered with is a block:
-*Carousel Previous Slide*, *Carousel Next Slide*, *Carousel Indicator* — drawn
-as dots, as a bar or as a counter — *Carousel Play and Pause*, and *Carousel
-Thumbnails*. They are usually kept in a *Carousel Navigation* row, which is
+_Carousel Previous Slide_, _Carousel Next Slide_, _Carousel Indicator_ — drawn
+as dots, as a bar or as a counter — _Carousel Play and Pause_, and _Carousel
+Thumbnails_. They are usually kept in a _Carousel Navigation_ row, which is
 where the two carousel patterns put them and where an indicator between two
 arrows reads best — but each of them can be dragged anywhere inside the loop.
 
 Where a control sits decides how it is drawn. Beside the item template it is in
-the flow, below or above the gallery. Dropped *inside* the item template — the
+the flow, below or above the gallery. Dropped _inside_ the item template — the
 row or any single control — it is laid over the slides: the template renders it
 once, after the list and inside the frame the list scrolls in, so an arrow is
 pinned to either edge of the pictures and an indicator to the foot of them. A
-control over the slides is white unless coloured, and gains a *Show on hover*
+control over the slides is white unless coloured, and gains a _Show on hover_
 switch that fades it in while the pointer rests on the carousel (touch screens,
 which have no hover, always show it). The editor draws the same blocks inside
 the item being edited, positioned against the same frame.
 
-The arrows come in two variations — *Chevron* and *Arrow*, switched in the row
+The arrows come in two variations — _Chevron_ and _Arrow_, switched in the row
 of icons above the settings — and three block styles:
-*Plain*, *Outlined* and *Filled* (a dark pill with a white glyph). The indicator
-carries block styles of its own: *Plain*, *Outlined* and *Filled*, the box
+_Plain_, _Outlined_ and _Filled_ (a dark pill with a white glyph). The indicator
+carries block styles of its own: _Plain_, _Outlined_ and _Filled_, the box
 around the dots or the bar. Selecting the row offers the same
 settings and applies them to every arrow and indicator inside it.
 
-The indicator comes in three variations. *Dots* draws one per slide, with a single filled pill that crawls from the dot
+The indicator comes in three variations. _Dots_ draws one per slide, with a single filled pill that crawls from the dot
 it was on to the one it is on - stretching to cover the ground between them and
 gathering itself at the far end, rather than vanishing from one and appearing
 at the other. The dots are the places, the pill is what moves; under autoplay
 the pill is the wait, filling as the delay runs down. It carries
-*Dots at once*: left at zero it draws them all, which is a wall of them for a
+_Dots at once_: left at zero it draws them all, which is a wall of them for a
 gallery of forty, and given a number it shows that many through a window and
 slides the rest under it, with the slide on screen in the middle and the dots at
 either edge shrinking away. Every dot stays in the page — one the window has
-moved past cannot be clicked, but tabbing to it brings it back. *Progress bar*
-draws a single bar. *Can be dragged* is on by default: the bar answers a drag,
+moved past cannot be clicked, but tabbing to it brings it back. _Progress bar_
+draws a single bar. _Can be dragged_ is on by default: the bar answers a drag,
 and the arrow keys, Home and End when focused, which makes it a `slider` rather
 than a `progressbar` — ARIA gives a progress bar no way to set a value. A press
 that never moved travels to where it landed the way an arrow does, rather than
 jumping there. Switched off, the bar only says where the carousel is, and is a
-`progressbar` again. *Counter* is the pair of numbers, the slide
+`progressbar` again. _Counter_ is the pair of numbers, the slide
 on screen and how many there are, and is hidden from screen readers: the arrows
 and the dots already say the same thing. The editor shows it at the first slide,
 with the number of slides on the first page. A carousel with no items shows none
 of its controls on the page, and the editor's counter says why.
 
-*Carousel Play and Pause* stops a carousel that moves on its own and starts it
+_Carousel Play and Pause_ stops a carousel that moves on its own and starts it
 again, which is what WCAG 2.2.2 asks of any motion lasting more than five
 seconds — autoplay pauses under the pointer, but a visitor on a phone or at a
-keyboard had no way to stop it. It carries an *Icon* — pause or stop. Stopping holds the countdown where it
+keyboard had no way to stop it. It carries an _Icon_ — pause or stop. Stopping holds the countdown where it
 was rather than emptying it, the same way the pointer resting on a carousel
 does, so starting again finishes the wait instead of beginning a new one. A
 button beside a carousel with no autoplay, or one a visitor asked less motion
 of, stays switched off like an arrow beside a grid.
 
-*Carousel Thumbnails* is a strip of small pictures, one per slide, that presses
+_Carousel Thumbnails_ is a strip of small pictures, one per slide, that presses
 through to its slide and lights the one on screen; the strip scrolls itself, so
 the current thumbnail is brought into the middle of it and the page never moves.
 In a navigation row it follows the justification of the row, and it is as wide
 as the place it sits in anywhere else.
-It carries a *Height* and an *Aspect ratio*, and two block styles: *Plain*, a
-ring around the current thumbnail, and *Dimmed*, where everything else steps
+It carries a _Height_ and an _Aspect ratio_, and two block styles: _Plain_, a
+ring around the current thumbnail, and _Dimmed_, where everything else steps
 back instead. A finger drags the strip because it is a scroll container; a
 mouse drags it because the strip is handed to the same library the carousel
 uses, which is already on the page. **Load More** and infinite scroll extend the
@@ -426,31 +426,31 @@ A control is rendered switched off and stays that way until a carousel is
 running under it, so one that ended up beside a grid — or on a page whose module
 never loaded — never appears.
 
-*Container width* holds the slides to a width while the carousel itself keeps
+_Container width_ holds the slides to a width while the carousel itself keeps
 the full one, so a full-width gallery starts where the text above it does. It is
 switched in the toolbar of the item template, in the menu and the words the
-editor uses for the width of any block — *None* is the content width, then
-*Wide width*, *Full width* and *Custom*, whose width is typed in the menu.
+editor uses for the width of any block — _None_ is the content width, then
+_Wide width_, _Full width_ and _Custom_, whose width is typed in the menu.
 
-The carousel panel of the item template carries the rest: *Effect*, *Autoplay*
-with its mode (slide by slide, or a marquee with Pro) and its delay, *Repeat*,
-*Peek* (never more than a quarter of the carousel), *Slides per step* (never
+The carousel panel of the item template carries the rest: _Effect_, _Autoplay_
+with its mode (slide by slide, or a marquee with Pro) and its delay, _Repeat_,
+_Peek_ (never more than a quarter of the carousel), _Slides per step_ (never
 more than the screen shows; zero moves a whole screen at a time, and a swipe
-comes to rest on the same frames an arrow does), *Slide height* and *Blocks
-fill the slide*, *Fade the edges*, *Slide width from content* and *Free
-scrolling*.
+comes to rest on the same frames an arrow does), _Slide height_ and _Blocks
+fill the slide_, _Fade the edges_, _Slide width from content_ and _Free
+scrolling_.
 
 **Controls.** Filter, sort and pagination are server-rendered links and forms.
 With JavaScript they swap the gallery in place; without it they work as ordinary
 page loads. Both paths land on the same URL.
 
-*Display as* shows the filter as Buttons, its links, or as a Dropdown, a select;
-the sort has a *Display as dropdown* toggle. The filter starts as buttons and the
+_Display as_ shows the filter as Buttons, its links, or as a Dropdown, a select;
+the sort has a _Display as dropdown_ toggle. The filter starts as buttons and the
 sort as a dropdown, which is how both looked before the setting existed. Display
 as is a setting rather than a block style, since it changes the markup; block
-styles such as Fill only restyle it. *Label* names the filter for screen readers
-and is the prompt of its dropdown; empty, they say *Category filter* and *Select
-category*. *Order* sorts the terms by name or by the number of items they hold,
+styles such as Fill only restyle it. _Label_ names the filter for screen readers
+and is the prompt of its dropdown; empty, they say _Category filter_ and _Select
+category_. _Order_ sorts the terms by name or by the number of items they hold,
 behind "All", or keeps the order they are arranged in, the default. A filter shown as a dropdown keeps its items. The editor lists
 them under the select while the filter is selected, so labels, order and the Hide
 option still apply. Item styles do not, since an option holds text only. An item hidden on some screen sizes is hidden with CSS, which the native
@@ -465,8 +465,8 @@ Filter or Search. The editor identifies controls that the source does not
 support. Without Pro, both sources show the No Results block.
 
 **Query Total.** The Gallery Query Total block says how many items the loop
-found, as *12 items*, or which of them are on screen, as *Displaying 1 – 6 of
-12*. It counts the loop's own query with the filter, the sort and the search the
+found, as _12 items_, or which of them are on screen, as _Displaying 1 – 6 of
+12_. It counts the loop's own query with the filter, the sort and the search the
 visitor chose, and is swapped with the loop. Load More stretches the range over
 the items it adds. It reads the count the query already made, so it costs no
 query of its own. A source that does not report how many items it has, which is
@@ -488,7 +488,7 @@ A new search starts at page one and keeps the filter and the sort. Without
 JavaScript the field submits as an ordinary form. The search itself comes with
 Pro: without it the block renders nothing on the page, and the editor says so
 with a link to Pro. Social and taxonomy sources cannot be searched, and the
-block renders nothing there either. *Placeholder* and *Label* set the text in
+block renders nothing there either. _Placeholder_ and _Label_ set the text in
 the field and the name screen readers announce.
 
 When the last Load More takes the trigger away from a visitor who pressed it,
@@ -498,7 +498,7 @@ leaves the focus where it is.
 
 **From the legacy blocks.** Visual Portfolio (Legacy) and Visual Portfolio Saved
 Layout (Legacy) turn into a Gallery Loop from the block switcher, the way a
-core Gallery or Query Loop does: *Gallery Loop* in the list of blocks to
+core Gallery or Query Loop does: _Gallery Loop_ in the list of blocks to
 transform to, with a preview of the result. The loop keeps the source and its query, the number of
 items per page, the layout with its columns, tiles pattern or carousel
 settings, the gap, the skin, the click action and the lightbox captions, the
@@ -515,7 +515,7 @@ and are left behind: the mouse wheel, speed, dynamic dots, sticky free mode,
 pause on hover and minimum height of a slider, the horizontal order of a
 masonry, the scroll to the top of a paged pagination, the pagination style,
 the icon, the hover overlay and the hover zoom of the Classic skin (Pro keeps the zoom), the tint Emerge puts over
-the picture, the hover color of links, and *Stretch*. A Read More shown only for posts
+the picture, the hover color of links, and _Stretch_. A Read More shown only for posts
 with a More tag becomes one shown on every item. Custom CSS becomes the loop's
 own custom CSS, with `selector` written as `&`; rules that name the classes of
 the legacy markup match nothing in the loop, and WordPress removes the CSS when
@@ -599,33 +599,33 @@ from block context; none of them queries anything.
 
 ### From the loop
 
-| Key | Type | Meaning |
-|---|---|---|
-| `vp/blockId` | string | Id of the loop, also its router region |
-| `vp/queryId` | number | Id the URL parameters are named after |
-| `vp/queryType` | string | Selected source (`posts`, `images`, or a registered one) |
-| `vp/baseQuery` | object | `perPage`, `maxPages`, and `maxPagesLimit`, the ceiling on the pages shown |
-| `vp/postsQuery` / `vp/imagesQuery` | object | Settings of the built-in sources |
-| `vp/sourceQuery` | object | Settings of any other source |
-| `vp/lightbox` | object | Caption sources of the lightbox, `titleSource` and `descriptionSource` |
+| Key                                | Type   | Meaning                                                                    |
+| ---------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `vp/blockId`                       | string | Id of the loop, also its router region                                     |
+| `vp/queryId`                       | number | Id the URL parameters are named after                                      |
+| `vp/queryType`                     | string | Selected source (`posts`, `images`, or a registered one)                   |
+| `vp/baseQuery`                     | object | `perPage`, `maxPages`, and `maxPagesLimit`, the ceiling on the pages shown |
+| `vp/postsQuery` / `vp/imagesQuery` | object | Settings of the built-in sources                                           |
+| `vp/sourceQuery`                   | object | Settings of any other source                                               |
+| `vp/lightbox`                      | object | Caption sources of the lightbox, `titleSource` and `descriptionSource`     |
 
 A block inside an item receives these as well, on the page as in the editor.
 
 ### From the item template
 
-| Key | Type | Meaning |
-|---|---|---|
-| `vp/layoutType` | string | `grid`, `masonry`, `tiles`, `justified`, `carousel` |
-| `vp/layoutColumns` | number | Columns on the widest viewport |
+| Key                | Type   | Meaning                                             |
+| ------------------ | ------ | --------------------------------------------------- |
+| `vp/layoutType`    | string | `grid`, `masonry`, `tiles`, `justified`, `carousel` |
+| `vp/layoutColumns` | number | Columns on the widest viewport                      |
 
 ### From the filter and the pagination
 
-| Key | Type | Meaning |
-|---|---|---|
-| `vp/showCount` | boolean | The filter items print the count of their term |
+| Key                    | Type    | Meaning                                        |
+| ---------------------- | ------- | ---------------------------------------------- |
+| `vp/showCount`         | boolean | The filter items print the count of their term |
 | `vp/displayAsDropdown` | boolean | The filter items render as options of a select |
-| `vp/showLabel` | boolean | Previous and Next print their label |
-| `vp/showArrow` | boolean | Previous and Next print their arrow |
+| `vp/showLabel`         | boolean | Previous and Next print their label            |
+| `vp/showArrow`         | boolean | Previous and Next print their arrow            |
 
 ### Per item
 
@@ -664,26 +664,26 @@ it reads — no hook involved:
 
 ### The loop pipeline
 
-| Hook | Signature | Purpose |
-|---|---|---|
-| `vpf_before_loop_items` | action `( $options )` | Per-render setup |
-| `vpf_after_loop_items` | action `( $options )` | Per-render teardown |
-| `vpf_loop_items` | filter `( $result, $options )` | Post-process `{ items, max_pages, found_items, per_page, start_page, options }`. `found_items` is the count over all pages, or null where the source does not say, and Query Total prints nothing then. A source that knows its count sets it here |
-| `vpf_loop_item_context` | filter `( $context, $item, $options )` | Add context keys to one item |
-| `vpf_loop_custom_output` | filter `( false\|string, $options, $block )` | A truthy string replaces the item template output before any item is rendered. Content protection uses this. The legacy `vpf_custom_output` runs only for legacy galleries |
-| `vpf_loop_sort_options` | filter `( $options, $loop_options )` | Sort options a loop offers, `slug => label` |
-| `vpf_loop_search` | filter `( false, $options )` | Whether an extension applies the visitor search of a loop. Until one returns true the term reaches no query. The search block renders nothing by itself either way, see below |
-| `vpf_loop_source_supports` | filter `( $supports )` | Which controls each source leaves out, `queryType => array( 'sort'\|'filter'\|'search' => bool )`. A control missing from the map is supported. The sort and filter blocks render nothing where it is false, the search block reads the loop's `content_source` instead, and the editor reads the same map for its note |
-| `vpf_loop_tiles_presets` | filter `( $presets )` | Tiles notations offered in the editor |
-| `vpf_carousel_effects` | filter `( $effects )` | Carousel effects the item template offers, `name => settings`. See below |
-| `vpf_item_cover_effects` | filter `( $effects )` | Effects the item cover offers, a list of names. The cover gets the class `vp-effect-{name}`, so an effect is a stylesheet and this name; a saved effect not in the list is drawn as `fade` |
-| `vpf_item_meta_types` | filter `( $types )` | Types the item meta block offers, `name => array( 'context', 'text', 'icon' )`: the context key the value comes in, `callable( $value, $attributes )` returning its unescaped text, and the path to an SVG file. See below |
-| `vpf_loop_popup_enqueue` | action | Fires once on a page where a loop opens the lightbox: where what extends the lightbox loads its assets |
-| `vpf_loop_item_picture` | filter `( $picture, $context, $attributes, $block_name, $img_attr )` | The picture of an item image or item cover, before its overlay and link: where media beside the image goes. An item without an image comes in empty and may leave with a picture, cropped by the `img` attributes of the block |
-| `vpf_loop_item_click_attributes` | filter `( $attributes, $action, $context )` | The link an item block renders for a click action an extension added; without `href` the item links to its own address |
-| `vpf_rest_loop_items_source_configs` | filter `( $configs, $params )` | Allow-list of source parameters the editor preview endpoint accepts, keyed by content source |
-| `vpf_rest_filter_items_source_configs` | filter `( $configs, $params )` | The same allow-list for the endpoint that lists the terms of the filter block in the editor. It starts from the answer of `vpf_rest_loop_items_source_configs`, and a source missing from it gets the "All" item alone |
-| `vpf_rest_filter_terms` | filter `( $terms, $extensions, $options )` | The terms that endpoint lists, from the filter block's `extensions`, in the shape `Visual_Portfolio_Filter_Terms::get()` returns. Runs under the endpoint's read restrictions, so an extension's own queries read only what the editor may |
+| Hook                                   | Signature                                                            | Purpose                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vpf_before_loop_items`                | action `( $options )`                                                | Per-render setup                                                                                                                                                                                                                                                                                                        |
+| `vpf_after_loop_items`                 | action `( $options )`                                                | Per-render teardown                                                                                                                                                                                                                                                                                                     |
+| `vpf_loop_items`                       | filter `( $result, $options )`                                       | Post-process `{ items, max_pages, found_items, per_page, start_page, options }`. `found_items` is the count over all pages, or null where the source does not say, and Query Total prints nothing then. A source that knows its count sets it here                                                                      |
+| `vpf_loop_item_context`                | filter `( $context, $item, $options )`                               | Add context keys to one item                                                                                                                                                                                                                                                                                            |
+| `vpf_loop_custom_output`               | filter `( false\|string, $options, $block )`                         | A truthy string replaces the item template output before any item is rendered. Content protection uses this. The legacy `vpf_custom_output` runs only for legacy galleries                                                                                                                                              |
+| `vpf_loop_sort_options`                | filter `( $options, $loop_options )`                                 | Sort options a loop offers, `slug => label`                                                                                                                                                                                                                                                                             |
+| `vpf_loop_search`                      | filter `( false, $options )`                                         | Whether an extension applies the visitor search of a loop. Until one returns true the term reaches no query. The search block renders nothing by itself either way, see below                                                                                                                                           |
+| `vpf_loop_source_supports`             | filter `( $supports )`                                               | Which controls each source leaves out, `queryType => array( 'sort'\|'filter'\|'search' => bool )`. A control missing from the map is supported. The sort and filter blocks render nothing where it is false, the search block reads the loop's `content_source` instead, and the editor reads the same map for its note |
+| `vpf_loop_tiles_presets`               | filter `( $presets )`                                                | Tiles notations offered in the editor                                                                                                                                                                                                                                                                                   |
+| `vpf_carousel_effects`                 | filter `( $effects )`                                                | Carousel effects the item template offers, `name => settings`. See below                                                                                                                                                                                                                                                |
+| `vpf_item_cover_effects`               | filter `( $effects )`                                                | Effects the item cover offers, a list of names. The cover gets the class `vp-effect-{name}`, so an effect is a stylesheet and this name; a saved effect not in the list is drawn as `fade`                                                                                                                              |
+| `vpf_item_meta_types`                  | filter `( $types )`                                                  | Types the item meta block offers, `name => array( 'context', 'text', 'icon' )`: the context key the value comes in, `callable( $value, $attributes )` returning its unescaped text, and the path to an SVG file. See below                                                                                              |
+| `vpf_loop_popup_enqueue`               | action                                                               | Fires once on a page where a loop opens the lightbox: where what extends the lightbox loads its assets                                                                                                                                                                                                                  |
+| `vpf_loop_item_picture`                | filter `( $picture, $context, $attributes, $block_name, $img_attr )` | The picture of an item image or item cover, before its overlay and link: where media beside the image goes. An item without an image comes in empty and may leave with a picture, cropped by the `img` attributes of the block                                                                                          |
+| `vpf_loop_item_click_attributes`       | filter `( $attributes, $action, $context )`                          | The link an item block renders for a click action an extension added; without `href` the item links to its own address                                                                                                                                                                                                  |
+| `vpf_rest_loop_items_source_configs`   | filter `( $configs, $params )`                                       | Allow-list of source parameters the editor preview endpoint accepts, keyed by content source                                                                                                                                                                                                                            |
+| `vpf_rest_filter_items_source_configs` | filter `( $configs, $params )`                                       | The same allow-list for the endpoint that lists the terms of the filter block in the editor. It starts from the answer of `vpf_rest_loop_items_source_configs`, and a source missing from it gets the "All" item alone                                                                                                  |
+| `vpf_rest_filter_terms`                | filter `( $terms, $extensions, $options )`                           | The terms that endpoint lists, from the filter block's `extensions`, in the shape `Visual_Portfolio_Filter_Terms::get()` returns. Runs under the endpoint's read restrictions, so an extension's own queries read only what the editor may                                                                              |
 
 ### The query
 
@@ -749,7 +749,7 @@ and `sort_items()`, which merge the saved items with the terms and sort them.
 
 Three of them need a word for sources that are neither posts nor images:
 
-- **`vpf_custom_query_result`** answers for the items *and* for the page count.
+- **`vpf_custom_query_result`** answers for the items _and_ for the page count.
   The front-end pagination blocks use the page count from the item query.
   The `get_max_pages` REST route calls
   `Visual_Portfolio_Get::calculate_max_pages()` separately, which also reads
@@ -758,40 +758,40 @@ Three of them need a word for sources that are neither posts nor images:
   that survive on the way to the page count. Options a source maps its
   `sourceQuery` into are stripped unless they are registered here:
 
-  ```php
-  add_filter(
-      'vpf_allowed_max_pages_params',
-      function ( $config ) {
-          $config['acme_account'] = array( 'string', '' );
-          $config['acme_count']   = array( 'number', 0 );
+    ```php
+    add_filter(
+        'vpf_allowed_max_pages_params',
+        function ( $config ) {
+            $config['acme_account'] = array( 'string', '' );
+            $config['acme_count']   = array( 'number', 0 );
 
-          return $config;
-      }
-  );
-  ```
+            return $config;
+        }
+    );
+    ```
 
-  Entries are `option => type` or `option => array( type, default )`, where the
-  type is `string`, `number`, `boolean` or `array`. Send the modern query
-  attributes to `get_max_pages`. The allow-list applies to the options after
-  conversion to the legacy format.
+    Entries are `option => type` or `option => array( type, default )`, where the
+    type is `string`, `number`, `boolean` or `array`. Send the modern query
+    attributes to `get_max_pages`. The allow-list applies to the options after
+    conversion to the legacy format.
 - **`vpf_loop_only_options`** registers options without a legacy control.
   `Visual_Portfolio_Get::get_options()` resolves legacy controls and reads
   supplied values for registered loop-only options:
 
-  ```php
-  add_filter(
-      'vpf_loop_only_options',
-      function ( $options ) {
-          $options['acme_account'] = 'text';
+    ```php
+    add_filter(
+        'vpf_loop_only_options',
+        function ( $options ) {
+            $options['acme_account'] = 'text';
 
-          return $options;
-      }
-  );
-  ```
+            return $options;
+        }
+    );
+    ```
 
-  Entries are `option => type`, where the type is `ids`, `slugs`, `text`,
-  `boolean` or `number` and names the sanitizer the value passes through on the
-  way in.
+    Entries are `option => type`, where the type is `ids`, `slugs`, `text`,
+    `boolean` or `number` and names the sanitizer the value passes through on the
+    way in.
 
 ### Settings of an extension
 
@@ -830,7 +830,7 @@ panel for the watermark. A trigger set to infinite scroll has an Infinite Scroll
 panel for loading on startup, pausing every few pages and the threshold
 distance.
 
-The *Filters and sort for visitors* panel of a locked gallery lists the controls of
+The _Filters and sort for visitors_ panel of a locked gallery lists the controls of
 `vpf.loopQuickControls`, filtered with `{ queryType }`: entries `{ name, label,
 help, blockName, side, create(), isMatch( block ), supports, sources, teaser }`
 (`blocks/loop/quick-settings/index.js`). `side` is `start` for a filter and
@@ -950,7 +950,7 @@ it, and it keeps the control.
 `repeat` says whether the effect can be run round in a loop, and is `true`
 unless the effect says otherwise. The loop is carried by moving the slides one
 end has run out of to the other, so an effect that pins its slides in place —
-a deck — has nothing to move: with `repeat: false` on both sides the *Repeat*
+a deck — has nothing to move: with `repeat: false` on both sides the _Repeat_
 setting is left out of the page and the control is greyed with the reason. A
 carousel whose slides all fit the frame is left out of the loop whatever the
 effect. Reuse Carousel measures that again when the viewport or slide
@@ -963,7 +963,7 @@ leaves Repeat out when the block itself is RTL on an LTR page.
 `peek` says whether the effect leaves an edge for a slide of the next one to
 show at, and is `true` unless the effect says otherwise. An effect that lays
 the slides out itself (cover flow turns them about the middle, fade and a deck
-hold them over the frame) has none, so with `peek: false` a saved *Peek* is
+hold them over the frame) has none, so with `peek: false` a saved _Peek_ is
 left out of the page and the control is greyed with the reason.
 
 The list is given the classes `vp-carousel-effect` and `vp-carousel-acme-flip`,
@@ -995,14 +995,14 @@ leaves is nothing.
 
 Autoplay has two modes. Slide by slide holds each slide for the delay. A
 marquee moves the carousel on without stopping, and is Pro's: the free editor
-offers it as a disabled "Marquee (Pro)" option of the *Mode* select, and the
+offers it as a disabled "Marquee (Pro)" option of the _Mode_ select, and the
 free plugin has no code that runs one. Choosing it keeps `extensions.marquee`
 on the item template, an object whose settings belong to the extension, turns
-*Repeat* on, and puts `vpf.itemTemplateMarqueeControls` (`null`, `{ attributes,
+_Repeat_ on, and puts `vpf.itemTemplateMarqueeControls` (`null`, `{ attributes,
 setAttributes }`) where the delay was. The page runs it through the autoplay
 events below.
 
-`vpf.carouselAutoplayModes` filters the options of the *Mode* select, `step` and
+`vpf.carouselAutoplayModes` filters the options of the _Mode_ select, `step` and
 `marquee`, each `{ label, value, disabled }`. An option set to `disabled` cannot
 be chosen, and a carousel that already uses it keeps it.
 
@@ -1091,7 +1091,7 @@ Settings asks the server to fetch the file (`POST /wp/v2/media` with `url`) and
 moves the entry to the new attachment, keeping everything typed into it. An
 entry whose attachment was deleted keeps its `id` and stays a No Image item.
 
-**Import sources.** The menu beside *Upload* and *Add media* lists the sources of
+**Import sources.** The menu beside _Upload_ and _Add media_ lists the sources of
 the `vpf.galleryImportSources` JavaScript filter after its own items. It is given an
 empty array and `{ clientId }`, and returns `{ name, label, icon, render }`
 entries. Once one is picked the menu mounts `render` as a component with
@@ -1137,16 +1137,16 @@ REST API, the WordPress MCP Adapter and the agents behind it (Claude, Cursor,
 any MCP client) can call it, always as the logged-in user and only within
 that user's capabilities.
 
-| Ability | Permission | What it does |
-| --- | --- | --- |
-| `visual-portfolio/get-gallery-options` | `edit_posts` | Lists the layouts (the patterns registered for `visual-portfolio/loop`), the sources and the settings. |
-| `visual-portfolio/list-galleries` | `edit_posts` | Lists the loops in posts, pages and templates the user can edit. |
-| `visual-portfolio/find-images` | `upload_files` | Finds Media Library images by words and upload date, to use as a gallery's images. |
-| `visual-portfolio/find-posts` | `edit_posts` | Finds published posts of a type by words and terms. |
-| `visual-portfolio/find-terms` | `edit_posts` | Finds public terms by taxonomy and words. |
-| `visual-portfolio/get-gallery` | `edit_post` | Reads one loop. |
-| `visual-portfolio/create-gallery` | `edit_post`, or creating a page or a post | Adds a loop built from a layout to a post, or to a new draft: a page, or a post for a user who cannot create pages. |
-| `visual-portfolio/update-gallery` | `edit_post` | Changes the Saved Layout, layout, source, settings or images of a loop. |
+| Ability                                | Permission                                | What it does                                                                                                        |
+| -------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `visual-portfolio/get-gallery-options` | `edit_posts`                              | Lists the layouts (the patterns registered for `visual-portfolio/loop`), the sources and the settings.              |
+| `visual-portfolio/list-galleries`      | `edit_posts`                              | Lists the loops in posts, pages and templates the user can edit.                                                    |
+| `visual-portfolio/find-images`         | `upload_files`                            | Finds Media Library images by words and upload date, to use as a gallery's images.                                  |
+| `visual-portfolio/find-posts`          | `edit_posts`                              | Finds published posts of a type by words and terms.                                                                 |
+| `visual-portfolio/find-terms`          | `edit_posts`                              | Finds public terms by taxonomy and words.                                                                           |
+| `visual-portfolio/get-gallery`         | `edit_post`                               | Reads one loop.                                                                                                     |
+| `visual-portfolio/create-gallery`      | `edit_post`, or creating a page or a post | Adds a loop built from a layout to a post, or to a new draft: a page, or a post for a user who cannot create pages. |
+| `visual-portfolio/update-gallery`      | `edit_post`                               | Changes the Saved Layout, layout, source, settings or images of a loop.                                             |
 
 A gallery is addressed by `post_id` and `gallery_id`, the loop's `block_id`. A
 loop saved without one, or with one an earlier loop of the post already holds,
@@ -1289,12 +1289,12 @@ without any change here.
 
 ## Interactivity stores
 
-| Store | Module | What it does |
-|---|---|---|
-| `visual-portfolio/loop` | `build/gutenberg/blocks/loop/view.js` | Navigation of the whole family: `actions.navigate`, `actions.navigateTo`, `actions.loadMore`, `callbacks.observeInfinite`, `state.isLoading`, `state.ariaLiveMessage`, `state.isEnhanced` |
-| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/layouts-view.js` | Justified and masonry layouts |
-| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/view.js` | Carousel layout and controls (`actions.carouselPrev`, `actions.carouselNext`, `actions.carouselGoTo`, `actions.carouselAutoplayToggle`) |
-| `visual-portfolio/item-cover` | `build/gutenberg/blocks/item-cover/view.js` | The `fly` effect only |
+| Store                            | Module                                                 | What it does                                                                                                                                                                              |
+| -------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `visual-portfolio/loop`          | `build/gutenberg/blocks/loop/view.js`                  | Navigation of the whole family: `actions.navigate`, `actions.navigateTo`, `actions.loadMore`, `callbacks.observeInfinite`, `state.isLoading`, `state.ariaLiveMessage`, `state.isEnhanced` |
+| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/layouts-view.js` | Justified and masonry layouts                                                                                                                                                             |
+| `visual-portfolio/item-template` | `build/gutenberg/blocks/item-template/view.js`         | Carousel layout and controls (`actions.carouselPrev`, `actions.carouselNext`, `actions.carouselGoTo`, `actions.carouselAutoplayToggle`)                                                   |
+| `visual-portfolio/item-cover`    | `build/gutenberg/blocks/item-cover/view.js`            | The `fly` effect only                                                                                                                                                                     |
 
 Compose onto a namespace with another `store()` call, and **add** actions rather
 than replace the ones already there. Pro adds `actions.search` to
@@ -1338,30 +1338,30 @@ A loop has a gallery instance with `$item`, `uid`, `options`, `isPreview()` and
 on the loop wrapper. Each event's `detail` array contains the arguments in
 the order shown.
 
-| DOM event | jQuery event | Arguments |
-| --- | --- | --- |
-| `vp-before-init-popup` | `beforeInitPopup` | `[gallery, options, slides, start]` |
-| `vp-init-popup` | `initPopup` | `[gallery, options, slides, start, lightbox]` |
-| `vp-before-change-popup` | `beforeChangePopup` | `[gallery, lightbox, change]` |
-| `vp-after-change-popup` | `afterChangePopup` | `[gallery, lightbox, change]` |
-| `vp-before-close-popup` | `beforeClosePopup` | `[gallery, lightbox, close]` |
-| `vp-destroy-popup` | `destroyPopup` | `[gallery, lightbox, closed]` |
+| DOM event                | jQuery event        | Arguments                                     |
+| ------------------------ | ------------------- | --------------------------------------------- |
+| `vp-before-init-popup`   | `beforeInitPopup`   | `[gallery, options, slides, start]`           |
+| `vp-init-popup`          | `initPopup`         | `[gallery, options, slides, start, lightbox]` |
+| `vp-before-change-popup` | `beforeChangePopup` | `[gallery, lightbox, change]`                 |
+| `vp-after-change-popup`  | `afterChangePopup`  | `[gallery, lightbox, change]`                 |
+| `vp-before-close-popup`  | `beforeClosePopup`  | `[gallery, lightbox, close]`                  |
+| `vp-destroy-popup`       | `destroyPopup`      | `[gallery, lightbox, closed]`                 |
 
 Gallery Loop with an older Pro version uses the events of the viewer selected
 in Settings.
 
-| DOM event | jQuery event | Arguments |
-| --- | --- | --- |
-| `vp-before-init-fancybox` | `beforeInitFancybox` | `[gallery, options, items, start]` |
-| `vp-init-fancybox` | `initFancybox` | `[gallery, options, items, start, fancybox]` |
-| `vp-before-show-fancybox` | `beforeShowFancybox` | `[gallery, fancybox, slide]` |
-| `vp-after-show-fancybox` | `afterShowFancybox` | `[gallery, fancybox, slide]` |
-| `vp-before-close-fancybox` | `beforeCloseFancybox` | `[gallery, options, rawItems, fancybox]` |
-| `vp-before-init-photo-swipe` | `beforeInitPhotoSwipe` | `[gallery, options, items, start, photoSwipe]` |
-| `vp-init-photo-swipe` | `initPhotoSwipe` | `[gallery, options, items, start, photoSwipe]` |
-| `vp-before-change-photo-swipe` | `beforeChangePhotoSwipe` | `[gallery, slideContext, photoSwipe]` |
-| `vp-after-change-photo-swipe` | `afterChangePhotoSwipe` | `[gallery, slideContext, photoSwipe]` |
-| `vp-before-close-photo-swipe` | `beforeClosePhotoSwipe` | `[gallery, options, rawItems, photoSwipe]` |
+| DOM event                      | jQuery event             | Arguments                                      |
+| ------------------------------ | ------------------------ | ---------------------------------------------- |
+| `vp-before-init-fancybox`      | `beforeInitFancybox`     | `[gallery, options, items, start]`             |
+| `vp-init-fancybox`             | `initFancybox`           | `[gallery, options, items, start, fancybox]`   |
+| `vp-before-show-fancybox`      | `beforeShowFancybox`     | `[gallery, fancybox, slide]`                   |
+| `vp-after-show-fancybox`       | `afterShowFancybox`      | `[gallery, fancybox, slide]`                   |
+| `vp-before-close-fancybox`     | `beforeCloseFancybox`    | `[gallery, options, rawItems, fancybox]`       |
+| `vp-before-init-photo-swipe`   | `beforeInitPhotoSwipe`   | `[gallery, options, items, start, photoSwipe]` |
+| `vp-init-photo-swipe`          | `initPhotoSwipe`         | `[gallery, options, items, start, photoSwipe]` |
+| `vp-before-change-photo-swipe` | `beforeChangePhotoSwipe` | `[gallery, slideContext, photoSwipe]`          |
+| `vp-after-change-photo-swipe`  | `afterChangePhotoSwipe`  | `[gallery, slideContext, photoSwipe]`          |
+| `vp-before-close-photo-swipe`  | `beforeClosePhotoSwipe`  | `[gallery, options, rawItems, photoSwipe]`     |
 
 When jQuery is present, the loop triggers the corresponding `.vpf` and
 `.vpf-uid-<uid>` events with the same arguments before dispatching the DOM event.
@@ -1449,23 +1449,23 @@ context of the loop the call runs in, so `ref` belongs to that same loop.
 The carousel takes commands as DOM events on the list element of an item
 template:
 
-| Event | Payload |
-|---|---|
-| `vp-carousel-go-to` | `detail.index` selects a zero-based slide index. Optional `detail.behavior: 'instant'` moves the carousel to that slide's resting position before `dispatchEvent()` returns and cancels any smooth move in progress. Omit `behavior` for the default smooth scroll, which respects reduced motion. |
-| `vp-carousel-step` | a control requested a move; restart the autoplay countdown |
-| `vp-carousel-autoplay` | `detail.playing` — `false` holds autoplay, `true` releases it |
-| `vp-carousel-place` | `detail.position` — a scroll position on a repeating carousel, applied at once; written back as the resulting scroll position |
-| `vp-carousel-autoplay-take` | the autoplay stops moving the carousel and hands each frame to the script that took it |
+| Event                       | Payload                                                                                                                                                                                                                                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vp-carousel-go-to`         | `detail.index` selects a zero-based slide index. Optional `detail.behavior: 'instant'` moves the carousel to that slide's resting position before `dispatchEvent()` returns and cancels any smooth move in progress. Omit `behavior` for the default smooth scroll, which respects reduced motion. |
+| `vp-carousel-step`          | a control requested a move; restart the autoplay countdown                                                                                                                                                                                                                                         |
+| `vp-carousel-autoplay`      | `detail.playing` — `false` holds autoplay, `true` releases it                                                                                                                                                                                                                                      |
+| `vp-carousel-place`         | `detail.position` — a scroll position on a repeating carousel, applied at once; written back as the resulting scroll position                                                                                                                                                                      |
+| `vp-carousel-autoplay-take` | the autoplay stops moving the carousel and hands each frame to the script that took it                                                                                                                                                                                                             |
 
 And announces itself on the same element, bubbling, so that a script outside
 the module can run beside a carousel for as long as it runs:
 
-| Event | When |
-|---|---|
-| `vp-carousel-start` | the module has started the carousel, once per start — a Load More starts it again |
-| `vp-carousel-stop` | the module is about to let go of it |
-| `vp-carousel-travel-start` | a command is about to move a repeating carousel; the marquee yields control (not bubbling) |
-| `vp-carousel-travel-end` | the move has settled and the marquee can resume (not bubbling) |
+| Event                        | When                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vp-carousel-start`          | the module has started the carousel, once per start — a Load More starts it again                                                                                                                       |
+| `vp-carousel-stop`           | the module is about to let go of it                                                                                                                                                                     |
+| `vp-carousel-travel-start`   | a command is about to move a repeating carousel; the marquee yields control (not bubbling)                                                                                                              |
+| `vp-carousel-travel-end`     | the move has settled and the marquee can resume (not bubbling)                                                                                                                                          |
 | `vp-carousel-autoplay-frame` | a frame of a taken autoplay: `detail.elapsed` in milliseconds, `detail.held` (the visitor's stop, a script's hold, off the screen, the keyboard), `detail.pointer` and `detail.keyboard` (not bubbling) |
 
 A script that takes the autoplay moves the carousel itself and keeps the rest:
@@ -1479,7 +1479,7 @@ Holding autoplay is not the same as stopping it: the pause a pointer or a focus
 already applies keeps working underneath, and releasing the hold does not
 override it.
 
-Nor does it override the visitor. The *Carousel Play and Pause* button writes
+Nor does it override the visitor. The _Carousel Play and Pause_ button writes
 its own answer down separately and sends the same event with
 `detail.source: 'visitor'`; a hold released by anything else leaves that answer
 alone, so closing a lightbox never starts a carousel somebody had stopped.
@@ -1489,14 +1489,14 @@ alone, so closing a lightbox never starts a carousel somebody had stopped.
 State lives in the URL. A loop that carries a query id owns its own parameters,
 so two galleries on one page never move each other:
 
-| Role | Legacy name | Named after the loop |
-|---|---|---|
-| Page | `vp_page` | `vp-{queryId}-page` |
-| Filter | `vp_filter` | `vp-{queryId}-filter` |
-| Sort | `vp_sort` | `vp-{queryId}-sort` |
-| Search | none, see below | `vp-{queryId}-search` |
-| Random seed | `vpf_random_seed` | shared by the page |
-| An extension's own | none | `vp-{queryId}-{name}` |
+| Role               | Legacy name       | Named after the loop  |
+| ------------------ | ----------------- | --------------------- |
+| Page               | `vp_page`         | `vp-{queryId}-page`   |
+| Filter             | `vp_filter`       | `vp-{queryId}-filter` |
+| Sort               | `vp_sort`         | `vp-{queryId}-sort`   |
+| Search             | none, see below   | `vp-{queryId}-search` |
+| Random seed        | `vpf_random_seed` | shared by the page    |
+| An extension's own | none              | `vp-{queryId}-{name}` |
 
 Defaults are never written: page one, an empty filter, the default sort and an
 empty search are removed from the URL rather than spelled out. The canonical view of a page is
@@ -1524,16 +1524,16 @@ for the archive uses Visual Portfolio (Legacy).
 Navigation is plain GET, which is exactly what a page cache understands. Each
 distinct combination below is a separate cacheable URL:
 
-| Variation | Cacheable | Notes |
-|---|---|---|
-| No parameters | yes | The canonical page. Follows the site's indexing settings |
-| `vp-1-page=N` | yes | One entry per page. Valid pages after page one link to their available neighbors in the head |
-| `vp-1-filter=…` | yes | One entry per term shown by the filter |
-| `vp-1-sort=…` | yes | One entry per sort option |
-| `vp-1-search=…` | unbounded | One entry per term a visitor types |
-| `vp-1-{name}=…` | yes, or unbounded | An extension's own parameter. Bounded for a set of choices, unbounded for a range a visitor types |
-| Combinations of the above | yes | The product of them, which is what to keep an eye on: three galleries with four filters and four sort options each is already a large surface |
-| `vpf_random_seed=…` | unbounded | See below |
+| Variation                 | Cacheable         | Notes                                                                                                                                         |
+| ------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| No parameters             | yes               | The canonical page. Follows the site's indexing settings                                                                                      |
+| `vp-1-page=N`             | yes               | One entry per page. Valid pages after page one link to their available neighbors in the head                                                  |
+| `vp-1-filter=…`           | yes               | One entry per term shown by the filter                                                                                                        |
+| `vp-1-sort=…`             | yes               | One entry per sort option                                                                                                                     |
+| `vp-1-search=…`           | unbounded         | One entry per term a visitor types                                                                                                            |
+| `vp-1-{name}=…`           | yes, or unbounded | An extension's own parameter. Bounded for a set of choices, unbounded for a range a visitor types                                             |
+| Combinations of the above | yes               | The product of them, which is what to keep an eye on: three galleries with four filters and four sort options each is already a large surface |
+| `vpf_random_seed=…`       | unbounded         | See below                                                                                                                                     |
 
 On pages outside the mapped portfolio archive, the WordPress `wp_robots`
 filter receives `noindex` for filters, sorts, searches, random seeds, and page
@@ -1588,7 +1588,7 @@ loading on the high-priority image.
 ## Saved Layouts
 
 On WordPress 7.1 and newer a new Saved Layout (`vp_lists`) holds a Gallery Loop
-in its content. *Add New Saved Layout* opens the block editor on it, and
+in its content. _Add New Saved Layout_ opens the block editor on it, and
 `post-new.php?post_type=vp_lists&vp_layout=legacy` opens the legacy settings
 editor. A layout is block-based when its content holds a
 `visual-portfolio/loop`; every other layout, an empty one included, is legacy
@@ -1629,7 +1629,7 @@ key `loop` holds the loop's own synced attributes.
 The merge runs on `render_block_data`, so a change to the layout reaches every
 page on its next render. In the editor the same merge is applied when the page
 opens and whenever the overrides change, and the structure of a synced item
-template is locked (`templateLock: 'all'`), and *Change layout* leaves the
+template is locked (`templateLock: 'all'`), and _Change layout_ leaves the
 toolbar. The settings panels of the family import `ToolsPanel` and
 `ToolsPanelItem` from `gutenberg/components/tools-panel`, which mark a changed
 setting and reset it to the layout; a lint rule (`noRestrictedImports` in
@@ -1667,12 +1667,12 @@ which includes the `vpf_layout` field with the kind, source, preview settings
 and URL, usage, shortcode, and edit link. It also uses these routes of
 `visual-portfolio/v1`:
 
-| Route | Does |
-|---|---|
-| `GET saved-layouts/<id>/usage` | Posts that use the layout, with how and with how many changed settings |
-| `POST saved-layouts/<id>/duplicate` | Copies the content and the `vp_*` meta into "<title> (copy)"; a published or private layout keeps its status, others become drafts |
-| `GET saved-layouts/export?ids[]=` | The export file, `{ "type": "visual-portfolio/saved-layouts", "version": 1, "layouts": [ … ], "attachments": { "<id>": "<file name>" } }` |
-| `POST saved-layouts/import` | Creates layouts from an export file, dropping images the site does not have, or has under another file name when the file lists names |
+| Route                               | Does                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET saved-layouts/<id>/usage`      | Posts that use the layout, with how and with how many changed settings                                                                    |
+| `POST saved-layouts/<id>/duplicate` | Copies the content and the `vp_*` meta into "<title> (copy)"; a published or private layout keeps its status, others become drafts        |
+| `GET saved-layouts/export?ids[]=`   | The export file, `{ "type": "visual-portfolio/saved-layouts", "version": 1, "layouts": [ … ], "attachments": { "<id>": "<file name>" } }` |
+| `POST saved-layouts/import`         | Creates layouts from an export file, dropping images the site does not have, or has under another file name when the file lists names     |
 
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who

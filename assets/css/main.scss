@@ -80,10 +80,12 @@
 	padding: 0;
 	margin: -1px;
 	overflow: hidden;
+	// The fallback for browsers without clip-path, as in WordPress core.
+	// stylelint-disable-next-line property-no-deprecated
 	clip: rect(1px, 1px, 1px, 1px);
 	clip-path: inset(50%);
 	word-break: normal;
-	word-wrap: normal !important;
+	overflow-wrap: normal !important;
 	border: 0;
 
 	&:focus {
@@ -94,6 +96,7 @@
 		width: auto;
 		height: auto;
 		padding: 15px 23px 14px;
+		// stylelint-disable-next-line property-no-deprecated
 		clip: auto !important;
 		clip-path: none;
 		font-size: 14px;

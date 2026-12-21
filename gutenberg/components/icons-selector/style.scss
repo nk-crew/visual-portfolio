@@ -12,7 +12,7 @@
 .vpf-component-icon-selector {
 	display: grid;
 	grid-template-columns: 1fr 1fr 1fr;
-	grid-gap: 5px;
+	gap: 5px;
 	width: 100%;
 
 	.vpf-component-icon-selector-item {
@@ -40,7 +40,8 @@
 			margin-right: -8px;
 			margin-left: -8px;
 			font-size: 12px;
-			word-break: break-word;
+			word-break: normal;
+			overflow-wrap: anywhere;
 		}
 
 		div + span {

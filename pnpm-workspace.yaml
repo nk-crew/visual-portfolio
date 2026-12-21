@@ -1,0 +1,20 @@
+minimumReleaseAgeExclude:
+  - '@nk-crew/plugin-toolkit@0.7.5'
+
+# webpack resolves url-loader and @svgr/webpack, which only @wordpress/scripts
+# depends on, from the project root; the isolated layout hides them.
+nodeLinker: hoisted
+
+# Patched releases of packages these tools pin to vulnerable versions.
+overrides:
+  '@wordpress/scripts>markdownlint-cli': 0.50.1
+  '@wp-playground/cli>express': 4.22.3
+  'micromark-extension-math>katex': 0.18.2
+
+# Each of these ships what it needs prebuilt; its install script only checks the
+# binary or rebuilds it from source, and core-js prints a funding notice.
+allowBuilds:
+  '@parcel/watcher': false
+  core-js: false
+  core-js-pure: false
+  fs-ext-extra-prebuilt: false

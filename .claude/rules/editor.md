@@ -25,8 +25,8 @@ paths:
   theme that changes them changes the block with it.
 - Import WordPress packages from `@wordpress/*`, not from globals.
 - Wrap user-facing strings in `__()` / `_x()` with the `visual-portfolio` text domain.
-- SCSS follows the stylelint config; check with `npm run lint:css` and fix with
-  `npm run format:css`.
+- SCSS follows the stylelint config; check with `pnpm run lint:css` and fix with
+  `pnpm run format:css`.
 
-Run `npm run lint` before finishing. For anything visual, `npm run play` boots the plugin
+Run `pnpm run lint` before finishing. For anything visual, `pnpm run play` boots the plugin
 in seconds and is usually enough to eyeball a change.

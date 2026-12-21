@@ -665,7 +665,6 @@ const newConfig = {
 								flat: false,
 								preserveTimestamps: true,
 								overwrite: true,
-								force: true,
 							},
 						},
 						...vendorFiles,

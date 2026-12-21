@@ -48,12 +48,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             playwright-${{ runner.os }}-
 
-      - name: Npm build
-        run: npm run build
+      - name: Build
+        run: pnpm run build
 
       # The shared preset runs Chromium and the carousel's tagged WebKit test.
       #
@@ -67,8 +67,8 @@ jobs:
       # missing fails the first test, not the install.
       - name: Install Playwright dependencies
         run: |
-          npx playwright install chromium webkit
-          timeout 6m npx playwright install-deps chromium webkit \
+          pnpm exec playwright install chromium webkit
+          timeout 6m pnpm exec playwright install-deps chromium webkit \
             || echo "::warning::System packages did not install; running on what the runner image carries"
 
       # An empty WP_ENV_CORE leaves the core from .wp-env.json in place.
@@ -76,13 +76,13 @@ jobs:
         env:
           WP_ENV_CORE: ${{ matrix.wp.core }}
         run: |
-          npm run wp-env start
+          pnpm run wp-env start
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- npm run test:e2e -- --shard=${{ matrix.shard }}
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e --shard=${{ matrix.shard }}
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808 # v4.3.3

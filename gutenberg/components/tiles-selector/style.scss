@@ -85,7 +85,7 @@ $tiles_selector_button_padding: 10px !default;
 .vpf-component-tiles-selector-items {
 	display: grid;
 	grid-template-columns: 1fr 1fr 1fr 1fr;
-	grid-gap: 15px;
+	gap: 15px;
 	width: 510px;
 	max-width: 100%;
 	margin: 12px 0;
