@@ -50,9 +50,10 @@ fi
 
 step "Composer"
 if ! command -v composer >/dev/null; then
-	curl -fsSL --compressed https://getcomposer.org/download/latest-stable/composer.phar -o /tmp/composer.phar
-	sudo install -m 755 /tmp/composer.phar /usr/local/bin/composer
-	rm -f /tmp/composer.phar
+	download="$(mktemp -d)"
+	curl -fsSL --compressed https://getcomposer.org/download/latest-stable/composer.phar -o "$download/composer.phar"
+	sudo install -m 755 "$download/composer.phar" /usr/local/bin/composer
+	rm -rf "$download"
 fi
 
 step "Node $(cat "$repo/.nvmrc")"
@@ -69,15 +70,39 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
 done
 export PATH="$node_dir/bin:$PATH"
+# The lockfiles carry the libc fields npm 11 writes. Node 22 bundles npm 10, whose
+# npm install strips them, so every dependency change would fall back to npm ci.
+[ "$(npm -v | cut -d. -f1)" -ge 11 ] || npm install -g --no-audit --no-fund npm@11
 
-# npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
-install_deps() {
-	if [ "$1/node_modules/.package-lock.json" -nt "$1/package-lock.json" ]; then
-		echo "up to date"
-	else
-		(cd "$1" && npm ci --no-audit --no-fund)
+# A snapshot is a docker commit, so every file setup rewrites is stored again. npm ci
+# deletes and rewrites all of node_modules; after the first install, npm install rewrites
+# only the packages that changed. The marker records the inputs of the last good install.
+npm_deps() (
+	cd "$1"
+	local marker=node_modules/.amp-setup inputs lock
+	inputs="$(node -v; sha256sum package-lock.json
+		find . -name package.json -not -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
+		[ ! -f .npmrc ] || sha256sum .npmrc)"
+	if [ -f "$marker" ] && [ "$(<"$marker")" = "$inputs" ]; then
+		echo "npm: up to date in $1"
+		return
 	fi
-}
+	if [ -f "$marker" ]; then
+		# npm install can change the tree and still fail, so a failed run must not keep the marker.
+		rm "$marker"
+		lock="$(mktemp)"
+		cp package-lock.json "$lock"
+		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
+			cp "$lock" package-lock.json
+			npm ci --no-audit --no-fund || { rm -f "$lock"; return 1; }
+		}
+		rm -f "$lock"
+	else
+		# Explicit, so a caller's `|| status=1` cannot turn off set -e and mark a failed install.
+		npm ci --no-audit --no-fund || return 1
+	fi
+	printf '%s\n' "$inputs" >"$marker"
+)
 
 # Warm the images wp-env uses without making a registry outage block JS work.
 step "Docker images"
@@ -91,15 +116,28 @@ trap 'wait' EXIT
 
 if [ -f "$pro/package.json" ]; then
 	step "Visual Portfolio Pro dependencies"
-	install_deps "$pro" &
+	npm_deps "$pro" &
 	pro_install=$!
 fi
 
 step "Visual Portfolio dependencies"
-install_deps "$repo"
+npm_deps "$repo"
 
-step "Playwright browsers"
-(cd "$repo" && npx playwright install --with-deps chromium webkit)
+# The chromium project runs headless, which launches the headless shell, and WebKit runs
+# the @webkit tests; nothing runs Firefox or headed Chromium. --with-deps runs apt-get
+# update, so it runs only when a browser is missing.
+step "Playwright browsers: Chromium headless shell, WebKit"
+browsers=(--only-shell chromium webkit)
+locations="$(cd "$repo" && npx playwright install --dry-run "${browsers[@]}" | awk '/Install location:/ {print $3}')"
+installed=1
+for dir in $locations; do
+	[ -f "$dir/INSTALLATION_COMPLETE" ] || installed=
+done
+if [ -z "$locations" ] || [ -z "$installed" ]; then
+	(cd "$repo" && npx playwright install --with-deps "${browsers[@]}")
+else
+	echo "playwright: browsers installed"
+fi
 
 if [ -n "${pro_install:-}" ]; then
 	wait "$pro_install"
