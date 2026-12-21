@@ -88,6 +88,8 @@ npm_deps() (
 		return
 	fi
 	if [ -f "$marker" ]; then
+		# npm install can change the tree and still fail, so a failed run must not keep the marker.
+		rm "$marker"
 		lock="$(mktemp)"
 		cp package-lock.json "$lock"
 		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
