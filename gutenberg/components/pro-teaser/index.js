@@ -158,13 +158,14 @@ export function getMissingTeasers(
  * A panel Pro adds to a block, for an install without Pro: its settings as
  * items of the panel's menu. With Pro the panel is Pro's own.
  *
- * @param {Object} props       - component props.
- * @param {string} props.label - name of the panel.
- * @param {Array}  props.items - `{ name, label, line, campaign }` of its settings.
+ * @param {Object} props         - component props.
+ * @param {string} props.label   - name of the panel.
+ * @param {Array}  props.items   - `{ name, label, line, campaign }` of its settings.
+ * @param {string} [props.group] - inspector group the panel goes in.
  *
  * @return {Element|null} component.
  */
-export function ProTeaserPanel({ label, items }) {
+export function ProTeaserPanel({ label, items, group }) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	if (isProPlugin) {
@@ -172,7 +173,7 @@ export function ProTeaserPanel({ label, items }) {
 	}
 
 	return (
-		<InspectorControls>
+		<InspectorControls group={group}>
 			<ToolsPanel
 				label={label}
 				resetAll={() => {}}

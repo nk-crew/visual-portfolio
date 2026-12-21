@@ -586,6 +586,83 @@ test.describe('Gallery Loop quick settings', () => {
 			.toBe('visual-portfolio/item-image');
 	});
 
+	test('the content list names the text shown when nothing is found', async ({
+		page,
+	}) => {
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						!!window.wp.data
+							.select('core/block-editor')
+							.__experimentalGetAllowedPatterns()
+							.find(
+								({ name }) =>
+									'visual-portfolio/gallery-grid-classic' ===
+									name
+							)
+				)
+			)
+			.toBe(true);
+		await page.evaluate(
+			(query) => {
+				const { select, dispatch } = window.wp.data;
+				const pattern = select('core/block-editor')
+					.__experimentalGetAllowedPatterns()
+					.find(
+						({ name }) =>
+							'visual-portfolio/gallery-grid-classic' === name
+					);
+				const [loop] = window.wp.blocks.parse(pattern.content);
+
+				loop.attributes = {
+					...loop.attributes,
+					...query,
+					templateLock: 'contentOnly',
+				};
+				dispatch('core/block-editor').insertBlocks([loop]);
+			},
+			{
+				imagesQuery: { images, categories: ['Kids', 'Teens'] },
+			}
+		);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await expect(
+			sidebar.getByRole('button', { name: 'No results text' })
+		).toBeVisible();
+		await expect(
+			sidebar.getByRole('button', { name: 'Paragraph', exact: true })
+		).toHaveCount(0);
+	});
+
+	test('who may see the gallery is set beside the quick settings', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await expect(
+			sidebar.getByRole('heading', { name: 'Protection' })
+		).toBeVisible();
+
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Edit pattern' })
+			.click();
+		await selectLoop(page);
+
+		await expect(sidebar.getByText('Content Source')).toBeVisible();
+		await expect(
+			sidebar.getByRole('heading', { name: 'Protection' })
+		).toHaveCount(1);
+	});
+
 	test('a gallery without the lock keeps its blocks and every setting', async ({
 		editor,
 		page,

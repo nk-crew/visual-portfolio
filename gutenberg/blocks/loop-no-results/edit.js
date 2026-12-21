@@ -13,6 +13,7 @@ const TEMPLATE = [
 	[
 		'core/paragraph',
 		{
+			metadata: { name: __('No results text', 'visual-portfolio') },
 			placeholder: __(
 				'Add text or blocks that will display when the gallery returns no results.',
 				'visual-portfolio'

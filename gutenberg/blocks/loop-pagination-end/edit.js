@@ -8,6 +8,7 @@ const TEMPLATE = [
 	[
 		'core/paragraph',
 		{
+			metadata: { name: __('End of list text', 'visual-portfolio') },
 			content: __(
 				'You’ve reached the end of the list',
 				'visual-portfolio'

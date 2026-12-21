@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<!-- wp:visual-portfolio/item-title /-->
 	<!-- /wp:visual-portfolio/item-template -->
 	<!-- wp:visual-portfolio/loop-no-results -->
-		<!-- wp:paragraph -->
+		<!-- wp:paragraph <?php echo serialize_block_attributes( array( 'metadata' => array( 'name' => __( 'No results text', 'visual-portfolio' ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Block comment JSON, encoded by core. ?> -->
 		<p><?php esc_html_e( 'No items were found matching your selection.', 'visual-portfolio' ); ?></p>
 		<!-- /wp:paragraph -->
 	<!-- /wp:visual-portfolio/loop-no-results -->

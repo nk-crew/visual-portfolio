@@ -530,7 +530,10 @@ export default function ItemCoverEdit({
 										'visual-portfolio'
 									)}
 									value={clickAction}
-									options={getClickActions()}
+									options={getClickActions(
+										context['vp/queryType'],
+										clickAction
+									)}
 									onChange={(value) =>
 										setAttributes({ clickAction: value })
 									}
