@@ -11,10 +11,9 @@ permissions:
 jobs:
   test-php:
     name: PHP ${{ matrix.php }}${{ matrix.wordpress == 'previous' && ' (previous WP)' || '' }}
-    # 2 vCPU, not 4: PHPUnit is single-threaded and the rest of the job waits on
-    # Docker and the network. Blacksmith bills per vCPU and meters the free tier
-    # in 2 vCPU minutes, so a 4 vCPU runner costs exactly double for no gain.
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Blacksmith meters free minutes per vCPU. Doubling the cores did not cut
+    # the time for either PHP job by 40% in the Ubuntu 26.04 comparison.
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
     strategy:
@@ -147,7 +146,7 @@ jobs:
   lint:
     if: github.repository != 'nk-crew/visual-portfolio'
     name: Lint JS + CSS
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +155,7 @@ jobs:
 
   phpcs:
     name: PHP coding standards
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
 
     steps:

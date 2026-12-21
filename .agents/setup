@@ -59,28 +59,30 @@ fi
 step "Node $(cat "$repo/.nvmrc")"
 node_major="$(cat "$repo/.nvmrc")"
 node_dir="$HOME/.local/node-$node_major"
-if [ ! -x "$node_dir/bin/node" ]; then
+if [ ! -x "$node_dir/bin/npm" ]; then
 	case "$(uname -m)" in aarch64) node_arch=arm64 ;; *) node_arch=x64 ;; esac
 	node_file="$(curl -fsSL --compressed "https://nodejs.org/dist/latest-v$node_major.x/SHASUMS256.txt" | awk "/linux-$node_arch.tar.xz/ {print \$2}")"
 	mkdir -p "$node_dir"
-	curl -fsSL "https://nodejs.org/dist/latest-v$node_major.x/$node_file" | tar -xJ -C "$node_dir" --strip-components=1
+	curl -fsSL --compressed "https://nodejs.org/dist/latest-v$node_major.x/$node_file" | tar -xJ -C "$node_dir" --strip-components=1
 fi
 # Amp keeps the PATH directories a profile adds, so agent shells get this Node first.
 for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
 done
 export PATH="$node_dir/bin:$PATH"
-# Corepack ships with Node and installs the pnpm version package.json pins.
-command -v pnpm >/dev/null || corepack enable pnpm
+# Node 26 no longer ships Corepack.
+if ! command -v pnpm >/dev/null; then
+	npm install --global --prefix "$node_dir" "$(node -p 'require(process.argv[1]).packageManager' "$repo/package.json")"
+fi
 
-# Visual Portfolio Pro still installs with npm until it moves to pnpm.
 install_deps() (
 	cd "$1"
-	if [ -f pnpm-lock.yaml ]; then
-		pnpm install --frozen-lockfile
-	else
-		npm ci --no-audit --no-fund
+	shift
+	# A snapshot taken before the pnpm switch can contain npm's nested modules.
+	if [ -f pnpm-lock.yaml ] && [ -f node_modules/.package-lock.json ]; then
+		rm -rf node_modules
 	fi
+	"$@"
 )
 
 # Warm the images wp-env uses without making a registry outage block JS work.
@@ -93,17 +95,12 @@ step "Docker images"
 images=$!
 trap 'wait' EXIT
 
+step "Visual Portfolio dependencies"
+install_deps "$repo" pnpm install --frozen-lockfile
+
 if [ -f "$pro/package.json" ]; then
 	step "Visual Portfolio Pro dependencies"
-	install_deps "$pro" &
-	pro_install=$!
-fi
-
-step "Visual Portfolio dependencies"
-install_deps "$repo"
-
-if [ -n "${pro_install:-}" ]; then
-	wait "$pro_install"
+	install_deps "$pro" "$repo/node_modules/.bin/nk-worktree-setup" --no-env
 fi
 
 # The chromium project runs headless, which launches the headless shell, and WebKit runs

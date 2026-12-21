@@ -1,5 +1,6 @@
 minimumReleaseAgeExclude:
-  - '@nk-crew/plugin-toolkit@0.7.5'
+  - '@nk-crew/*'
+  - '@reuse-sh/*'
 
 # webpack resolves url-loader and @svgr/webpack, which only @wordpress/scripts
 # depends on, from the project root; the isolated layout hides them.
