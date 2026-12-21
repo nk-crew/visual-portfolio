@@ -10,7 +10,8 @@
 				"noSvgWithoutTitle": "off",
 				"useValidAnchor": "off"
 			}
-		}
+		},
+		"includes": ["**", "!**/*.scss"]
 	},
 	"overrides": [
 		{
@@ -39,5 +40,22 @@
 				}
 			}
 		}
-	]
+	],
+	"markdown": {
+		"parser": {
+			"frontmatter": true
+		},
+		"formatter": {
+			"formatEmbeds": false
+		}
+	},
+	"yaml": {
+		"formatter": {
+			"indentWidth": 2,
+			"quoteStyle": "single"
+		}
+	},
+	"formatter": {
+		"includes": ["**", "!CHANGELOG.md"]
+	}
 }

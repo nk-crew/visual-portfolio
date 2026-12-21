@@ -7,14 +7,15 @@ This folder contains all the tests for Visual Portfolio using WP Mock.
 1. Prepare build:
 
 ```
-npm run build
+pnpm run build
 ```
 
 2. Run tests:
 
 ```
-npm run test:unit
+pnpm run test:unit
 ```
 
 ## Writing Tests
+
 For more information on how to write Tests for WP Mock, see [WP Mock Repository](https://github.com/10up/wp_mock).

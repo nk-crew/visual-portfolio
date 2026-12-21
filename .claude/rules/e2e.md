@@ -18,5 +18,5 @@ paths:
 Run a single spec with:
 
 ```bash
-npm run check:playwright -- tests/e2e/specs/<name>.spec.js
+pnpm run check:playwright tests/e2e/specs/<name>.spec.js
 ```

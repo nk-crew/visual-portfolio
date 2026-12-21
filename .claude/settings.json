@@ -1,15 +1,13 @@
 {
 	"permissions": {
 		"allow": [
-			"Bash(npm run:*)",
-			"Bash(npm ci)",
-			"Bash(npm install)",
-			"Bash(npm ls:*)",
-			"Bash(npx playwright:*)",
+			"Bash(pnpm run:*)",
+			"Bash(pnpm install --frozen-lockfile)",
+			"Bash(pnpm install)",
+			"Bash(pnpm ls:*)",
+			"Bash(pnpm exec playwright:*)",
 			"Bash(composer install:*)",
 			"Bash(composer run-script:*)",
-			"Bash(npx nk-worktree-setup:*)",
-			"Bash(npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup:*)",
 			"Bash(git status:*)",
 			"Bash(git diff:*)",
 			"Bash(git log:*)",

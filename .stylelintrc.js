@@ -1,5 +1,18 @@
+const toolkit = require('@nk-crew/plugin-toolkit/stylelint');
+
+// stylelint-scss 7 removed this rule, and Stylelint 18 fails on the toolkit's
+// setting for it. Its successor, scss/load-partial-extension, stays off.
+const { 'scss/at-import-partial-extension': _removed, ...rules } =
+	toolkit.rules;
+
 module.exports = {
-	extends: '@nk-crew/plugin-toolkit/stylelint',
+	...toolkit,
+	rules: {
+		...rules,
+		// The over-the-slides mixin wraps its content in a selector, which the
+		// rule cannot see.
+		'nesting-selector-no-missing-scoping-root': null,
+	},
 	overrides: [
 		{
 			files: ['gutenberg/**/*.scss'],

@@ -38,7 +38,7 @@ included, is the user's call: ask before building it.
 
 ## Tests
 
-- Visual Portfolio Pro's CI runs these E2E specs with Pro active (`CORE=true`, this repo as its `core-plugin` submodule). A test that asserts what free shows without Pro must skip itself, inside the test, when `process.env.CORE` is set or `VPGutenbergVariables.pro` is true. `npm run lint` fails on a test that checks a Pro note (`Go Pro`, `utm_campaign`, a `vpf-*pro-*` class) without that skip; the rule is `tests/e2e/pro-skip.grit`.
+- Visual Portfolio Pro's CI runs these E2E specs with Pro active (`CORE=true`, this repo as its `core-plugin` submodule). A test that asserts what free shows without Pro must skip itself, inside the test, when `process.env.CORE` is set or `VPGutenbergVariables.pro` is true. `pnpm run lint` fails on a test that checks a Pro note (`Go Pro`, `utm_campaign`, a `vpf-*pro-*` class) without that skip; the rule is `tests/e2e/pro-skip.grit`.
 - A locator must still find the same element when Pro adds settings, panels or options.
 
 - Verify Classic gallery CSS on a published page with a block theme and a classic theme.
@@ -47,34 +47,34 @@ included, is the user's call: ask before building it.
 
 ## Commands
 
-| Task | Command |
-|------|---------|
-| Before focused tests | `npm run build:if-needed` |
-| Lint JS + CSS | `npm run lint` |
-| PHP coding standards | `npm run check:phpcs` |
-| Focused PHPUnit | `npm run check:phpunit -- --filter ClassBlockBindings` |
-| Focused Playwright | `npm run check:playwright -- --project=chromium admin-pages.spec.js` |
-| Parallel Playwright | `npm run check:playwright:shards` |
-| Visual QA in Playground | `npm run play` |
-| Start local WordPress | `npm run env:start` |
+| Task                    | Command                                                            |
+| ----------------------- | ------------------------------------------------------------------ |
+| Before focused tests    | `pnpm run build:if-needed`                                         |
+| Lint JS + CSS           | `pnpm run lint`                                                    |
+| PHP coding standards    | `pnpm run check:phpcs`                                             |
+| Focused PHPUnit         | `pnpm run check:phpunit --filter ClassBlockBindings`               |
+| Focused Playwright      | `pnpm run check:playwright --project=chromium admin-pages.spec.js` |
+| Parallel Playwright     | `pnpm run check:playwright:shards`                                 |
+| Visual QA in Playground | `pnpm run play`                                                    |
+| Start local WordPress   | `pnpm run env:start`                                               |
 
 Anything else lives in `package.json` — use those exact names, do not invent scripts.
 
 ## Local environment
 
-`wp-env` (Docker) is the environment tests run against. `npm run env:start` brings up a
-development site and a tests site; `npm run env:ports` prints their URLs.
+`wp-env` (Docker) is the environment tests run against. `pnpm run env:start` brings up a
+development site and a tests site; `pnpm run env:ports` prints their URLs.
 
 The plugin is mounted via `mappings` in `.wp-env.json`, so it always lands in
 `wp-content/plugins/visual-portfolio` regardless of the directory the repository is
 checked out into. Keep it that way — scripts and E2E specs depend on that path.
 
-For visual QA, `npm run play` builds the assets and starts WordPress Playground with the
+For visual QA, `pnpm run play` builds the assets and starts WordPress Playground with the
 checkout mounted and the plugin active. Playground uses SQLite. Use the Docker checks
 for MariaDB behavior.
 
-Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters after `--`.
-`npm run check:playwright -- --list` lists tests without starting WordPress.
+Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters right after the script name: pnpm hands a `--` on to the command.
+`pnpm run check:playwright --list` lists tests without starting WordPress.
 
 In Linux orbs, standalone PHPUnit and Playwright checks reuse one Docker site per
 checkout, resetting the database, uploads and caches before each repeat. Set
@@ -82,10 +82,10 @@ checkout, resetting the database, uploads and caches before each repeat. Set
 The toolkit honors Oner's memory gate and allows two heavy checks across cooperating
 checkouts.
 Grouped PHPUnit and Playwright runs share one site in sequence. Use
-`npm run check:playwright:shards` to run two isolated shards, with each run's reports under
-`artifacts/toolkit-*`. Use `npm run env:start` for a persistent development site.
+`pnpm run check:playwright:shards` to run two isolated shards, with each run's reports under
+`artifacts/toolkit-*`. Use `pnpm run env:start` for a persistent development site.
 
-`npm run check:phpcs` uses compatible host PHP with dependencies installed from
+`pnpm run check:phpcs` uses compatible host PHP with dependencies installed from
 `composer.lock` and falls back to Docker otherwise. The default PHP minor is 8.3.
 `WP_ENV_PHP_VERSION` selects another minor.
 
@@ -96,24 +96,24 @@ that stack and stop it before reusing its ports. A core switch in the same home 
 leave Docker mounting the old WordPress or PHPUnit directory.
 
 Set `SCRIPT_DEBUG` through wp-env configuration. Check the effective constant with
-`npm run wp-env -- run tests-cli wp eval 'var_export( SCRIPT_DEBUG );'` before a debug-sensitive
+`pnpm run wp-env run tests-cli wp eval 'var_export( SCRIPT_DEBUG );'` before a debug-sensitive
 test, and check again after restoring it. A restart can leave a manual `wp-config.php` edit in place.
 
 ## Worktrees
 
-Parallel work happens in `git worktree` checkouts. Run
-`npx --yes --package=@nk-crew/plugin-toolkit nk-worktree-setup --no-env` in a fresh worktree.
-It installs dependencies without starting WordPress. `npm run env:start` and `npm run play`
-build any missing runtime assets before starting WordPress.
+Parallel work happens in `git worktree` checkouts. Run `pnpm install` in a fresh worktree.
+It installs the Node and Composer dependencies without starting WordPress. The toolkit's
+`nk-worktree-setup` still installs with npm, so skip it here. `pnpm run env:start` and
+`pnpm run play` build any missing runtime assets before starting WordPress.
 
 `wp-env` already gives every checkout its own containers and database. Ports are the
 only thing that would collide, so linked worktrees automatically get their own pair
 (the main checkout keeps 8888/8889). Never hardcode a port — read it from
-`npm run env:ports`.
+`pnpm run env:ports`.
 
 ## CI
 
-`npm run ci:local` is the gate before a pull request. It builds and verifies the release ZIP,
+`pnpm run ci:local` is the gate before a pull request. It builds and verifies the release ZIP,
 then runs the linters, PHPUnit, the PHP coding standards, and the E2E suite
 in two isolated Playwright shards.
 The `test:unit:php`, `test:e2e` and `lint:php` scripts serve the existing wp-env paths.
@@ -130,10 +130,10 @@ Readme and directory asset updates use the published stable tag. They copy only
 
 ## WordPress.org changelog
 
-Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding
+Keep full release notes in `CHANGELOG.md`. Run `pnpm run changelog:trim` after adding
 release notes to `readme.txt`. It keeps whole recent releases under the 4,950-word
 target and preserves the archive link. The newest release can use the full
-5,000-word WordPress.org limit, including the link. `npm run lint:readme` checks
+5,000-word WordPress.org limit, including the link. `pnpm run lint:readme` checks
 the public section before publication. Keep patch release notes in the archive
 linked from the readme before trimming them.
 

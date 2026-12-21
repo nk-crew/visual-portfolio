@@ -7,7 +7,7 @@ pattern renders_notice() {
 		JsxSelfClosingElement(name=r"^Notice$"),
 		JsxExpressionChild(expression=renders_notice()),
 		JsxTagExpression(tag=renders_notice()),
-		JsxFragment(children=some renders_notice()),
+		JsxFragment(elements=some renders_notice()),
 		JsParenthesizedExpression(expression=renders_notice()),
 		JsLogicalExpression(right=renders_notice()),
 		JsConditionalExpression(consequent=renders_notice()),
@@ -15,9 +15,9 @@ pattern renders_notice() {
 	}
 }
 
-JsxElement(opening_element=JsxOpeningElement(name=$panel), children=$children) where {
+JsxElement(opening_element=JsxOpeningElement(name=$panel), elements=$elements) where {
 	$panel <: r"^ToolsPanel(?:Item)?$",
-	$children <: some $notice where {
+	$elements <: some $notice where {
 		$notice <: renders_notice(),
 		register_diagnostic(span=$notice, message="Wrap a Notice in a VStack inside ToolsPanelItem or a full-width container inside ToolsPanel.")
 	}

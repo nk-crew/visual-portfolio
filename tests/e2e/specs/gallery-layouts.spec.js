@@ -5704,9 +5704,11 @@ test.describe('Gallery Item Template layouts', () => {
 				.locator('.interface-interface-skeleton__sidebar')
 				.getByText('Columns', { exact: true });
 
-			await (offered
-				? expect(control).toBeVisible()
-				: expect(control).toBeHidden());
+			if (offered) {
+				await expect(control).toBeVisible();
+			} else {
+				await expect(control).toBeHidden();
+			}
 
 			// And the preview is drawn the way the page will be drawn, which is
 			// the same count the render callback resolves.

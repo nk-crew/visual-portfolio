@@ -21,7 +21,8 @@
 /gulpfile.js
 /LICENSE.txt
 /lint-staged.config.js
-/package-lock.json
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
 /package.json
 /phpcs.xml
 /phpcs.xml.dist

@@ -3,7 +3,7 @@
  *
  * Why this exists:
  * - The plugin ships/uses `languages/visual-portfolio.json` (Jed locale data) for Gutenberg/JS i18n.
- * - `npm run build:prod` runs `make-pot` (generate `.pot`) and then `make-json` (convert `.pot` -> Jed JSON).
+ * - `pnpm run build:prod` runs `make-pot` (generate `.pot`) and then `make-json` (convert `.pot` -> Jed JSON).
  *
  * Why we replaced `po2json` with this script:
  * - `po2json` pulled in vulnerable/legacy transitive dependencies (surfaced by `npm audit`).

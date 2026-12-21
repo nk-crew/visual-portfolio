@@ -213,7 +213,7 @@
 .vpf-gallery-manager-modal__media-info {
 	font-size: 12px;
 	color: var(--wp-components-color-gray-700, #757575);
-	word-wrap: break-word;
+	overflow-wrap: break-word;
 
 	p {
 		margin: 0 0 6px;
