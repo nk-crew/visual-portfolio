@@ -295,14 +295,19 @@ export default function ItemImageEdit({
 						<BlockControls group="block">
 							<ToolbarDropdownMenu
 								icon={
-									getClickActions().find(
-										({ value }) => value === clickAction
-									)?.icon ||
+									getClickActions(
+										queryType,
+										clickAction
+									).find(({ value }) => value === clickAction)
+										?.icon ||
 									CLICK_ACTION_ICONS[clickAction] ||
 									link
 								}
 								label={__('On click', 'visual-portfolio')}
-								controls={getClickActions().map((option) => ({
+								controls={getClickActions(
+									queryType,
+									clickAction
+								).map((option) => ({
 									title: option.label,
 									icon:
 										option.icon ||
@@ -434,7 +439,10 @@ export default function ItemImageEdit({
 								<SelectControl
 									label={__('On click', 'visual-portfolio')}
 									value={clickAction}
-									options={getClickActions()}
+									options={getClickActions(
+										queryType,
+										clickAction
+									)}
 									onChange={(value) =>
 										setAttributes({ clickAction: value })
 									}

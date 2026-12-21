@@ -12,7 +12,8 @@
 		"vp/itemTitle",
 		"vp/itemNumber",
 		"vp/itemUrl",
-		"vp/itemPopupData"
+		"vp/itemPopupData",
+		"vp/queryType"
 	],
 	"attributes": {
 		"level": {

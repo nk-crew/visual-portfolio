@@ -1023,7 +1023,10 @@ export default function BlockEdit(props) {
 						withPagination
 					/>
 					{!attributes.savedLayout?.id && (
-						<ClickPanel clientId={clientId} />
+						<ClickPanel
+							clientId={clientId}
+							queryType={attributes.queryType}
+						/>
 					)}
 					<LightboxPanel
 						attributes={attributes}
@@ -1067,9 +1070,12 @@ export default function BlockEdit(props) {
 					clientId={clientId}
 				/>
 			</InspectorControls>
+			{/* Who may see the gallery is a choice about the whole of it, so a
+			    locked one keeps it beside the quick settings. */}
 			<ProTeaserPanel
 				label={__('Protection', 'visual-portfolio')}
 				items={PROTECTION_TEASERS}
+				group={isLocked ? 'content' : undefined}
 			/>
 			<div {...innerBlocksProps} />
 		</div>

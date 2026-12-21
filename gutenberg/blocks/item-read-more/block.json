@@ -8,7 +8,12 @@
 	"description": "Displays a link to the gallery item.",
 	"ancestor": ["visual-portfolio/item-template"],
 	"textdomain": "visual-portfolio",
-	"usesContext": ["vp/itemTitle", "vp/itemUrl", "vp/itemPopupData"],
+	"usesContext": [
+		"vp/itemTitle",
+		"vp/itemUrl",
+		"vp/itemPopupData",
+		"vp/queryType"
+	],
 	"attributes": {
 		"text": {
 			"type": "string"

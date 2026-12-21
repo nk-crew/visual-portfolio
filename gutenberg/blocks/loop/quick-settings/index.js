@@ -607,11 +607,12 @@ export function PaginationControl({ attributes, setBase, clientId }) {
 /**
  * What a click on an item opens, set on the item's picture.
  *
- * @param {Object} props          - component props.
- * @param {string} props.clientId - loop client id.
+ * @param {Object} props           - component props.
+ * @param {string} props.clientId  - loop client id.
+ * @param {string} props.queryType - content source of the loop.
  * @return {Element|null} component.
  */
-export function ClickPanel({ clientId }) {
+export function ClickPanel({ clientId, queryType }) {
 	const template = useSelect(
 		(select) =>
 			getItemTemplate(select(blockEditorStore).getBlocks(clientId)),
@@ -636,7 +637,10 @@ export function ClickPanel({ clientId }) {
 							'visual-portfolio'
 						)}
 						value={block.attributes.clickAction}
-						options={getClickActions()}
+						options={getClickActions(
+							queryType,
+							block.attributes.clickAction
+						)}
 						onChange={(value) =>
 							updateBlockAttributes(block.clientId, {
 								clickAction: value,

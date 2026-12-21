@@ -36,8 +36,11 @@ posts, *Layout* (grid, masonry, tiles or justified, with columns or slides per
 view, the minimum width and maximum count of auto columns, the row height or
 the tiles pattern, the image shape, the gap and a carousel's autoplay),
 *Filters and sort for visitors*, *Display* (pagination and how many items),
-*On click* (what a click on the picture opens, and a new tab for a link) and
-*Lightbox* while a picture opens one. The toolbar keeps the width of the
+*On click* (what a click on the picture opens, and a new tab for a link),
+*Lightbox* while a picture opens one, and *Protection*, who may see the
+gallery. Core's *Content* list above them names the text shown when nothing is
+found and the text at the end of the list, so a new gallery's paragraphs carry
+those names. The toolbar keeps the width of the
 gallery, which core leaves out of a section's toolbar. *Edit pattern* in the
 toolbar opens the blocks and the full settings as before, and *Exit pattern*
 locks them again. The editor's setup, the plugin's patterns and the
@@ -1373,8 +1376,10 @@ The click actions of the item blocks are None, Open the item, Open in lightbox
 and Open its link, else in lightbox (`url-or-popup`): a post opens itself, an
 image with a link of its own follows it, and any other image opens the
 lightbox. An extension adds its own to the editor through the
-`vpf.itemClickActions` JavaScript filter (`{ label, value, icon }`) and renders
-them through `vpf_loop_item_click_attributes`. Without Pro the list ends with a
+`vpf.itemClickActions` JavaScript filter (`{ label, value, icon, excludeSources }`)
+and renders them through `vpf_loop_item_click_attributes`. `excludeSources`
+lists the content sources whose items the action cannot open, as Quick View
+leaves out social networks; a block already set to it keeps the choice listed. Without Pro the list ends with a
 disabled "Quick View (Pro)". `VPPopupAPI.getLoopGallery( loop )`
 gives the stand-in of a loop to a script that opens the lightbox itself, so its
 events name the same gallery.

@@ -23,6 +23,7 @@ import {
 export default function ItemReadMoreEdit({
 	attributes: { text, showArrow, clickAction, rel, linkTarget },
 	setAttributes,
+	context: { 'vp/queryType': queryType },
 }) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -76,7 +77,10 @@ export default function ItemReadMoreEdit({
 							<SelectControl
 								label={__('On click', 'visual-portfolio')}
 								value={clickAction}
-								options={getClickActions()}
+								options={getClickActions(
+									queryType,
+									clickAction
+								)}
 								onChange={(value) =>
 									setAttributes({ clickAction: value })
 								}

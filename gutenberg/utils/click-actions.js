@@ -48,13 +48,21 @@ const PRO_CLICK_ACTIONS = [
  * The click actions of the clickable item blocks.
  *
  * An extension adds its own through `vpf.itemClickActions` - `{ label, value,
- * icon }` - and renders them through `vpf_loop_item_click_attributes`. A Pro
- * choice this install lacks is shown disabled.
+ * icon, excludeSources }` - and renders them through
+ * `vpf_loop_item_click_attributes`. `excludeSources` names the content
+ * sources whose items the action cannot open; the choice already made stays
+ * listed, so a select never shows another one. A Pro choice this install
+ * lacks is shown disabled.
  *
+ * @param {string} queryType - content source of the loop.
+ * @param {string} current   - click action the block has now.
  * @return {Array} `{ label, value, icon, disabled }`.
  */
-export function getClickActions() {
-	const added = applyFilters('vpf.itemClickActions', []);
+export function getClickActions(queryType, current) {
+	const added = applyFilters('vpf.itemClickActions', []).filter(
+		({ value, excludeSources }) =>
+			value === current || !excludeSources?.includes(queryType)
+	);
 	const teasers = isProPlugin
 		? []
 		: PRO_CLICK_ACTIONS.filter(
