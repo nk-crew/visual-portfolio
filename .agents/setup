@@ -77,15 +77,12 @@ fi
 
 install_deps() (
 	cd "$1"
-	if [ -f pnpm-lock.yaml ]; then
-		# A snapshot taken before the pnpm switch can contain npm's nested modules.
-		if [ -f node_modules/.package-lock.json ]; then
-			rm -rf node_modules
-		fi
-		pnpm install --frozen-lockfile
-	else
-		npm ci --no-audit --no-fund
+	shift
+	# A snapshot taken before the pnpm switch can contain npm's nested modules.
+	if [ -f pnpm-lock.yaml ] && [ -f node_modules/.package-lock.json ]; then
+		rm -rf node_modules
 	fi
+	"$@"
 )
 
 # Warm the images wp-env uses without making a registry outage block JS work.
@@ -98,17 +95,12 @@ step "Docker images"
 images=$!
 trap 'wait' EXIT
 
+step "Visual Portfolio dependencies"
+install_deps "$repo" pnpm install --frozen-lockfile
+
 if [ -f "$pro/package.json" ]; then
 	step "Visual Portfolio Pro dependencies"
-	install_deps "$pro" &
-	pro_install=$!
-fi
-
-step "Visual Portfolio dependencies"
-install_deps "$repo"
-
-if [ -n "${pro_install:-}" ]; then
-	wait "$pro_install"
+	install_deps "$pro" "$repo/node_modules/.bin/nk-worktree-setup" --no-env
 fi
 
 # The chromium project runs headless, which launches the headless shell, and WebKit runs

@@ -102,10 +102,11 @@ test, and check again after restoring it. A restart can leave a manual `wp-confi
 
 ## Worktrees
 
-Parallel work happens in `git worktree` checkouts. Run `pnpm install` in a fresh worktree.
-It installs the Node and Composer dependencies without starting WordPress. The toolkit's
-`nk-worktree-setup` still installs with npm, so skip it here. `pnpm run env:start` and
-`pnpm run play` build any missing runtime assets before starting WordPress.
+In a fresh `git worktree`, run `pnpm install --frozen-lockfile` to install Node and
+Composer dependencies. You can also run `nk-worktree-setup --no-env` from inside the new
+worktree using the executable in an installed checkout's `node_modules/.bin`. The helper
+chooses pnpm from `pnpm-lock.yaml`. Omit `--no-env` to start WordPress too.
+`pnpm run env:start` and `pnpm run play` build missing runtime assets before starting WordPress.
 
 `wp-env` already gives every checkout its own containers and database. Ports are the
 only thing that would collide, so linked worktrees automatically get their own pair
