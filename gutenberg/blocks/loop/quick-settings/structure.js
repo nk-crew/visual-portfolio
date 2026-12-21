@@ -1,4 +1,5 @@
 import {
+	cloneBlock,
 	createBlock,
 	createBlocksFromInnerBlocksTemplate,
 	getBlockVariations,
@@ -63,6 +64,24 @@ export function findControl(blocks, control) {
 }
 
 /**
+ * The definition of a visitor control block: the one it matches, else the
+ * first of its block name.
+ *
+ * @param {Array}  controls - control definitions.
+ * @param {Object} block    - block.
+ * @return {Object|undefined} definition.
+ */
+function getDefinition(controls, block) {
+	return (
+		controls.find(
+			(candidate) =>
+				candidate.blockName === block.name &&
+				(!candidate.isMatch || candidate.isMatch(block))
+		) || controls.find(({ blockName }) => blockName === block.name)
+	);
+}
+
+/**
  * The visitor controls the panel arranges, and the row it keeps them in.
  *
  * The panel puts what it adds into one row above the items: filters at the
@@ -78,14 +97,43 @@ export function findControl(blocks, control) {
 function getArranged(blocks, controls) {
 	const isControl = (block) =>
 		controls.some(({ blockName }) => blockName === block.name);
-	const isSide = (block) =>
-		GROUP === block.name &&
-		block.innerBlocks.length > 0 &&
-		block.innerBlocks.every(isControl);
-	const isRow = (block) =>
-		GROUP === block.name &&
-		block.innerBlocks.length > 0 &&
-		block.innerBlocks.every((inner) => isControl(inner) || isSide(inner));
+	const sideOf = (block) =>
+		'end' === getDefinition(controls, block)?.side ? 'end' : 'start';
+
+	// The side a group holds, when it holds controls of one side only.
+	const getSide = (block) => {
+		const sides = block.innerBlocks.map((inner) =>
+			isControl(inner) ? sideOf(inner) : null
+		);
+
+		return GROUP === block.name &&
+			sides.length &&
+			sides.every((side) => side && side === sides[0])
+			? sides[0]
+			: null;
+	};
+
+	// The shapes the panel builds: controls side by side, one group of one
+	// side, or a group of the start beside a group of the end. A row of
+	// another shape was put together by hand.
+	const isRow = (block) => {
+		const inner = block.innerBlocks;
+
+		if (GROUP !== block.name || !inner.length) {
+			return false;
+		}
+
+		if (inner.every(isControl)) {
+			return true;
+		}
+
+		const sides = inner.map(getSide);
+
+		return (
+			(1 === sides.length && !!sides[0]) ||
+			(2 === sides.length && 'start' === sides[0] && 'end' === sides[1])
+		);
+	};
 
 	let row;
 	const arranged = [];
@@ -159,12 +207,7 @@ export function setControl(blocks, controls, control, isOn) {
 		return replaceInTree(blocks, existing, []);
 	}
 
-	const definitionOf = (block) =>
-		controls.find(
-			(candidate) =>
-				candidate.blockName === block.name &&
-				(!candidate.isMatch || candidate.isMatch(block))
-		) || controls.find(({ blockName }) => blockName === block.name);
+	const definitionOf = (block) => getDefinition(controls, block);
 	const rank = (block) => controls.indexOf(definitionOf(block));
 
 	let list = arranged.filter((block) => isOn || block !== existing);
@@ -273,6 +316,37 @@ export function setControl(blocks, controls, control, isOn) {
 }
 
 /**
+ * The blocks of another layout, with the visitor controls the gallery has.
+ *
+ * Filters, search and sort the user set up stay, row and all, above the new
+ * items. A gallery without any takes those of the layout, as a layout built
+ * around its filter is picked for it.
+ *
+ * @param {Array} blocks   - inner blocks of the layout.
+ * @param {Array} current  - inner blocks the gallery has now.
+ * @param {Array} controls - control definitions.
+ * @return {Array} inner blocks.
+ */
+export function keepControls(blocks, current, controls) {
+	const now = getArranged(current, controls);
+
+	if (!now.arranged.length) {
+		return blocks;
+	}
+
+	const own = getArranged(blocks, controls);
+	const rest = blocks.filter(
+		(block) => block !== own.row && !own.arranged.includes(block)
+	);
+	const placed = current
+		.filter((block) => block === now.row || now.arranged.includes(block))
+		.map((block) => cloneBlock(block));
+	const index = Math.max(getItemsIndex(rest), 0);
+
+	return [...rest.slice(0, index), ...placed, ...rest.slice(index)];
+}
+
+/**
  * How a pagination block pages, when it is one of its variations.
  *
  * @param {Object} block - loop-pagination block.
@@ -283,7 +357,9 @@ function getPaginationKind(block) {
 	const names = block.innerBlocks.map(({ name }) => name);
 	const triggers = block.innerBlocks.filter(({ name }) => TRIGGER === name);
 
-	if (names.every((name) => PAGE_CONTROLS.includes(name)) && names.length) {
+	// Page numbers as the variation lays them out: a link or the numbers
+	// left out or moved is a pagination of the user's own.
+	if (PAGE_CONTROLS.join() === names.join()) {
 		return 'paged';
 	}
 
