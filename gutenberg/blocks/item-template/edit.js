@@ -428,7 +428,7 @@ export function MinimumColumnWidthControl({ value, onChange }) {
  *
  * @return {Element} component.
  */
-function MaximumColumnsControl({ value, onChange }) {
+export function MaximumColumnsControl({ value, onChange }) {
 	const label = __('Max. columns', 'visual-portfolio');
 
 	return (

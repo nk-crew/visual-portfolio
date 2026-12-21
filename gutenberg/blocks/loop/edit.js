@@ -1,5 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 import {
+	BlockAlignmentControl,
 	BlockControls,
 	store as blockEditorStore,
 	InspectorControls,
@@ -37,11 +38,13 @@ import LightboxPanel from './lightbox-panel';
 import PatternSetup, { useLayouts } from './pattern-setup';
 import {
 	ClickPanel,
+	getVisitorControls,
 	LayoutPanel,
 	PaginationControl,
 	useIsLocked,
 	VisitorControlsPanel,
 } from './quick-settings';
+import { keepControls } from './quick-settings/structure';
 import { LayoutStart, SourceStart } from './start';
 
 // The protection Pro adds to a gallery, for an install without it.
@@ -532,17 +535,28 @@ function DisplayPanel({
 					</p>
 				) : (
 					<VStack spacing={4}>
-						<ToggleControl
-							label={__('Display all items', 'visual-portfolio')}
-							help={__(
-								'Render the whole gallery on a single page.',
-								'visual-portfolio'
-							)}
-							checked={PER_PAGE_ALL === perPage}
-							onChange={(checked) =>
-								setBase({ perPage: checked ? PER_PAGE_ALL : 6 })
-							}
-						/>
+						{/* A gallery with pages has a count per page; showing
+						    all of them is for a gallery without. */}
+						{withPagination &&
+						!isUnpaged &&
+						PER_PAGE_ALL !== perPage ? null : (
+							<ToggleControl
+								label={__(
+									'Display all items',
+									'visual-portfolio'
+								)}
+								help={__(
+									'Render the whole gallery on a single page.',
+									'visual-portfolio'
+								)}
+								checked={PER_PAGE_ALL === perPage}
+								onChange={(checked) =>
+									setBase({
+										perPage: checked ? PER_PAGE_ALL : 6,
+									})
+								}
+							/>
+						)}
 
 						{PER_PAGE_ALL === perPage ? null : (
 							<RangeControl
@@ -876,10 +890,14 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 		});
 		replaceInnerBlocks(
 			clientId,
-			keepGallerySettings(
-				layout.innerBlocks,
+			keepControls(
+				keepGallerySettings(
+					layout.innerBlocks,
+					getBlocks(clientId),
+					attributes.queryType
+				),
 				getBlocks(clientId),
-				attributes.queryType
+				getVisitorControls(attributes.queryType)
 			)
 		);
 	};
@@ -896,7 +914,7 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 					attributes={attributes}
 					clientId={clientId}
 					help={__(
-						'Items per page, pagination and what a click opens stay as they are.',
+						'Items per page, pagination, filters and sort, and what a click opens stay as they are.',
 						'visual-portfolio'
 					)}
 					onChoose={choose}
@@ -964,6 +982,17 @@ export default function BlockEdit(props) {
 					clientId={clientId}
 				/>
 			)}
+			{/* Core shows a section only the `other` group of its toolbar,
+			    leaving out even the width; the gallery keeps that one. */}
+			{isLocked ? (
+				<BlockControls group="other">
+					<BlockAlignmentControl
+						value={attributes.align}
+						onChange={(align) => setAttributes({ align })}
+						controls={['none', 'wide', 'full']}
+					/>
+				</BlockControls>
+			) : null}
 			{/* A locked gallery shows the settings people change most, in
 			    the order they set a gallery up: what it shows, how it is laid
 			    out, what visitors can do with it, then what a click opens.
@@ -971,6 +1000,11 @@ export default function BlockEdit(props) {
 			{isLocked ? (
 				<InspectorControls group="content">
 					<SourcePanel
+						attributes={attributes}
+						setAttributes={setAttributes}
+						clientId={clientId}
+					/>
+					<SourceFiltersPanel
 						attributes={attributes}
 						setAttributes={setAttributes}
 						clientId={clientId}
@@ -991,6 +1025,11 @@ export default function BlockEdit(props) {
 					{!attributes.savedLayout?.id && (
 						<ClickPanel clientId={clientId} />
 					)}
+					<LightboxPanel
+						attributes={attributes}
+						setAttributes={setAttributes}
+						clientId={clientId}
+					/>
 				</InspectorControls>
 			) : null}
 			{/* The order is the one the core Query block uses, and it is an

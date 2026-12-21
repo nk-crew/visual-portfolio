@@ -152,7 +152,11 @@ test.describe('Gallery Loop quick settings', () => {
 
 		const sidebar = page.getByRole('region', { name: 'Editor settings' });
 
-		for (const title of ['Layout', 'Filters and sort', 'On click']) {
+		for (const title of [
+			'Layout',
+			'Filters and sort for visitors',
+			'On click',
+		]) {
 			await expect(
 				sidebar.getByRole('button', { name: title, exact: true })
 			).toBeVisible();
@@ -177,13 +181,12 @@ test.describe('Gallery Loop quick settings', () => {
 
 		await sidebar.getByLabel('Sort', { exact: true }).check();
 		await sidebar.getByLabel('Category filter', { exact: true }).check();
-		await sidebar.getByLabel('Search', { exact: true }).check();
 
 		expect(await getOutline(page)).toEqual([
 			{
 				'core/group': [
 					{ 'core/group': ['loop-filter'] },
-					{ 'core/group': ['loop-search', 'loop-sort'] },
+					{ 'core/group': ['loop-sort'] },
 				],
 			},
 			'item-template',
@@ -205,11 +208,10 @@ test.describe('Gallery Loop quick settings', () => {
 		await sidebar.getByLabel('Category filter', { exact: true }).uncheck();
 
 		expect(await getOutline(page)).toEqual([
-			{ 'core/group': ['loop-search', 'loop-sort'] },
+			{ 'core/group': ['loop-sort'] },
 			'item-template',
 		]);
 
-		await sidebar.getByLabel('Search', { exact: true }).uncheck();
 		await sidebar.getByLabel('Sort', { exact: true }).uncheck();
 
 		expect(await getOutline(page)).toEqual(['item-template']);
@@ -390,6 +392,168 @@ test.describe('Gallery Loop quick settings', () => {
 		await expect(sidebar.getByLabel('Display all items')).toBeVisible();
 	});
 
+	test('controls the user shaped are left alone', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor, {}, [
+			// A filter Pro points at tags is not the category filter.
+			{
+				name: 'visual-portfolio/loop-filter',
+				attributes: { extensions: { facet: { by: 'post_tag' } } },
+			},
+			// Only a Next link: no page numbers to call Page numbers.
+			{
+				name: 'visual-portfolio/loop-pagination',
+				innerBlocks: [
+					{ name: 'visual-portfolio/loop-pagination-next' },
+				],
+			},
+		]);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+		const category = sidebar.getByLabel('Category filter', {
+			exact: true,
+		});
+
+		await expect(category).not.toBeChecked();
+		await expect(
+			sidebar.getByText(
+				'The pagination of this gallery was changed by hand.',
+				{ exact: false }
+			)
+		).toBeVisible();
+
+		await category.check();
+		await category.uncheck();
+
+		const filters = await page.evaluate(() => {
+			const found = [];
+			const visit = (blocks) =>
+				blocks.forEach(({ name, attributes, innerBlocks }) => {
+					if ('visual-portfolio/loop-filter' === name) {
+						found.push(attributes.extensions);
+					}
+
+					visit(innerBlocks);
+				});
+
+			visit(window.wp.data.select('core/block-editor').getBlocks());
+
+			return found;
+		});
+
+		expect(filters).toEqual([{ facet: { by: 'post_tag' } }]);
+	});
+
+	test('a row put together by hand keeps its groups', async ({
+		editor,
+		page,
+	}) => {
+		const group = (anchor, name) => ({
+			name: 'core/group',
+			attributes: { anchor },
+			innerBlocks: [{ name }],
+		});
+
+		// Two groups of the end side: not a row the settings build.
+		await insertGallery(editor, {}, [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					group('tools-search', 'visual-portfolio/loop-search'),
+					group('tools-sort', 'visual-portfolio/loop-sort'),
+				],
+			},
+		]);
+		await selectLoop(page);
+
+		await page
+			.getByRole('region', { name: 'Editor settings' })
+			.getByLabel('Category filter', { exact: true })
+			.check();
+
+		const anchors = await page.evaluate(() =>
+			window.wp.data
+				.select('core/block-editor')
+				.getBlocks()[0]
+				.innerBlocks[2].innerBlocks.map(
+					({ attributes }) => attributes.anchor
+				)
+		);
+
+		expect(anchors).toEqual(['tools-search', 'tools-sort']);
+		expect(await getOutline(page)).toEqual([
+			'loop-filter',
+			'item-template',
+			{
+				'core/group': [
+					{ 'core/group': ['loop-search'] },
+					{ 'core/group': ['loop-sort'] },
+				],
+			},
+		]);
+	});
+
+	test('the layout settings shape the items and what a click opens', async ({
+		editor,
+		page,
+	}) => {
+		await insertGallery(editor);
+		await selectLoop(page);
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+		const template = () =>
+			page.evaluate(
+				() =>
+					window.wp.data.select('core/block-editor').getBlocks()[0]
+						.innerBlocks[0]
+			);
+
+		// Auto shows the maximum that caps it.
+		await sidebar.getByRole('radio', { name: 'Auto', exact: true }).click();
+		await sidebar
+			.getByRole('spinbutton', { name: 'Max. columns' })
+			.fill('5');
+		await sidebar.getByLabel('Image shape').selectOption('1');
+
+		expect((await template()).attributes).toMatchObject({
+			layoutColumnsMode: 'auto',
+			layoutColumnCount: 5,
+		});
+		expect((await template()).innerBlocks[0].attributes.aspectRatio).toBe(
+			'1'
+		);
+
+		// A link opens in a new tab, and the lightbox has its captions here.
+		await expect(
+			sidebar.getByRole('heading', { name: 'Lightbox' })
+		).toBeVisible();
+
+		const click = sidebar.getByRole('combobox', { name: 'On click' });
+
+		await click.selectOption('url');
+		await expect(
+			sidebar.getByRole('heading', { name: 'Lightbox' })
+		).toHaveCount(0);
+		await sidebar.getByLabel('Open in new tab').check();
+
+		expect((await template()).innerBlocks[0].attributes).toMatchObject({
+			clickAction: 'url',
+			linkTarget: '_blank',
+		});
+
+		// The width of the gallery stays in its toolbar.
+		await page
+			.getByRole('toolbar', { name: 'Block tools' })
+			.getByRole('button', { name: 'Align' })
+			.click();
+		await page.getByRole('menuitemradio', { name: /Full width/ }).click();
+
+		expect((await getLoopAttributes(page)).align).toBe('full');
+	});
+
 	test('Edit pattern opens the blocks and every setting', async ({
 		editor,
 		page,
@@ -451,11 +615,12 @@ test.describe('Gallery Loop quick settings', () => {
 		await insertGallery(editor);
 		await selectLoop(page);
 
-		const year = page
-			.getByRole('region', { name: 'Editor settings' })
-			.getByLabel('Year filter (Pro)');
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
 
-		await expect(year).toBeDisabled();
-		await expect(year).not.toBeChecked();
+		// The page shows a search field only with Pro, which runs it.
+		for (const label of ['Year filter (Pro)', 'Search (Pro)']) {
+			await expect(sidebar.getByLabel(label)).toBeDisabled();
+			await expect(sidebar.getByLabel(label)).not.toBeChecked();
+		}
 	});
 });

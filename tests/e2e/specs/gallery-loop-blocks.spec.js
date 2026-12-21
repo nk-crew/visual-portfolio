@@ -790,7 +790,7 @@ test.describe('Gallery Loop blocks', () => {
 		await editor.openDocumentSettingsSidebar();
 
 		const filters = page.locator('.components-tools-panel', {
-			has: page.getByRole('heading', { name: 'Filters' }),
+			has: page.getByRole('heading', { name: 'Post filters' }),
 		});
 		// The panel menu names an item it would show as `Show {label}`, and
 		// as `{label}, show` from WordPress 7.2.
@@ -860,7 +860,7 @@ test.describe('Gallery Loop blocks', () => {
 			has: page.getByRole('heading', { name: 'Settings' }),
 		});
 		const filters = page.locator('.components-tools-panel', {
-			has: page.getByRole('heading', { name: 'Filters' }),
+			has: page.getByRole('heading', { name: 'Post filters' }),
 		});
 		const sticky = filters.getByRole('combobox', { name: 'Sticky posts' });
 		// The panel menu names an item it would show as `Show {label}`, and

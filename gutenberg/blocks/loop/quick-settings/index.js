@@ -1,4 +1,7 @@
-import { store as blockEditorStore } from '@wordpress/block-editor';
+import {
+	store as blockEditorStore,
+	__experimentalSpacingSizesControl as SpacingSizesControl,
+} from '@wordpress/block-editor';
 import { createBlock, getBlockVariations } from '@wordpress/blocks';
 import {
 	PanelBody,
@@ -15,9 +18,13 @@ import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
 import { getProLabel, ProLine } from '../../../components/pro-teaser';
-import { getClickActions } from '../../../utils/click-actions';
+import { followsLink, getClickActions } from '../../../utils/click-actions';
 import { loopSourceSupports } from '../../../utils/loop-source-supports';
-import { MinimumColumnWidthControl } from '../../item-template/edit';
+import {
+	MaximumColumnsControl,
+	MinimumColumnWidthControl,
+} from '../../item-template/edit';
+import { effectTakesColumns } from '../../item-template/effects';
 import { TilesPresetsSelect } from '../../item-template/tiles-presets';
 import {
 	findControl,
@@ -40,6 +47,19 @@ const PER_PAGE_DEFAULT = 6;
 const LAYOUTS = ['grid', 'masonry', 'tiles', 'justified'];
 const COLUMN_LAYOUTS = ['grid', 'masonry', 'carousel'];
 const MAX_COLUMN_COUNT = 6;
+
+// The shapes a picture of a grid or a carousel is cropped to, as the core
+// aspect ratio control names them. A masonry, the tiles and a justified wall
+// size their pictures themselves.
+const SHAPED_LAYOUTS = ['grid', 'carousel'];
+const SHAPES = [
+	{ value: '', label: __('Original', 'visual-portfolio') },
+	{ value: '1', label: __('Square - 1:1', 'visual-portfolio') },
+	{ value: '4/3', label: __('Standard - 4:3', 'visual-portfolio') },
+	{ value: '3/2', label: __('Classic - 3:2', 'visual-portfolio') },
+	{ value: '16/9', label: __('Wide - 16:9', 'visual-portfolio') },
+	{ value: '3/4', label: __('Portrait - 3:4', 'visual-portfolio') },
+];
 
 /**
  * Whether the blocks of a loop are out of reach: it is a locked section, or it
@@ -107,8 +127,31 @@ export function LayoutPanel({ clientId }) {
 		layoutMinimumColumnWidth,
 		layoutTiles,
 		justifiedRowHeight,
+		carouselEffect,
+		carouselAutoplay,
+		style,
 	} = template.attributes;
 	const set = (values) => updateBlockAttributes(template.clientId, values);
+	const isCarousel = 'carousel' === layoutType;
+
+	// An effect that spreads one slide over the gallery has no count to set,
+	// as the item template's own panel says.
+	const hasColumns =
+		COLUMN_LAYOUTS.includes(layoutType) &&
+		(!isCarousel || effectTakesColumns(carouselEffect));
+
+	// One gap both ways. Axes set apart in Edit pattern stay there.
+	const gap = style?.spacing?.blockGap;
+	const isSplitGap = 'object' === typeof gap && gap?.top !== gap?.left;
+	const gapValue = 'object' === typeof gap ? gap?.top : gap;
+	const setGap = (value) =>
+		set({
+			style: {
+				...style,
+				spacing: { ...style?.spacing, blockGap: value || undefined },
+			},
+		});
+	const { block: picture } = getPicture(template);
 	const variations = getBlockVariations(ITEM_TEMPLATE);
 	const layouts =
 		'carousel' === layoutType ? [...LAYOUTS, layoutType] : LAYOUTS;
@@ -139,7 +182,7 @@ export function LayoutPanel({ clientId }) {
 					})}
 				</ToggleGroupControl>
 
-				{COLUMN_LAYOUTS.includes(layoutType) && (
+				{hasColumns && (
 					<>
 						<ToggleGroupControl
 							isBlock
@@ -165,10 +208,17 @@ export function LayoutPanel({ clientId }) {
 
 						{'manual' === layoutColumnsMode ? (
 							<RangeControl
-								label={__(
-									'Number of columns',
-									'visual-portfolio'
-								)}
+								label={
+									isCarousel
+										? __(
+												'Slides per view',
+												'visual-portfolio'
+											)
+										: __(
+												'Number of columns',
+												'visual-portfolio'
+											)
+								}
 								value={layoutColumnCount}
 								onChange={(value) =>
 									set({ layoutColumnCount: value ?? 1 })
@@ -177,12 +227,20 @@ export function LayoutPanel({ clientId }) {
 								max={MAX_COLUMN_COUNT}
 							/>
 						) : (
-							<MinimumColumnWidthControl
-								value={layoutMinimumColumnWidth}
-								onChange={(value) =>
-									set({ layoutMinimumColumnWidth: value })
-								}
-							/>
+							<>
+								<MinimumColumnWidthControl
+									value={layoutMinimumColumnWidth}
+									onChange={(value) =>
+										set({ layoutMinimumColumnWidth: value })
+									}
+								/>
+								<MaximumColumnsControl
+									value={layoutColumnCount}
+									onChange={(value) =>
+										set({ layoutColumnCount: value })
+									}
+								/>
+							</>
 						)}
 					</>
 				)}
@@ -206,6 +264,63 @@ export function LayoutPanel({ clientId }) {
 						presets={window.VPGalleryTilesPresets || []}
 						value={layoutTiles}
 						onChange={(value) => set({ layoutTiles: value })}
+					/>
+				)}
+
+				{SHAPED_LAYOUTS.includes(layoutType) && picture && (
+					<SelectControl
+						label={__('Image shape', 'visual-portfolio')}
+						help={__(
+							'The proportions every picture is cropped to.',
+							'visual-portfolio'
+						)}
+						value={picture.attributes.aspectRatio || ''}
+						options={
+							SHAPES.some(
+								({ value }) =>
+									value ===
+									(picture.attributes.aspectRatio || '')
+							)
+								? SHAPES
+								: [
+										...SHAPES,
+										{
+											value: picture.attributes
+												.aspectRatio,
+											label: picture.attributes
+												.aspectRatio,
+										},
+									]
+						}
+						onChange={(value) =>
+							updateBlockAttributes(picture.clientId, {
+								aspectRatio: value,
+							})
+						}
+					/>
+				)}
+
+				{isSplitGap ? null : (
+					<SpacingSizesControl
+						label={__('Gap between items', 'visual-portfolio')}
+						values={{ top: gapValue }}
+						sides={['top']}
+						onChange={(next) => setGap(next?.top)}
+						showSideInLabel={false}
+						allowReset={false}
+						minimumCustomValue={0}
+					/>
+				)}
+
+				{isCarousel && (
+					<ToggleControl
+						label={__('Autoplay', 'visual-portfolio')}
+						help={__(
+							'Moves to the next slide on its own.',
+							'visual-portfolio'
+						)}
+						checked={!!carouselAutoplay}
+						onChange={(value) => set({ carouselAutoplay: value })}
 					/>
 				)}
 			</VStack>
@@ -256,6 +371,12 @@ export function getVisitorControls(queryType) {
 			),
 			blockName: 'visual-portfolio/loop-filter',
 			side: 'start',
+			// Pro points a filter at another taxonomy, such as tags: that one
+			// is not the category filter.
+			isMatch: (block) =>
+				[undefined, '', 'category', 'portfolio_category'].includes(
+					block.attributes.extensions?.facet?.by
+				),
 			create: () =>
 				createBlock('visual-portfolio/loop-filter', {}, [
 					createBlock('visual-portfolio/loop-filter-item', {
@@ -293,7 +414,8 @@ export function getVisitorControls(queryType) {
 			blockName: 'visual-portfolio/loop-search',
 			side: 'end',
 			supports: 'search',
-			create: () => createBlock('visual-portfolio/loop-search'),
+			// The page shows the field only with Pro, which runs the search.
+			teaser: true,
 		},
 		{
 			name: 'sort',
@@ -339,22 +461,22 @@ export function VisitorControlsPanel({ attributes, clientId }) {
 		return null;
 	}
 
-	// Pro's blocks are registered only with Pro: what the panel arranges is
-	// what this install can insert.
-	const arrangeable = controls.filter(({ teaser }) => !teaser);
-
+	// A teaser is never switched on, but a block of it placed in Edit pattern
+	// still lines up with the rest.
 	const toggle = (control, isOn) => {
 		const current = registry.select(blockEditorStore).getBlocks(clientId);
 
 		replaceInnerBlocks(
 			clientId,
-			setControl(current, arrangeable, control, isOn),
+			setControl(current, controls, control, isOn),
 			false
 		);
 	};
 
 	return (
-		<PanelBody title={__('Filters and sort', 'visual-portfolio')}>
+		<PanelBody
+			title={__('Filters and sort for visitors', 'visual-portfolio')}
+		>
 			<VStack spacing={4}>
 				{controls.map((control) => {
 					if (control.teaser) {
@@ -505,21 +627,34 @@ export function ClickPanel({ clientId }) {
 	return (
 		<PanelBody title={__('On click', 'visual-portfolio')}>
 			{block ? (
-				<SelectControl
-					label={__('On click', 'visual-portfolio')}
-					hideLabelFromVision
-					help={__(
-						'What a click on the picture of an item opens.',
-						'visual-portfolio'
+				<VStack spacing={4}>
+					<SelectControl
+						label={__('On click', 'visual-portfolio')}
+						hideLabelFromVision
+						help={__(
+							'What a click on the picture of an item opens.',
+							'visual-portfolio'
+						)}
+						value={block.attributes.clickAction}
+						options={getClickActions()}
+						onChange={(value) =>
+							updateBlockAttributes(block.clientId, {
+								clickAction: value,
+							})
+						}
+					/>
+					{followsLink(block.attributes.clickAction) && (
+						<ToggleControl
+							label={__('Open in new tab', 'visual-portfolio')}
+							checked={'_blank' === block.attributes.linkTarget}
+							onChange={(value) =>
+								updateBlockAttributes(block.clientId, {
+									linkTarget: value ? '_blank' : '_self',
+								})
+							}
+						/>
 					)}
-					value={block.attributes.clickAction}
-					options={getClickActions()}
-					onChange={(value) =>
-						updateBlockAttributes(block.clientId, {
-							clickAction: value,
-						})
-					}
-				/>
+				</VStack>
 			) : (
 				<ChangedNote>
 					{__(

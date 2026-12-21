@@ -31,26 +31,35 @@ for layouts built with Gallery Loop.
 locks a pattern: `templateLock: "contentOnly"` on the loop makes core treat it
 as a section. A click on a picture, a title or a filter
 selects the gallery, and the sidebar shows what most galleries need, in the
-order a gallery is set up: the source's own settings, *Layout* (grid, masonry,
-tiles or justified, with columns, the minimum column width, the row height or
-the tiles pattern), *Filters and sort*, *Display* (pagination and how many
-items) and *On click* (what a click on the picture opens). *Edit pattern* in
-the toolbar opens the blocks and the full settings as before, and *Exit
-pattern* locks them again. The editor's setup, the plugin's patterns and the
+order a gallery is set up: the source's own settings and *Post filters* for
+posts, *Layout* (grid, masonry, tiles or justified, with columns or slides per
+view, the minimum width and maximum count of auto columns, the row height or
+the tiles pattern, the image shape, the gap and a carousel's autoplay),
+*Filters and sort for visitors*, *Display* (pagination and how many items),
+*On click* (what a click on the picture opens, and a new tab for a link) and
+*Lightbox* while a picture opens one. The toolbar keeps the width of the
+gallery, which core leaves out of a section's toolbar. *Edit pattern* in the
+toolbar opens the blocks and the full settings as before, and *Exit pattern*
+locks them again. The editor's setup, the plugin's patterns and the
 `create-gallery` ability lock a gallery they make; a gallery made earlier stays
 unlocked.
 A gallery inside a pattern of the user's own shows the same settings, since its
 queries carry the `content` role.
 
-*Filters and sort* puts what it adds in one row above the items: filters at the
-start, search and sort at the end, wrapping on a narrow screen
+*Filters and sort for visitors* puts what it adds in one row above the items:
+filters at the start, search and sort at the end, wrapping on a narrow screen
 (`blocks/loop/quick-settings/structure.js`). The row is a group of nothing but
-these controls, or of two groups of them; a control that is a direct child of
-the loop, as the plugin's patterns place one, joins it. A control placed
+these controls, of one group of one side, or of a group of the start beside a
+group of the end; a group set up in *Edit pattern* keeps its looks. A row of
+any other shape was built by hand and is left alone. A control that is a direct
+child of the loop, as the plugin's patterns place one, joins the row. A filter
+Pro points at another taxonomy, such as tags, is not the category filter, and
+the search field is a Pro switch, since only Pro runs it on the page. A control placed
 anywhere else by hand stays where it is, and switching it off removes only it.
 The settings find blocks anywhere in the gallery, but not in a gallery nested
 inside it. Where they find several of one control or pagination, or a
-pagination of no known shape, they say so and leave the change to *Edit
+pagination of no known shape (page numbers are Previous, numbers and Next, in
+that order), they say so and leave the change to *Edit
 pattern*. Switching between Load More and Infinite Scroll changes only the
 trigger, so its own label and styles stay; other changes replace the
 pagination where it is. Every change is one step to undo.
@@ -227,8 +236,10 @@ the loop, and the loop drops the name, since core would look up a pattern of
 that name for its section. *Change layout* in the
 toolbar of any loop opens the chooser again and replaces its blocks. The loop
 keeps its items per page, its pagination or the lack of one, what its pictures
-open and in which tab (the lightbox when any of them opened it), and a name the
-user gave it. A loop with no pictures yet takes its source's click action.
+open and in which tab (the lightbox when any of them opened it), its filters,
+search and sort as the *Filters and sort for visitors* panel arranges them
+(a gallery without any takes those of the layout), and a name the user gave
+it. A loop with no pictures yet takes its source's click action.
 `update-gallery` with a `layout` keeps the items per page, the click action and
 the pagination of a gallery that has pictures, but not yet the link target. A preview
 of a pattern draws the shapes of its layout when it has no items to show. Every
@@ -816,7 +827,7 @@ panel for the watermark. A trigger set to infinite scroll has an Infinite Scroll
 panel for loading on startup, pausing every few pages and the threshold
 distance.
 
-The *Filters and sort* panel of a locked gallery lists the controls of
+The *Filters and sort for visitors* panel of a locked gallery lists the controls of
 `vpf.loopQuickControls`, filtered with `{ queryType }`: entries `{ name, label,
 help, blockName, side, create(), isMatch( block ), supports, sources, teaser }`
 (`blocks/loop/quick-settings/index.js`). `side` is `start` for a filter and
@@ -824,8 +835,9 @@ help, blockName, side, create(), isMatch( block ), supports, sources, teaser }`
 uses of the block, such as a date filter by year from one by range. `supports`
 names the `vpf_loop_source_supports` control the source must support, `filter`
 by default, and `sources` the `queryType`s it is for. The free plugin lists
-Pro's Year filter and Author filter with `teaser: true`, shown disabled and
-marked "(Pro)" without Pro and dropped with it; Pro replaces them by `name`.
+Pro's Year filter, Author filter and Search with `teaser: true`, shown disabled
+and marked "(Pro)" without Pro and dropped with it; Pro replaces them by `name`,
+unless a locked license keeps the block out of the inserter.
 
 ### The legacy block transform
 

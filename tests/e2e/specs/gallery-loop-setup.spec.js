@@ -438,6 +438,14 @@ test.describe('Gallery Loop setup', () => {
 			},
 			innerBlocks: [
 				{
+					name: 'core/group',
+					attributes: { anchor: 'gallery-tools' },
+					innerBlocks: [
+						{ name: 'visual-portfolio/loop-filter' },
+						{ name: 'visual-portfolio/loop-sort' },
+					],
+				},
+				{
 					name: 'visual-portfolio/item-template',
 					attributes: { layoutType: 'grid' },
 					innerBlocks: [
@@ -486,7 +494,7 @@ test.describe('Gallery Loop setup', () => {
 				.getByRole('button', { name: 'Change layout' })
 				.click();
 			await expect(chooser).toContainText(
-				'Items per page, pagination and what a click opens stay as they are.'
+				'Items per page, pagination, filters and sort, and what a click opens stay as they are.'
 			);
 			await chooser
 				.getByRole('option', { name: 'Tiles Mosaic', exact: true })
@@ -496,7 +504,20 @@ test.describe('Gallery Loop setup', () => {
 		const loops = await editor.getBlocks();
 
 		for (const loop of loops) {
-			expect(loop.innerBlocks[0].attributes.layoutType).toBe('tiles');
+			const template = loop.innerBlocks.find(
+				({ name }) => 'visual-portfolio/item-template' === name
+			);
+
+			// The row of filters goes along, above the items.
+			expect(loop.innerBlocks[0]).toMatchObject({
+				name: 'core/group',
+				attributes: { anchor: 'gallery-tools' },
+				innerBlocks: [
+					{ name: 'visual-portfolio/loop-filter' },
+					{ name: 'visual-portfolio/loop-sort' },
+				],
+			});
+			expect(template.attributes.layoutType).toBe('tiles');
 			expect(loop.attributes.baseQuery.perPage).toBe(8);
 			expect(loop.innerBlocks).toContainEqual(
 				expect.objectContaining({
@@ -512,13 +533,11 @@ test.describe('Gallery Loop setup', () => {
 					],
 				})
 			);
-			expect(loop.innerBlocks[0].innerBlocks[0].attributes).toMatchObject(
-				{
-					clickAction: 'url',
-					linkTarget: '_blank',
-					rel: 'noopener',
-				}
-			);
+			expect(template.innerBlocks[0].attributes).toMatchObject({
+				clickAction: 'url',
+				linkTarget: '_blank',
+				rel: 'noopener',
+			});
 			expect(loop.attributes.metadata).toEqual(
 				gallery.attributes.metadata
 			);
@@ -529,7 +548,13 @@ test.describe('Gallery Loop setup', () => {
 			window.wp.data
 				.select('core/block-editor')
 				.getBlocks()
-				.map(({ innerBlocks }) => innerBlocks[0].clientId)
+				.map(
+					({ innerBlocks }) =>
+						innerBlocks.find(
+							({ name }) =>
+								'visual-portfolio/item-template' === name
+						).clientId
+				)
 		);
 
 		expect(ids[0]).not.toBe(ids[1]);
