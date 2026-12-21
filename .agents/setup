@@ -102,24 +102,30 @@ fi
 step "Visual Portfolio dependencies"
 install_deps "$repo"
 
-# The chromium project runs headless, which launches the headless shell, and WebKit runs
-# the @webkit tests; nothing runs Firefox or headed Chromium. --with-deps runs apt-get
-# update, so it runs only when a browser is missing.
-step "Playwright browsers: Chromium headless shell, WebKit"
-browsers=(--only-shell chromium webkit)
-locations="$(cd "$repo" && pnpm exec playwright install --dry-run "${browsers[@]}" | awk '/Install location:/ {print $3}')"
-installed=1
-for dir in $locations; do
-	[ -f "$dir/INSTALLATION_COMPLETE" ] || installed=
-done
-if [ -z "$locations" ] || [ -z "$installed" ]; then
-	(cd "$repo" && pnpm exec playwright install --with-deps "${browsers[@]}")
-else
-	echo "playwright: browsers installed"
-fi
-
 if [ -n "${pro_install:-}" ]; then
 	wait "$pro_install"
 fi
+
+# The chromium project runs headless, which launches the headless shell, and WebKit runs
+# the @webkit tests; nothing runs Firefox or headed Chromium. --with-deps runs apt-get
+# update, so it runs only when a browser is missing. Pro's E2E run its own Playwright,
+# whose version can differ from this plugin's, so each checkout gets its browsers.
+step "Playwright browsers: Chromium headless shell, WebKit"
+browsers=(--only-shell chromium webkit)
+for checkout in "$repo" "$pro"; do
+	[ -x "$checkout/node_modules/.bin/playwright" ] || continue
+	playwright="$checkout/node_modules/.bin/playwright"
+	locations="$("$playwright" install --dry-run "${browsers[@]}" | awk '/Install location:/ {print $3}')"
+	installed=1
+	for dir in $locations; do
+		[ -f "$dir/INSTALLATION_COMPLETE" ] || installed=
+	done
+	if [ -z "$locations" ] || [ -z "$installed" ]; then
+		"$playwright" install --with-deps "${browsers[@]}"
+	else
+		echo "playwright: browsers installed for $checkout"
+	fi
+done
+
 wait "$images"
 step "Done"
