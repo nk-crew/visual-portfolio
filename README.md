@@ -36,8 +36,8 @@ See the [release notes](CHANGELOG.md) and the [Gallery Loop developer guide](doc
 ### Prerequisites
 
 - PHP >= 8.3
-- Node.js 22 LTS, at least 22.22.2
-- pnpm 12 (`corepack enable pnpm` installs the version in `package.json`)
+- Node.js 26 LTS
+- pnpm 12 (see `packageManager` in `package.json` for the pinned version)
 - Composer >= 2.0
 - Docker (for the local WordPress environment)
 

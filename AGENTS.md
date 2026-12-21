@@ -74,7 +74,7 @@ For visual QA, `pnpm run play` builds the assets and starts WordPress Playground
 checkout mounted and the plugin active. Playground uses SQLite. Use the Docker checks
 for MariaDB behavior.
 
-Use Node 24. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters right after the script name: pnpm hands a `--` on to the command.
+Use Node 26. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters right after the script name: pnpm hands a `--` on to the command.
 `pnpm run check:playwright --list` lists tests without starting WordPress.
 
 In Linux orbs, standalone PHPUnit and Playwright checks reuse one Docker site per
