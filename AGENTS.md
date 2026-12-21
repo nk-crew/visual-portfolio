@@ -47,16 +47,17 @@ included, is the user's call: ask before building it.
 
 ## Commands
 
-| Task                    | Command                                                            |
-| ----------------------- | ------------------------------------------------------------------ |
-| Before focused tests    | `pnpm run build:if-needed`                                         |
-| Lint JS + CSS           | `pnpm run lint`                                                    |
-| PHP coding standards    | `pnpm run check:phpcs`                                             |
-| Focused PHPUnit         | `pnpm run check:phpunit --filter ClassBlockBindings`               |
-| Focused Playwright      | `pnpm run check:playwright --project=chromium admin-pages.spec.js` |
-| Parallel Playwright     | `pnpm run check:playwright:shards`                                 |
-| Visual QA in Playground | `pnpm run play`                                                    |
-| Start local WordPress   | `pnpm run env:start`                                               |
+| Task                       | Command                                                            | Time in an orb                               |
+| -------------------------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| Before focused tests       | `pnpm run build:if-needed`                                         | under 1 s when built, 15–25 s when it builds |
+| Lint JS + CSS              | `pnpm run lint`                                                    | 2 s                                          |
+| PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
+| Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 30 s, 1 min when Docker builds its images    |
+| Focused Playwright         | `pnpm run check:playwright --project=chromium admin-pages.spec.js` | 30 s plus the spec's own time                |
+| Parallel Playwright        | `pnpm run check:playwright:shards`                                 | 10 min                                       |
+| Visual QA in Playground    | `pnpm run play`                                                    | 1 min until ready, with a build              |
+| Start local WordPress      | `pnpm run env:start`                                               | 1 min                                        |
+| Gate before a pull request | `pnpm run ci:local`                                                | 10–13 min                                    |
 
 Anything else lives in `package.json` — use those exact names, do not invent scripts.
 
@@ -73,7 +74,7 @@ For visual QA, `pnpm run play` builds the assets and starts WordPress Playground
 checkout mounted and the plugin active. Playground uses SQLite. Use the Docker checks
 for MariaDB behavior.
 
-Use Node 22. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters right after the script name: pnpm hands a `--` on to the command.
+Use Node 24. Amp setup installs dependencies. Run focused checks directly: they start their own sites, so skip `env:start`. Pass test filters right after the script name: pnpm hands a `--` on to the command.
 `pnpm run check:playwright --list` lists tests without starting WordPress.
 
 In Linux orbs, standalone PHPUnit and Playwright checks reuse one Docker site per
