@@ -1,0 +1,13 @@
+// The theme paints every focused button pink, so a lightbox control stays pink
+// after a click. The hover color and the focus ring are the lightbox's own.
+.vp-loop-lightbox .re-lightbox-button:focus:where(:not(:hover)) {
+	color: inherit;
+	background-color: var(--re-lightbox-control);
+}
+
+// Nor does its black and white ring, drawn on everything with a `tabindex`,
+// belong around a photo the lightbox focused for a pointer.
+.vp-loop-lightbox.re-lightbox .re-lightbox-viewport[data-re-focus-quiet]:focus-visible {
+	outline: none;
+	box-shadow: none;
+}

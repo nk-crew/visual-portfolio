@@ -506,14 +506,35 @@ export function openReuse(items, index, gallery) {
 	};
 
 	lightbox.on('open', ({ slide }) => {
+		const dialog = slide.closest('.re-lightbox');
+
 		setCarouselPlaying(false);
 		if (CSS.supports('background-color', settings.background_color)) {
-			slide
-				.closest('.re-lightbox')
-				.style.setProperty(
-					'--re-lightbox-background',
-					settings.background_color
-				);
+			dialog.style.setProperty(
+				'--re-lightbox-background',
+				settings.background_color
+			);
+		}
+
+		// Reuse focuses the close button, which only a keyboard needs: opened
+		// with a pointer, the button would wear the theme's focus color. The
+		// photo keeps the focus inside the dialog, and Tab leads to the controls.
+		if (
+			dialog.querySelector(
+				'.re-lightbox-close:focus:is(:not(:focus-visible), [data-re-focus-quiet])'
+			)
+		) {
+			const viewport = dialog.querySelector('.re-lightbox-viewport');
+
+			// Reuse's mark for a focus without a ring: Safari would frame the
+			// whole photo at the first arrow key.
+			viewport.toggleAttribute('data-re-focus-quiet', true);
+			viewport.addEventListener(
+				'blur',
+				() => viewport.removeAttribute('data-re-focus-quiet'),
+				{ once: true }
+			);
+			viewport.focus({ preventScroll: true, focusVisible: false });
 		}
 	});
 	lightbox.on('beforechange', (event) =>

@@ -224,6 +224,39 @@ class ClassPopup extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every slide of an album exposes its caption to region swaps, under a key
+	 * of its own even where two slides read the same.
+	 *
+	 * @return void
+	 */
+	public function test_every_slide_of_an_album_carries_its_caption() {
+		$album = static function () {
+			$output = '';
+
+			foreach ( array( 'Same', 'Same', 'Other' ) as $title ) {
+				$output .= '<template class="vp-portfolio__item-popup" data-vp-popup-img="https://example.com/a.jpg"><h3 class="vp-portfolio__item-popup-title">' . $title . '</h3></template>';
+			}
+
+			return $output;
+		};
+
+		add_filter( 'vpf_popup_output', $album );
+		$popup = Visual_Portfolio_Popup::get_item_popup( $this->get_item(), $this->get_options() );
+		remove_filter( 'vpf_popup_output', $album );
+
+		$captions = wp_interactivity_config( Visual_Portfolio_Block_Loop::STORE )['popupCaptions'] ?? array();
+		$tags     = new WP_HTML_Tag_Processor( $popup['markup'] );
+		$slides   = array();
+
+		while ( $tags->next_tag( 'template' ) ) {
+			$key            = $tags->get_attribute( 'data-wp-key' ) ?? '';
+			$slides[ $key ] = wp_strip_all_tags( $captions[ $key ] ?? '' );
+		}
+
+		$this->assertSame( array( 'Same', 'Same', 'Other' ), array_values( $slides ) );
+	}
+
+	/**
 	 * An item the pipeline allows no popup still reaches the filter, which is
 	 * how Pro opens its media for an image with a link, and any root the
 	 * classic lightbox reads counts.
