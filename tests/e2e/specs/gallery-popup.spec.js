@@ -1520,13 +1520,18 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			pageTitle: 'Popup - pointer focus',
 			blockId: 'e2e-popup-pointer-focus',
 			queryId: 1,
-			images,
+			images: [
+				...images.slice(0, 2),
+				{ ...images[2], videoUrl: VIDEO_URL },
+				images[3],
+			],
 			clickAction: 'popup',
 		});
 		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
 
 		await page.locator(TRIGGER).first().click();
 		const viewer = page.locator(REUSE);
+		const close = viewer.locator('.re-lightbox-close');
 		await expect(viewer).toHaveAttribute('data-phase', 'open');
 		await expect(viewer.locator('.re-lightbox-viewport')).toBeFocused();
 
@@ -1534,6 +1539,22 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expectPosition(page, 2, IMAGES_COUNT);
 		await page.keyboard.press('Tab');
 		await expect(viewer.locator('button:focus-visible')).toHaveCount(1);
+		await page.keyboard.press('Escape');
+		await expect(viewer).toHaveCount(0);
+
+		// Past the photo, Tab would enter the frame of a player, where Escape
+		// no longer closes the viewer.
+		await page.locator(TRIGGER).nth(2).click();
+		await expect(viewer).toHaveAttribute('data-phase', 'open');
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(viewer).toHaveCount(0);
+
+		await page.locator(TRIGGER).nth(1).click();
+		await expect(viewer).toHaveAttribute('data-phase', 'open');
+		await expect(viewer.locator('.re-lightbox-viewport')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(close).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(viewer).toHaveCount(0);
 	});
@@ -1637,6 +1658,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		);
 		expect(fromCover).toBe(true);
 		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		// Nor does a slide without a caption borrow the one of the cover.
+		await expect(page.locator(POPUP_CAPTION)).toBeHidden();
 		await page.keyboard.press('ArrowRight');
 		await expectPosition(page, 2, 2);
 		const route = await pending.promise;

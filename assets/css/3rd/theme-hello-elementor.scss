@@ -11,3 +11,20 @@
 	outline: none;
 	box-shadow: none;
 }
+
+.vp-loop-lightbox .re-lightbox-thumbnails button:is(:focus, :hover) {
+	background-color: var(--re-lightbox-thumbnail-background);
+}
+
+// The arrows and autoplay answer for their own focus and hover, the dots and
+// thumbnails do not. A thumbnail without a picture keeps its background.
+.vp-block-loop-carousel-dot:is(:focus, :hover),
+.vp-block-loop-carousel-thumb,
+.vp-block-loop-carousel-thumb:is(:focus, :hover) {
+	color: inherit;
+}
+
+.vp-block-loop-carousel-dot:is(:focus, :hover),
+.vp-block-loop-carousel-thumb:not(:empty, .is-placeholder):is(:focus, :hover) {
+	background-color: transparent;
+}

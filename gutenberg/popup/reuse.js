@@ -89,10 +89,13 @@ function toSlide(item, isLoop, opener) {
 	const link = getItemLink(item, isLoop);
 	const template = window.VPPopupAPI.parseItem(item.el);
 	const caption = document.createElement('template');
+	// The first template of an album holds the caption of its first photo only.
 	caption.innerHTML =
 		item.caption ||
-		(template?.$title?.outerHTML || '') +
-			(template?.$description?.outerHTML || '');
+		(item.isAlbumImage
+			? ''
+			: (template?.$title?.outerHTML || '') +
+				(template?.$description?.outerHTML || ''));
 	const poster = item.poster || template?.data?.vpPopupPoster;
 	// Reuse prefers an image inside the origin link over previewSrc. An album
 	// shares that link even when its cover is not the photo being opened.
@@ -519,7 +522,9 @@ export function openReuse(items, index, gallery) {
 		// Reuse focuses the close button, which only a keyboard needs: opened
 		// with a pointer, the button would wear the theme's focus color. The
 		// photo keeps the focus inside the dialog, and Tab leads to the controls.
+		// From a player Tab would lead into its frame, which keeps Escape.
 		if (
+			!lightbox.getState().item.type &&
 			dialog.querySelector(
 				'.re-lightbox-close:focus:is(:not(:focus-visible), [data-re-focus-quiet])'
 			)
@@ -540,9 +545,17 @@ export function openReuse(items, index, gallery) {
 	lightbox.on('beforechange', (event) =>
 		emit('beforeChangePopup', [lightbox, event])
 	);
-	lightbox.on('change', (event) =>
-		emit('afterChangePopup', [lightbox, event])
-	);
+	lightbox.on('change', (event) => {
+		if (lightbox.getState().item.type) {
+			document
+				.querySelector(
+					'.re-lightbox:has(.re-lightbox-viewport[data-re-focus-quiet]:focus) .re-lightbox-close'
+				)
+				?.focus({ preventScroll: true });
+		}
+
+		emit('afterChangePopup', [lightbox, event]);
+	});
 	lightbox.on('beforeclose', (event) => {
 		emit('beforeClosePopup', [lightbox, event]);
 		if (event.defaultPrevented || !carousel) {

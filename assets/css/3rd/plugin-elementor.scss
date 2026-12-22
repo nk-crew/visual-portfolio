@@ -15,9 +15,10 @@
 	}
 }
 
-// The height of these layouts follows the width they are given. A wrapping
-// Elementor container, its default on phones, measures that height before the
-// widget has its width: what follows the gallery ends up over it.
-.elementor-widget:has(.vp-layout-grid.vp-layout-auto-columns, .vp-layout-tiles, .vp-layout-justified, .vp-layout-carousel) {
+// The height of a gallery follows the width it is given. A wrapping Elementor
+// container, its default on phones, measures that height before the widget has
+// its width: what follows the gallery ends up over it. A width set on the
+// widget itself outweighs this one, whichever file loads later.
+.elementor-widget:where(:has(.wp-block-visual-portfolio-item-template)) {
 	width: 100%;
 }
