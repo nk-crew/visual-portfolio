@@ -10,6 +10,7 @@
  * end, and one of them runs with JavaScript switched off.
  */
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { getFixturePath } from '../utils/fixture-path';
 import { expect, test } from '../utils/media-test';
 import { getPluginSlug } from '../utils/plugin-slug';
@@ -1511,6 +1512,100 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(trigger).toBeFocused();
 	});
 
+	test('opened with a pointer the photo takes the focus, not the close button', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - pointer focus',
+			blockId: 'e2e-popup-pointer-focus',
+			queryId: 1,
+			images: [
+				...images.slice(0, 2),
+				{ ...images[2], videoUrl: VIDEO_URL },
+				images[3],
+			],
+			clickAction: 'popup',
+		});
+		test.skip(!(await usesReuse(page)), 'Requires the Reuse viewer.');
+
+		await page.locator(TRIGGER).first().click();
+		const viewer = page.locator(REUSE);
+		const close = viewer.locator('.re-lightbox-close');
+		await expect(viewer).toHaveAttribute('data-phase', 'open');
+		await expect(viewer.locator('.re-lightbox-viewport')).toBeFocused();
+
+		await page.keyboard.press('ArrowRight');
+		await expectPosition(page, 2, IMAGES_COUNT);
+		await page.keyboard.press('Tab');
+		await expect(viewer.locator('button:focus-visible')).toHaveCount(1);
+		await page.keyboard.press('Escape');
+		await expect(viewer).toHaveCount(0);
+
+		// Past the photo, Tab would enter the frame of a player, where Escape
+		// no longer closes the viewer.
+		await page.locator(TRIGGER).nth(2).click();
+		await expect(viewer).toHaveAttribute('data-phase', 'open');
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(viewer).toHaveCount(0);
+
+		await page.locator(TRIGGER).nth(1).click();
+		await expect(viewer).toHaveAttribute('data-phase', 'open');
+		await expect(viewer.locator('.re-lightbox-viewport')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(viewer).toHaveCount(0);
+	});
+
+	for (const cover of [false, true]) {
+		test(`the Elementor styles keep the shape of ${cover ? 'a cover' : 'an image'}`, async ({
+			page,
+			requestUtils,
+		}) => {
+			await publishLoop(requestUtils, page, {
+				pageTitle: 'Popup - Elementor styles',
+				blockId: 'e2e-popup-elementor-styles',
+				queryId: 1,
+				images,
+				clickAction: 'popup',
+				cover,
+			});
+
+			const image = page.locator(`${ITEM} img`).first();
+			const shape = () =>
+				image.evaluate((node) => {
+					const { width, height } = node.getBoundingClientRect();
+					const { borderRadius } = window.getComputedStyle(node);
+					return { width, height, borderRadius };
+				});
+			await image.evaluate((node) => {
+				document.body.classList.add('elementor');
+				const figure = node.closest('figure');
+				if (figure) {
+					figure.style.borderRadius = '12px';
+				}
+			});
+			const before = await shape();
+
+			// The rule as Elementor 4.4 prints it.
+			await page.addStyleTag({
+				content:
+					'.elementor img { border: none; border-radius: 0; box-shadow: none; height: auto; max-width: 100%; }',
+			});
+			expect(await shape()).not.toEqual(before);
+
+			await page.addStyleTag({
+				path: path.join(
+					__dirname,
+					'../../../build/assets/css/3rd/plugin-elementor.css'
+				),
+			});
+			expect(await shape()).toEqual(before);
+		});
+	}
+
 	test('a slide sharing a cover shows its own preview while loading', async ({
 		page,
 		requestUtils,
@@ -1563,6 +1658,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		);
 		expect(fromCover).toBe(true);
 		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
+		// Nor does a slide without a caption borrow the one of the cover.
+		await expect(page.locator(POPUP_CAPTION)).toBeHidden();
 		await page.keyboard.press('ArrowRight');
 		await expectPosition(page, 2, 2);
 		const route = await pending.promise;

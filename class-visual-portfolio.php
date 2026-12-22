@@ -488,6 +488,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 			require_once $this->plugin_path . 'classes/3rd/themes/class-avada.php';
 			require_once $this->plugin_path . 'classes/3rd/themes/class-blocksy.php';
 			require_once $this->plugin_path . 'classes/3rd/themes/class-enfold.php';
+			require_once $this->plugin_path . 'classes/3rd/themes/class-hello-elementor.php';
 			require_once $this->plugin_path . 'classes/3rd/themes/class-thrive-architect.php';
 
 			// Migration run after all features.

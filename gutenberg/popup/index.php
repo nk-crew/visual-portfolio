@@ -122,22 +122,34 @@ class Visual_Portfolio_Popup {
 
 		// The router copies template attributes but leaves template.content behind.
 		// Keep media inert and restore the sanitized caption on a keyed remount.
-		if ( 'TEMPLATE' === $processor->get_tag() && 1 === substr_count( $markup, '<template' ) ) {
-			// WordPress 7.2 drops the children of templates excluded by KSES.
-			$caption = wp_kses( $markup, array( 'template' => array() ) + wp_kses_allowed_html( 'post' ) );
-			$caption = trim( preg_replace( '~</?template\s*>~i', '', $caption ) );
+		// An album prints a template per slide, and the place of the slide keeps
+		// the keys of equal captions apart.
+		$index  = 0;
+		$markup = preg_replace_callback(
+			'~<template\b.*?</template>~is',
+			static function ( $matches ) use ( &$index ) {
+				$template = new WP_HTML_Tag_Processor( $matches[0] );
 
-			if ( '' !== $caption ) {
-				$key = md5( $caption );
+				// WordPress 7.2 drops the children of templates excluded by KSES.
+				$caption = wp_kses( $matches[0], array( 'template' => array() ) + wp_kses_allowed_html( 'post' ) );
+				$caption = trim( preg_replace( '~</?template\s*>~i', '', $caption ) );
+
+				if ( '' === $caption || ! $template->next_tag( array( 'class_name' => 'vp-portfolio__item-popup' ) ) ) {
+					return $matches[0];
+				}
+
+				$key = md5( $index++ . $caption );
 				wp_interactivity_config(
 					Visual_Portfolio_Block_Loop::STORE,
 					array( 'popupCaptions' => array( $key => $caption ) )
 				);
-				$processor->set_attribute( 'data-wp-key', $key );
-				$processor->set_attribute( 'data-wp-init', 'callbacks.restorePopupCaption' );
-				$markup = $processor->get_updated_html();
-			}
-		}
+				$template->set_attribute( 'data-wp-key', $key );
+				$template->set_attribute( 'data-wp-init', 'callbacks.restorePopupCaption' );
+
+				return $template->get_updated_html();
+			},
+			$markup
+		);
 
 		return array(
 			'src'    => $src,

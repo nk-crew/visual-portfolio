@@ -1,0 +1,40 @@
+// The theme paints every focused button pink, so a lightbox control stays pink
+// after a click. The hover color and the focus ring are the lightbox's own.
+.vp-loop-lightbox .re-lightbox-button:focus:where(:not(:hover)) {
+	color: inherit;
+	background-color: var(--re-lightbox-control);
+}
+
+// Nor does its black and white ring, drawn on everything with a `tabindex`,
+// belong around a photo the lightbox focused for a pointer.
+.vp-loop-lightbox.re-lightbox .re-lightbox-viewport[data-re-focus-quiet]:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+.vp-loop-lightbox .re-lightbox-button[data-re-focus-quiet]:focus-visible {
+	box-shadow: var(--re-lightbox-ring);
+}
+
+.vp-loop-lightbox .re-lightbox-thumbnails button:is(:focus, :hover) {
+	background-color: var(--re-lightbox-thumbnail-background);
+}
+
+// The arrows and autoplay answer for their own focus and hover, the dots and
+// thumbnails do not. A thumbnail without a picture keeps its background.
+.vp-block-loop-carousel-dot:is(:focus, :hover),
+.vp-block-loop-carousel-thumb,
+.vp-block-loop-carousel-thumb:is(:focus, :hover) {
+	color: inherit;
+}
+
+.vp-block-loop-carousel-dot:is(:focus, :hover),
+.vp-block-loop-carousel-thumb:not(:empty, .is-placeholder):is(:focus, :hover) {
+	background-color: transparent;
+}
+
+// The theme drops the outline of a clicked button, which here marks the slide
+// on screen. The dimmed style marks it without one.
+.vp-block-loop-carousel-thumbnails:not(.is-style-dimmed) > .vp-block-loop-carousel-thumb[aria-current="true"]:focus:not(:focus-visible) {
+	outline: 2px solid currentcolor;
+}

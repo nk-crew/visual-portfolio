@@ -1,0 +1,24 @@
+// Elementor resets every picture on its pages with `.elementor img`, which
+// outweighs the single classes a Gallery Loop sizes and rounds its own with.
+.elementor {
+	.wp-block-visual-portfolio-item-image img {
+		border-radius: inherit;
+	}
+
+	.wp-block-visual-portfolio-item-cover__image-background,
+	.vp-block-loop-carousel-thumb img {
+		height: 100%;
+	}
+
+	.wp-block-visual-portfolio-item-author__avatar {
+		border-radius: 50%;
+	}
+}
+
+// The height of a gallery follows the width it is given. A wrapping Elementor
+// container, its default on phones, measures that height before the widget has
+// its width: what follows the gallery ends up over it. A width set on the
+// widget itself outweighs this one, whichever file loads later.
+.elementor-widget:where(:has(.wp-block-visual-portfolio-item-template)) {
+	width: 100%;
+}

@@ -31,6 +31,7 @@ class Visual_Portfolio_3rd_Elementor {
 		add_action( 'wp_body_open', array( $this, 'maybe_fix_elementor_lightbox_conflict' ) );
 		add_action( 'wp_footer', array( $this, 'maybe_fix_elementor_lightbox_conflict' ), 20 );
 		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'disable_loop_lightbox' ) );
+		add_action( 'init', array( $this, 'register_loop_style' ) );
 
 		// Compatibility code for Swiper library.
 		add_action( 'wp_enqueue_scripts', array( $this, 'fix_elementor_swiper_assets' ), 101 );
@@ -43,6 +44,18 @@ class Visual_Portfolio_3rd_Elementor {
 		require_once visual_portfolio()->plugin_path . 'classes/3rd/plugins/class-elementor-widget.php';
 
 		\Elementor\Plugin::instance()->widgets_manager->register( new Visual_Portfolio_3rd_Elementor_Widget() );
+	}
+
+	/**
+	 * Load the Elementor compatibility styles with a Gallery Loop.
+	 */
+	public function register_loop_style() {
+		if ( ! defined( 'ELEMENTOR_VERSION' ) ) {
+			return;
+		}
+
+		Visual_Portfolio_Assets::register_style( 'visual-portfolio-3rd-elementor', 'build/assets/css/3rd/plugin-elementor' );
+		wp_enqueue_block_style( 'visual-portfolio/loop', array( 'handle' => 'visual-portfolio-3rd-elementor' ) );
 	}
 
 	/**
