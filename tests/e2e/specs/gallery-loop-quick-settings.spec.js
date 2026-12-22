@@ -174,6 +174,13 @@ test.describe('Gallery Loop quick settings', () => {
 		editor,
 		page,
 	}) => {
+		// A slow preview assigns the default image size after the controls change.
+		const { promise: previewReady, resolve: releasePreview } =
+			Promise.withResolvers();
+		await page.route(/get_loop_items/, async (route) => {
+			await previewReady;
+			await route.continue();
+		});
 		await insertGallery(editor);
 		await selectLoop(page);
 
@@ -216,15 +223,21 @@ test.describe('Gallery Loop quick settings', () => {
 
 		expect(await getOutline(page)).toEqual(['item-template']);
 
+		const getImageSize = async () =>
+			(await editor.getBlocks())[0].innerBlocks.at(-1).innerBlocks[0]
+				.attributes.sizeSlug;
+		expect(await getImageSize()).toBe('large');
+		releasePreview();
+		await expect.poll(getImageSize).toBe('vp_lg');
+
 		// One step to undo, one control back.
 		await page.evaluate(() =>
 			window.wp.data.dispatch('core/editor').undo()
 		);
 
-		expect(await getOutline(page)).toEqual([
-			{ 'core/group': ['loop-sort'] },
-			'item-template',
-		]);
+		await expect
+			.poll(() => getOutline(page))
+			.toEqual([{ 'core/group': ['loop-sort'] }, 'item-template']);
 	});
 
 	test('a side styled by hand keeps its group when the other side goes', async ({
