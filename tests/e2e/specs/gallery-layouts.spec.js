@@ -189,6 +189,9 @@ async function settle(list) {
 }
 
 test.describe('Gallery Item Template layouts', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	let images = [];
 	let pageIds = [];
 

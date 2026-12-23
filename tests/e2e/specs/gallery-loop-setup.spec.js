@@ -190,6 +190,9 @@ const test = blank.extend({
 });
 
 test.describe('Gallery Loop setup', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	const uploaded = [];
 
 	test.beforeAll(async ({ requestUtils }) => {

@@ -8,6 +8,15 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// ImageMagick spends 6 seconds of CPU on the sizes of an indexed PNG such as
+// image-800x600.png, which most specs upload. GD makes them in 0.3.
+add_filter(
+	'wp_image_editors',
+	function ( $editors ) {
+		return array_unique( array_merge( array( 'WP_Image_Editor_GD' ), $editors ) );
+	}
+);
+
 add_action(
 	'rest_api_init',
 	function () {

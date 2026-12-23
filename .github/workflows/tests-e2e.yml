@@ -57,13 +57,6 @@ jobs:
         with:
           composer: 'false'
 
-      - name: Cache Chromium
-        if: ${{ matrix.suite != 'webkit' }}
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
       # The runner image has Chrome, so the libraries Chromium needs are there.
       - name: Build and install Chromium
         run: |

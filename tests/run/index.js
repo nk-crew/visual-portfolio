@@ -2,7 +2,7 @@
  * Runs the full test suites in parallel, each worker on a WordPress site of its
  * own (see `sites.js`). The toolkit's `check:*` commands stay for focused runs.
  *
- *     node tests/run phpunit                every PHPUnit test
+ *     node tests/run phpunit                the PHPUnit tests
  *     node tests/run e2e [Playwright args]  the browser tests
  *     node tests/run all                    the gate before a pull request
  *     node tests/run start phpunit|e2e      start the sites ahead of the suite
@@ -12,21 +12,13 @@
  */
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
-const {
-	exec,
-	pluginDirectory,
-	root,
-	startSites,
-	stopSites,
-} = require('./sites');
+const { exec, root, startSites, stopSites } = require('./sites');
 
-const cpus = os.availableParallelism();
 const counts = {
 	browser: Number(process.env.VP_TEST_WORKERS) || (process.env.CI ? 3 : 6),
-	phpunit: Math.min(cpus, 4),
+	phpunit: 1,
 };
 const artifacts = path.join(root, 'artifacts');
 const handover = path.join(root, 'artifacts/test-sites.json');
@@ -62,75 +54,15 @@ async function runQuietly(name, command, args) {
 	return result.ok;
 }
 
-async function runPHPUnit(environments) {
-	const config = fs.readFileSync(path.join(root, 'phpunit.xml.dist'), 'utf8');
-	const [, folder, excluded] =
-		/<directory[^>]*>\.\/(.+?)\/<\/directory>\s*<exclude>\.\/(.+?)<\/exclude>/.exec(
-			config
-		);
-	const size = (file) => fs.statSync(path.join(root, file)).size;
-	const files = fs
-		.readdirSync(path.join(root, folder))
-		.filter((file) => /^test-.*\.php$/.test(file))
-		.map((file) => `${folder}/${file}`)
-		.filter((file) => file !== excluded)
-		// Large files first, dealt out in turn, so the shares take about as long.
-		.sort((a, b) => size(b) - size(a));
+function runPHPUnit({ args }, runner = runCommand) {
 	fs.mkdirSync(artifacts, { recursive: true });
-
-	const results = await Promise.all(
-		environments.map(async ({ directory, args }, index) => {
-			const share = files.filter(
-				(_, position) => position % environments.length === index
-			);
-			fs.writeFileSync(
-				path.join(directory, 'phpunit.xml'),
-				config
-					.replace(
-						/bootstrap="(.+?)"/,
-						`bootstrap="${pluginDirectory}/$1"`
-					)
-					.replace(
-						/<testsuite name[\s\S]*<\/testsuite>/,
-						`<testsuite name="phpunit">${share
-							.map(
-								(file) =>
-									`<file>${pluginDirectory}/${file}</file>`
-							)
-							.join('')}</testsuite>`
-					)
-			);
-			const report = path.join(artifacts, `phpunit-${index}.xml`);
-			fs.rmSync(report, { force: true });
-			const ok = await runQuietly(
-				`PHPUnit ${index + 1}/${environments.length}`,
-				'docker',
-				[
-					...args,
-					'vendor/bin/phpunit',
-					'--configuration=/var/www/html/phpunit.xml',
-					'--verbose',
-					'--log-junit=/var/www/html/phpunit-report.xml',
-				]
-			);
-			const written = path.join(directory, 'phpunit-report.xml');
-			if (!fs.existsSync(written)) return { ok: false, tests: 0 };
-			const xml = fs.readFileSync(written, 'utf8');
-			fs.writeFileSync(report, xml);
-			// PHPUnit passes when a file holds no test it recognizes.
-			const missing = share.filter(
-				(file) => !xml.includes(`file="${pluginDirectory}/${file}"`)
-			);
-			if (missing.length) {
-				console.error(`No tests ran from ${missing.join(', ')}.`);
-			}
-			const tests = Number(/<testsuite [^>]*tests="(\d+)"/.exec(xml)[1]);
-			return { ok: ok && !missing.length, tests };
-		})
-	);
-	const total = results.reduce((sum, { tests }) => sum + tests, 0);
-	console.log(`PHPUnit ran ${total} tests from ${files.length} files.`);
-	return results.every(({ ok }) => ok);
+	return runner('docker', [
+		...args,
+		'vendor/bin/phpunit',
+		'--configuration=phpunit.xml.dist',
+		'--verbose',
+		'--log-junit=artifacts/phpunit.xml',
+	]);
 }
 
 function runPlaywright(sites, args) {
@@ -219,7 +151,11 @@ async function runAll() {
 			runQuietly('Release build', 'pnpm', ['run', 'build:prod']),
 			runQuietly('Lint', 'pnpm', ['run', 'lint']),
 			runQuietly('PHP coding standards', 'pnpm', ['run', 'check:phpcs']),
-			run.phpunit.then(runPHPUnit),
+			run.phpunit.then(([environment]) =>
+				runPHPUnit(environment, (...command) =>
+					runQuietly('PHPUnit', ...command)
+				)
+			),
 		]);
 		const passed = built && (await runPlaywright(await run.browser, []));
 		console.log(`Finished in ${seconds(start)}s.`);
@@ -231,7 +167,9 @@ const [command, ...args] = process.argv.slice(2);
 const commands = {
 	all: runAll,
 	phpunit: () =>
-		withSites(['phpunit'], async (run) => runPHPUnit(await run.phpunit)),
+		withSites(['phpunit'], async (run) =>
+			runPHPUnit((await run.phpunit)[0])
+		),
 	e2e: () =>
 		withSites(['browser'], async (run) =>
 			runPlaywright(await run.browser, args)

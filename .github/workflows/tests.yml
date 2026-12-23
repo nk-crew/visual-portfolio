@@ -58,8 +58,8 @@ jobs:
           echo "Testing against WordPress ${PREVIOUS_WP_VERSION}."
           echo "WP_ENV_CORE=WordPress/WordPress#${PREVIOUS_WP_VERSION}" >> "$GITHUB_ENV"
 
-      # One environment per PHPUnit process. They come up while the packages
-      # install and the assets build, and the tests wait for them.
+      # WordPress comes up while the packages install and the assets build, and
+      # the tests wait for it.
       - name: Start WordPress in the background
         run: node tests/run start phpunit > "$RUNNER_TEMP/sites.log" 2>&1 &
 
@@ -74,6 +74,14 @@ jobs:
       - name: Running unit tests
         run: node tests/run phpunit
 
+      # PHPUnit passes when it finds no tests. The number is arbitrary, and only
+      # there to notice that.
+      - name: Check number of passed tests
+        run: |
+          num_tests=$(grep -oPm1 '<testsuite [^>]*tests="\K\d+' artifacts/phpunit.xml)
+          echo "$num_tests tests ran."
+          [ "$num_tests" -ge 5 ]
+
       - name: Show the log of the WordPress sites
         if: ${{ failure() }}
         run: cat "$RUNNER_TEMP/sites.log"
@@ -83,7 +91,7 @@ jobs:
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808
         with:
           name: phpunit-${{ matrix.php }}-${{ matrix.wordpress }}
-          path: artifacts/phpunit-*.xml
+          path: artifacts/phpunit.xml
           retention-days: 7
 
   lint:
@@ -111,6 +119,8 @@ jobs:
 
       - name: Run PHPCS on all Visual Portfolio files
         id: phpcs-visual-portfolio
+        env:
+          XDEBUG_MODE: 'off'
         run: |
           php --version
           vendor/bin/phpcs --report-full --report-checkstyle=./.cache/phpcs-report.xml

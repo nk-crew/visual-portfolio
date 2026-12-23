@@ -1,5 +1,5 @@
 name: 'Set up Node.js and install dependencies'
-description: 'Install pnpm, the Node.js version from .nvmrc and the locked dependencies, with the pnpm store cached.'
+description: 'Install the Node.js version from .nvmrc, the pnpm version from package.json and the locked dependencies.'
 
 inputs:
   composer:
@@ -9,13 +9,14 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    # Takes the pnpm version from packageManager in package.json.
-    - uses: pnpm/action-setup@v6
-
+    # No cache of the pnpm store: a full install takes 11 seconds, and restoring
+    # and saving 400 MB takes longer. Runs on tags would never find one anyway.
     - uses: actions/setup-node@v4
       with:
         node-version-file: '.nvmrc'
-        cache: pnpm
+
+    - run: npm install --global --no-audit --no-fund "$(jq --raw-output .packageManager package.json)"
+      shell: bash
 
     - run: pnpm install --frozen-lockfile ${{ inputs.composer != 'true' && '--ignore-scripts' || '' }}
       shell: bash
