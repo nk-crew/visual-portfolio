@@ -31,31 +31,41 @@ const exec = (command, args, options) =>
 	});
 const docker = (...args) => exec('docker', args);
 
-/**
- * Creates containers. It runs to its end, also after Ctrl+C: Docker finishes a
- * container whose command was killed, and nobody would remove it.
- */
-function create(...args) {
-	stopping.signal.throwIfAborted();
+/** Runs a Docker command to its end, also after Ctrl+C. */
+function dockerToTheEnd(...args) {
 	return new Promise((resolve, reject) => {
-		let stderr = '';
+		const output = { stdout: '', stderr: '' };
+		// Detached, because the terminal sends Ctrl+C to the whole group.
 		const child = spawn('docker', args, {
 			detached: true,
-			stdio: ['ignore', 'ignore', 'pipe'],
+			stdio: ['ignore', 'pipe', 'pipe'],
 		});
-		child.stderr.on('data', (chunk) => {
-			stderr += chunk;
-		});
+		for (const stream of ['stdout', 'stderr']) {
+			child[stream].on('data', (chunk) => {
+				output[stream] += chunk;
+			});
+		}
 		child.once('error', reject).once('close', (code) => {
-			if (code === 0) return resolve();
+			if (code === 0) return resolve(output.stdout);
 			reject(
-				Object.assign(new Error(`docker ${args[0]} failed.`), {
-					stderr,
-				})
+				Object.assign(new Error(`docker ${args[0]} failed.`), output)
 			);
 		});
 	});
 }
+
+/**
+ * Creates containers. Docker finishes one whose command was killed, and nobody
+ * would remove it.
+ */
+function create(...args) {
+	stopping.signal.throwIfAborted();
+	return dockerToTheEnd(...args);
+}
+
+// The process that writes there may take a moment to end.
+const removeFolder = (folder) =>
+	fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 20 });
 
 const curlOptions = [
 	'-fsSL',
@@ -128,24 +138,29 @@ async function download(name, release, folder, fetchInto) {
 		await fetchInto(partial);
 		fs.renameSync(partial, target);
 	} finally {
-		fs.rmSync(partial, { recursive: true, force: true });
+		await removeFolder(partial);
 	}
 	return target;
 }
 
 function downloadCore(release, folder) {
 	const ref = release ? `refs/tags/${release}` : 'HEAD';
-	return download('wordpress', release, folder, (target) =>
-		exec('bash', [
-			'-o',
-			'pipefail',
-			'-c',
-			'curl "${@:2}" "$0" | tar -xz --strip-components=1 -C "$1"',
-			`https://codeload.github.com/WordPress/WordPress/tar.gz/${ref}`,
-			target,
+	return download('wordpress', release, folder, async (target) => {
+		const archive = path.join(folder, 'wordpress.tar.gz');
+		await exec('curl', [
 			...curlOptions,
-		])
-	);
+			'--output',
+			archive,
+			`https://codeload.github.com/WordPress/WordPress/tar.gz/${ref}`,
+		]);
+		await exec('tar', [
+			'-xzf',
+			archive,
+			'--strip-components=1',
+			'-C',
+			target,
+		]);
+	});
 }
 
 function downloadTestsLibrary(release, folder) {
@@ -471,24 +486,16 @@ async function stopSites({ folder, project, settled }) {
 	stopping.abort();
 	await settled;
 	const list = async (...args) =>
-		(
-			await execute('docker', [
-				...args,
-				'--quiet',
-				`--filter=name=${project}`,
-			])
-		).stdout
+		(await dockerToTheEnd(...args, '--quiet', `--filter=name=${project}`))
 			.split('\n')
 			.filter(Boolean);
 	const containers = await list('ps', '--all');
 	if (containers.length) {
-		await execute('docker', ['rm', '--force', '--volumes', ...containers]);
+		await dockerToTheEnd('rm', '--force', '--volumes', ...containers);
 	}
 	const networks = await list('network', 'ls');
-	if (networks.length) {
-		await execute('docker', ['network', 'rm', ...networks]);
-	}
-	await fs.promises.rm(folder, { recursive: true, force: true });
+	if (networks.length) await dockerToTheEnd('network', 'rm', ...networks);
+	await removeFolder(folder);
 }
 
 module.exports = { exec, root, startSites, stopping, stopSites };
