@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   playwright:
-    name: Playwright (WP ${{ matrix.wp.name }}, ${{ matrix.shard }})
+    name: Playwright (WP ${{ matrix.wp.name }}, ${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
@@ -20,7 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/3', '2/3', '3/3']
+        # WebKit has its own leg because only it needs packages from Ubuntu's
+        # mirrors, which take from 30 seconds to over 6 minutes.
+        suite: ['1/4', '2/4', '3/4', '4/4', 'webkit']
         wp:
           # The core .wp-env.json resolves to: the latest release, which
           # carries the Gallery Loop (WordPress 7.1 and above).
@@ -49,20 +51,18 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      # The shared preset runs Chromium and the carousel's tagged WebKit test.
-      #
-      # The browser comes from Playwright's own CDN and the libraries it needs
-      # from Ubuntu's mirrors, which the runner cannot always reach: a day of
-      # `Connection failed` on every mirror failed this step twice, twelve
-      # minutes of timeouts each, without a test being run. The two are asked
-      # for separately, and the libraries are best effort under a cap - the
-      # runner image already carries a Chrome, and so the libraries Chromium
-      # loads, and the xvfb the tests run under. A library that really is
-      # missing fails the first test, not the install.
-      - name: Install Playwright dependencies
+      # The runner image has Chrome, so the libraries Chromium needs are there.
+      - name: Install Chromium
+        if: ${{ matrix.suite != 'webkit' }}
+        run: pnpm exec playwright install chromium
+
+      # The libraries are best effort under a cap: one that really is missing
+      # fails the first test, not the install.
+      - name: Install WebKit
+        if: ${{ matrix.suite == 'webkit' }}
         run: |
-          pnpm exec playwright install chromium webkit
-          timeout 6m pnpm exec playwright install-deps chromium webkit \
+          pnpm exec playwright install webkit
+          timeout 6m pnpm exec playwright install-deps webkit \
             || echo "::warning::System packages did not install; running on what the runner image carries"
 
       # An empty WP_ENV_CORE leaves the core from .wp-env.json in place.
@@ -76,7 +76,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e --shard=${{ matrix.shard }}
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e ${{ matrix.suite == 'webkit' && '--project=webkit' || format('--project=chromium --shard={0}', matrix.suite) }}
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808 # v4.3.3
