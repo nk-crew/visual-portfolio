@@ -89,6 +89,7 @@ jobs:
             artifacts/test-results
             artifacts/playwright.json
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Archive flaky tests report
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808 # v4.3.3
@@ -97,3 +98,4 @@ jobs:
           name: flaky-tests-report-wp-${{ matrix.wp.name }}-${{ strategy.job-index }}
           path: flaky-tests
           if-no-files-found: ignore
+          retention-days: 7
