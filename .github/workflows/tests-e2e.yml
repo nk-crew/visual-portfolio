@@ -22,7 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['1/4', '2/4', '3/4', '4/4', 'webkit']
+        # Six, because Playwright does not split a file: with four or five shards,
+        # one gets gallery-layouts.spec.js and 82 more tests.
+        suite: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6', 'webkit']
         wp:
           # The core .wp-env.json resolves to: the latest release, which
           # carries the Gallery Loop (WordPress 7.1 and above).
