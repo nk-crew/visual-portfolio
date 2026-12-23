@@ -326,7 +326,7 @@ async function startSite(run, name) {
 /**
  * Prepares WordPress and its test library for one PHPUnit process.
  *
- * @return {Promise<string[]>} `docker run` arguments, up to the command.
+ * @return {Promise<{args: string[]}>} `docker run` arguments, up to the command.
  */
 async function preparePHPUnit(run, name) {
 	const [{ directory, volumes }, library] = await Promise.all([
@@ -355,7 +355,6 @@ $table_prefix = 'wp_';
 	fs.copyFileSync(config, path.join(tests, 'wp-tests-config.php'));
 	await run.database;
 	return {
-		directory,
 		args: [
 			'run',
 			'--rm',
@@ -381,7 +380,7 @@ $table_prefix = 'wp_';
  * @param {Object} counts           - how many of each.
  * @param {number} [counts.browser] - sites for Playwright workers.
  * @param {number} [counts.phpunit] - environments for PHPUnit processes.
- * @return {Object} the run: a `browser` and a `phpunit` promise, and `stop()`.
+ * @return {Object} the run, with a `browser` and a `phpunit` promise of its sites.
  */
 function startSites({ browser = 0, phpunit = 0 }) {
 	const folder = fs.mkdtempSync(
@@ -448,4 +447,4 @@ async function stopSites({ folder, project }) {
 	await fs.promises.rm(folder, { recursive: true, force: true });
 }
 
-module.exports = { exec, pluginDirectory, root, startSites, stopSites };
+module.exports = { exec, root, startSites, stopSites };
