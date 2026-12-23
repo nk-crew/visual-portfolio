@@ -222,6 +222,15 @@ function getItemPopups(page) {
 	);
 }
 
+async function saveSettings(page, form) {
+	// WordPress takes `settings-updated` out of the address as the page loads,
+	// so the wait has to start before the click.
+	await Promise.all([
+		page.waitForURL(/settings-updated=true/),
+		form.getByRole('button', { name: 'Save Changes' }).click(),
+	]);
+}
+
 /**
  * Pick the lightbox vendor in Settings, the way a site owner does.
  *
@@ -243,8 +252,7 @@ async function setVendor(admin, page, vendor) {
 		return;
 	}
 	await control.selectOption(vendor);
-	await form.getByRole('button', { name: 'Save Changes' }).click();
-	await page.waitForURL(/settings-updated=true/);
+	await saveSettings(page, form);
 }
 
 test.describe('Gallery Loop click actions and lightbox', () => {
@@ -2028,10 +2036,7 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			const control = form.getByLabel('Lightbox for WordPress Images');
 			if ((await control.isChecked()) !== enabled) {
 				await control.click();
-				await form
-					.getByRole('button', { name: 'Save Changes' })
-					.click();
-				await page.waitForURL(/settings-updated=true/);
+				await saveSettings(page, form);
 			}
 		};
 

@@ -19,11 +19,10 @@ const { exec, root, startSites, stopSites } = require('./sites');
 
 // Each site and its browser keep one CPU busy or more, and tests time out when
 // they wait for one. The 4 CPUs of a GitHub runner carry 3, and fail with 5.
-const cpus = os.availableParallelism();
 const counts = {
 	browser:
 		Number(process.env.VP_TEST_WORKERS) ||
-		(process.env.CI ? 3 : Math.min(6, Math.ceil(cpus / 3))),
+		Math.min(6, Math.ceil(os.availableParallelism() * 0.75)),
 	phpunit: 1,
 };
 const artifacts = path.join(root, 'artifacts');

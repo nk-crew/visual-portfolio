@@ -68,7 +68,7 @@ jobs:
             pnpm exec playwright install --only-shell chromium &
           fi
           pnpm run build
-          wait -n || [ $? = 127 ]
+          wait $!
 
       - name: Run the tests
         env:
