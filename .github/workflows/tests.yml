@@ -11,9 +11,7 @@ permissions:
 jobs:
   test-php:
     name: PHP ${{ matrix.php }}${{ matrix.wordpress == 'previous' && ' (previous WP)' || '' }}
-    # Blacksmith meters free minutes per vCPU. Doubling the cores did not cut
-    # the time for either PHP job by 40% in the Ubuntu 26.04 comparison.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
     strategy:
@@ -146,7 +144,7 @@ jobs:
   lint:
     if: github.repository != 'nk-crew/visual-portfolio'
     name: Lint JS + CSS
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -155,7 +153,7 @@ jobs:
 
   phpcs:
     name: PHP coding standards
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:

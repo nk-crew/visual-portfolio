@@ -11,9 +11,7 @@ permissions:
 jobs:
   playwright:
     name: Playwright (WP ${{ matrix.wp.name }}, ${{ matrix.shard }})
-    # Blacksmith meters free minutes per vCPU. Doubling the cores did not cut
-    # the time for the full matrix by 40% in the Ubuntu 26.04 comparison.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
     # Only the trunk leg may fail without failing the workflow.
