@@ -10,12 +10,12 @@
  * CI calls `start` in the background as its first step, so the sites come up
  * while the packages install. The suite then waits for them.
  */
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
-const { exec, root, startSites, stopSites } = require('./sites');
+const { exec, root, startSites, stopping, stopSites } = require('./sites');
 
 // Each site and its browser keep one CPU busy or more, and tests time out when
 // they wait for one. The 4 CPUs of a GitHub runner carry 3, and fail with 5.
@@ -35,6 +35,7 @@ function runCommand(command, args, env) {
 		spawn(command, args, {
 			cwd: root,
 			stdio: 'inherit',
+			signal: stopping.signal,
 			env: { ...process.env, ...env },
 		})
 			.once('error', reject)
@@ -147,18 +148,18 @@ async function withSites(kinds, work) {
 	const run = startSites(
 		Object.fromEntries(kinds.map((kind) => [kind, counts[kind]]))
 	);
-	const interrupted = () => {
-		spawnSync(process.execPath, [__filename, 'stop', JSON.stringify(run)], {
-			stdio: 'inherit',
-		});
-		process.exit(130);
+	let stopped;
+	const stop = () => {
+		stopped ??= stopSites(run).finally(release);
+		return stopped;
 	};
-	process.once('SIGINT', interrupted).once('SIGTERM', interrupted);
+	const interrupted = () => stop().finally(() => process.exit(130));
+	// `on`, because pnpm passes Ctrl+C on and the signal arrives twice.
+	process.on('SIGINT', interrupted).on('SIGTERM', interrupted);
 	try {
 		return await work(run);
 	} finally {
-		await stopSites(run);
-		release();
+		await stop();
 	}
 }
 
@@ -200,7 +201,6 @@ const commands = {
 			runPlaywright(await run.browser, args)
 		),
 	start: () => handOver(args[0] === 'e2e' ? 'browser' : args[0]),
-	stop: () => stopSites(JSON.parse(args[0])),
 };
 if (!commands[command]) {
 	throw new Error(`Choose one of: ${Object.keys(commands).join(', ')}.`);

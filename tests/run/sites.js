@@ -8,7 +8,7 @@
  *
  * Only Node's own modules here: CI starts the sites before it installs packages.
  */
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const { createServer } = require('node:net');
 const os = require('node:os');
@@ -20,10 +20,43 @@ const uid = process.getuid?.() ?? 1000;
 const gid = process.getgid?.() ?? 1000;
 const pluginDirectory = '/var/www/html/wp-content/plugins/visual-portfolio';
 
+// Ends the commands still running when the sites stop.
+const stopping = new AbortController();
 const execute = promisify(execFile);
 const exec = (command, args, options) =>
-	execute(command, args, { maxBuffer: 64 * 1024 * 1024, ...options });
+	execute(command, args, {
+		maxBuffer: 64 * 1024 * 1024,
+		signal: stopping.signal,
+		...options,
+	});
 const docker = (...args) => exec('docker', args);
+
+/**
+ * Creates containers. It runs to its end, also after Ctrl+C: Docker finishes a
+ * container whose command was killed, and nobody would remove it.
+ */
+function create(...args) {
+	stopping.signal.throwIfAborted();
+	return new Promise((resolve, reject) => {
+		let stderr = '';
+		const child = spawn('docker', args, {
+			detached: true,
+			stdio: ['ignore', 'ignore', 'pipe'],
+		});
+		child.stderr.on('data', (chunk) => {
+			stderr += chunk;
+		});
+		child.once('error', reject).once('close', (code) => {
+			if (code === 0) return resolve();
+			reject(
+				Object.assign(new Error(`docker ${args[0]} failed.`), {
+					stderr,
+				})
+			);
+		});
+	});
+}
+
 const curlOptions = [
 	'-fsSL',
 	'--connect-timeout',
@@ -89,8 +122,12 @@ async function download(name, release, folder, fetchInto) {
 	if (fs.existsSync(target)) return target;
 	const partial = `${target}.${process.pid}`;
 	fs.mkdirSync(partial, { recursive: true });
-	await fetchInto(partial);
-	fs.renameSync(partial, target);
+	try {
+		await fetchInto(partial);
+		fs.renameSync(partial, target);
+	} finally {
+		fs.rmSync(partial, { recursive: true, force: true });
+	}
 	return target;
 }
 
@@ -191,8 +228,8 @@ function databaseEnvironment(name) {
 }
 
 async function startDatabase(project, databases) {
-	await docker('network', 'create', project);
-	await docker(
+	await create('network', 'create', project);
+	await create(
 		'run',
 		'--detach',
 		`--name=${project}-mysql`,
@@ -220,7 +257,7 @@ async function startDatabase(project, databases) {
 				`--execute=${sql}`
 			);
 		} catch (error) {
-			if (Date.now() > deadline) throw error;
+			if (stopping.signal.aborted || Date.now() > deadline) throw error;
 			await new Promise((resolve) => setTimeout(resolve, 250));
 		}
 	}
@@ -297,7 +334,7 @@ async function startSite(run, name) {
 		`--file=${compose}`,
 	];
 	await run.database;
-	await docker(...composeArgs, 'up', '--detach');
+	await create(...composeArgs, 'up', '--detach');
 	await docker(
 		...composeArgs,
 		'exec',
@@ -410,41 +447,46 @@ function startSites({ browser = 0, phpunit = 0 }) {
 		? release.then((tag) => downloadTestsLibrary(tag, folder))
 		: null;
 
-	const ready = (list, start) =>
-		Promise.all(
-			list.map(async (name) => {
-				await pulled;
-				return start(run, name);
-			})
-		);
+	const steps = [pulled, run.database, run.core, run.testsLibrary];
+	const ready = (list, start) => {
+		const started = list.map(async (name) => {
+			await pulled;
+			return start(run, name);
+		});
+		steps.push(...started);
+		return Promise.all(started);
+	};
 	run.browser = ready(sites, startSite);
 	run.phpunit = ready(processes, preparePHPUnit);
 	// Whoever waits for a site sees the failure; until then it is not unhandled.
-	for (const promise of [
-		pulled,
-		run.database,
-		run.core,
-		run.testsLibrary,
-		run.browser,
-		run.phpunit,
-	]) {
-		promise?.catch(() => {});
-	}
+	for (const promise of [run.browser, run.phpunit]) promise.catch(() => {});
+	run.settled = Promise.allSettled(steps);
 	return run;
 }
 
-async function stopSites({ folder, project }) {
+async function stopSites({ folder, project, settled }) {
+	// A container that is still being created would outlive the others.
+	stopping.abort();
+	await settled;
 	const list = async (...args) =>
-		(await docker(...args, '--quiet', `--filter=name=${project}`)).stdout
+		(
+			await execute('docker', [
+				...args,
+				'--quiet',
+				`--filter=name=${project}`,
+			])
+		).stdout
 			.split('\n')
 			.filter(Boolean);
 	const containers = await list('ps', '--all');
 	if (containers.length) {
-		await docker('rm', '--force', '--volumes', ...containers);
+		await execute('docker', ['rm', '--force', '--volumes', ...containers]);
 	}
 	const networks = await list('network', 'ls');
-	if (networks.length) await docker('network', 'rm', ...networks);
+	if (networks.length) {
+		await execute('docker', ['network', 'rm', ...networks]);
+	}
 	await fs.promises.rm(folder, { recursive: true, force: true });
 }
 
-module.exports = { exec, root, startSites, stopSites };
+module.exports = { exec, root, startSites, stopping, stopSites };
