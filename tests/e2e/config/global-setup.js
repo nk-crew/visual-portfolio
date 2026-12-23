@@ -4,8 +4,7 @@ import { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 import { getPluginSlug } from '../utils/plugin-slug';
 
-async function globalSetup(config) {
-	const { storageState, baseURL } = config.projects[0].use;
+async function prepareSite({ storageState, baseURL }) {
 	const storageStatePath =
 		typeof storageState === 'string' ? storageState : undefined;
 
@@ -15,6 +14,7 @@ async function globalSetup(config) {
 
 	const requestUtils = new RequestUtils(requestContext, {
 		storageStatePath,
+		baseURL,
 	});
 
 	// Authenticate and save the storageState to disk.
@@ -50,6 +50,20 @@ async function globalSetup(config) {
 	await adminPage.dispose();
 
 	await requestContext.dispose();
+}
+
+async function globalSetup(config) {
+	const { sites } = config.metadata;
+	await Promise.all(
+		sites
+			? sites.map((site) =>
+					prepareSite({
+						storageState: site.STORAGE_STATE_PATH,
+						baseURL: site.WP_BASE_URL,
+					})
+				)
+			: [prepareSite(config.projects[0].use)]
+	);
 }
 
 export default globalSetup;
