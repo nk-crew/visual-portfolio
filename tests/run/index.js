@@ -133,8 +133,13 @@ async function admit() {
 			'node_modules/@nk-crew/plugin-toolkit/scripts/check-process.js'
 		)
 	);
+	// The memory gate the toolkit asks before its own checks.
+	const gate =
+		process.env.NK_DEVSERVER_GATE ||
+		path.join(os.homedir(), 'work/oner/bin/devservers.mjs');
+	const env = fs.existsSync(gate) ? { NK_DEVSERVER_GATE: gate } : {};
 	// Two environments ask for both of the machine's slots.
-	return localSlot(new AbortController().signal, root, {}, {});
+	return localSlot(new AbortController().signal, root, env, {});
 }
 
 async function withSites(kinds, work) {

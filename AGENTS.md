@@ -54,10 +54,10 @@ included, is the user's call: ask before building it.
 | PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
 | Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 30 s, 1 min when Docker builds its images    |
 | Focused Playwright         | `pnpm run check:playwright --project=chromium admin-pages.spec.js` | 30 s plus the spec's own time                |
-| Parallel Playwright        | `pnpm run check:playwright:shards`                                 | 10 min                                       |
+| Full Playwright            | `pnpm run check:playwright:shards`                                 | TIMEPW                                       |
 | Visual QA in Playground    | `pnpm run play`                                                    | 1 min until ready, with a build              |
 | Start local WordPress      | `pnpm run env:start`                                               | 1 min                                        |
-| Gate before a pull request | `pnpm run ci:local`                                                | 10–13 min                                    |
+| Gate before a pull request | `pnpm run ci:local`                                                | TIMECI                                       |
 
 Anything else lives in `package.json` — use those exact names, do not invent scripts.
 
@@ -82,9 +82,12 @@ checkout, resetting the database, uploads and caches before each repeat. Set
 `NK_CHECK_FRESH=1` for a disposable site. CI, groups and shards still use disposable sites.
 The toolkit honors Oner's memory gate and allows two heavy checks across cooperating
 checkouts.
-Grouped PHPUnit and Playwright runs share one site in sequence. Use
-`pnpm run check:playwright:shards` to run two isolated shards, with each run's reports under
-`artifacts/toolkit-*`. Use `pnpm run env:start` for a persistent development site.
+Use `pnpm run env:start` for a persistent development site.
+
+The full suites run through `tests/run`: `ci:local`, `check:playwright:shards` and the
+GitHub workflows. It starts one disposable WordPress per Playwright worker from the stock
+Docker images. `VP_TEST_WORKERS` sets the number of workers; when tests time out on a busy
+machine, lower it rather than raising a timeout. Reports are in `artifacts/`.
 
 `pnpm run check:phpcs` uses compatible host PHP with dependencies installed from
 `composer.lock` and falls back to Docker otherwise. The default PHP minor is 8.3.
@@ -116,8 +119,8 @@ only thing that would collide, so linked worktrees automatically get their own p
 ## CI
 
 `pnpm run ci:local` is the gate before a pull request. It builds and verifies the release ZIP,
-then runs the linters, PHPUnit, the PHP coding standards, and the E2E suite
-in two isolated Playwright shards.
+runs the linters and the PHP coding standards beside the build, and then PHPUnit beside the
+E2E suite.
 The `test:unit:php`, `test:e2e` and `lint:php` scripts serve the existing wp-env paths.
 GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 

@@ -107,7 +107,8 @@ jobs:
 
   phpcs:
     name: PHP coding standards
-    runs-on: ubuntu-latest
+    # This image has PHP 8.3, the version composer.json asks for.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:

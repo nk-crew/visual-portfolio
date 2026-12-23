@@ -562,7 +562,7 @@ test.describe('Gallery Item Template layouts', () => {
 
 		test.afterAll(async ({ requestUtils }) => {
 			await Promise.all(
-				rowImages.map(({ id }) =>
+				rowImages.splice(0).map(({ id }) =>
 					requestUtils.rest({
 						path: `/wp/v2/media/${id}`,
 						method: 'DELETE',

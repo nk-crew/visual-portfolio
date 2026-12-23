@@ -12,6 +12,9 @@ paths:
 - Shared reset work belongs in `tests/e2e/config/global-setup.js`, not in every spec.
 - Never hardcode `http://localhost:8889`. The Playwright config takes the port from
   the WordPress site assigned to the run.
+- Full runs give each Playwright worker its own site, and each site runs its tests one
+  after another. A `describe` in `parallel` mode is also split between the sites, so its
+  tests cannot need each other, and its `afterAll` can run more than once in a worker.
 - Tag specs that only apply to one engine with `@webkit` / `@firefox`; the default
   project is chromium.
 

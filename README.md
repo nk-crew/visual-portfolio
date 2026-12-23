@@ -127,8 +127,8 @@ pnpm run ci:local
 ```
 
 Run `pnpm run ci:local` before a pull request. It checks the release ZIP, runs the
-linters, and runs the full PHPUnit and Playwright suites. The full gate uses
-two isolated Playwright shards.
+linters, and runs the full PHPUnit and Playwright suites. Each Playwright worker gets a
+WordPress site of its own; `VP_TEST_WORKERS` sets how many there are.
 
 ### Reference
 

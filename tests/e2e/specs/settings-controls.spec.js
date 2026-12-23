@@ -148,7 +148,9 @@ test.describe('Contextual settings controls', () => {
 		await page.route('**/admin-ajax.php?**', async (route) => {
 			if (
 				!failed &&
-				route.request().url().includes('action=vp_get_pages_list')
+				// Opening the list asks for all pages first, and the answer to
+				// the search would replace that error.
+				route.request().url().includes(`q=${query}`)
 			) {
 				failed = true;
 				await route.fulfill({

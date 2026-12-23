@@ -24,6 +24,14 @@ const execute = promisify(execFile);
 const exec = (command, args, options) =>
 	execute(command, args, { maxBuffer: 64 * 1024 * 1024, ...options });
 const docker = (...args) => exec('docker', args);
+const curlOptions = [
+	'-fsSL',
+	'--connect-timeout',
+	'10',
+	'--retry',
+	'3',
+	'--retry-all-errors',
+];
 
 function readJson(file) {
 	return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
@@ -57,10 +65,11 @@ async function resolveRelease() {
 		if (!source) throw new Error(`Unsupported WordPress source: ${core}`);
 		return source[1];
 	}
-	const response = await fetch(
-		'https://api.wordpress.org/core/stable-check/1.0/'
-	);
-	const versions = Object.entries(await response.json());
+	const { stdout } = await exec('curl', [
+		...curlOptions,
+		'https://api.wordpress.org/core/stable-check/1.0/',
+	]);
+	const versions = Object.entries(JSON.parse(stdout));
 	return versions.find(([, status]) => status === 'latest')[0];
 }
 
@@ -92,9 +101,10 @@ function downloadCore(release, folder) {
 			'-o',
 			'pipefail',
 			'-c',
-			'curl -fsSL --retry 3 "$0" | tar -xz --strip-components=1 -C "$1"',
+			'curl "${@:2}" "$0" | tar -xz --strip-components=1 -C "$1"',
 			`https://codeload.github.com/WordPress/WordPress/tar.gz/${ref}`,
 			target,
+			...curlOptions,
 		])
 	);
 }

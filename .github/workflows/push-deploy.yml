@@ -27,7 +27,8 @@ jobs:
 
   package:
     name: Release package
-    runs-on: ubuntu-latest
+    # This image has PHP 8.3, the version composer.json asks for.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
