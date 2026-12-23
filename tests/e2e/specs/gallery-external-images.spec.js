@@ -227,7 +227,11 @@ test.describe('Gallery Loop external images', () => {
 		});
 
 		await page.goto('/wp-login.php');
-		await page.getByLabel('Username or Email Address').fill(user.username);
+		const username = page.getByLabel('Username or Email Address');
+		// WordPress moves the focus here 200 ms after the page loads, and would
+		// take the password that is being filled in.
+		await expect(username).toBeFocused();
+		await username.fill(user.username);
 		await page.getByLabel('Password', { exact: true }).fill(user.password);
 		await page.getByRole('button', { name: 'Log In' }).click();
 		await page.waitForURL(/wp-admin/);

@@ -34,6 +34,10 @@ jobs:
 
     env:
       WP_ENV_CORE: ${{ matrix.wp.core }}
+      # How many of the tests each shard takes, in the order of the file names, so
+      # that the shards take equally long. Without it Playwright gives each shard
+      # as many tests, and the slowest takes three times as long as the fastest.
+      PWTEST_SHARD_WEIGHTS: '15:84:130:65:122:76'
 
     steps:
       - uses: actions/checkout@v4

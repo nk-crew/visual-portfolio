@@ -843,7 +843,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await page.locator(TRIGGER).nth(1).click();
 		await expect(page.locator(REUSE)).toHaveAttribute('data-phase', 'open');
 		await expectPosition(page, 2, IMAGES_COUNT);
-		await expect(page).toHaveURL(link);
+		// Deep links of Pro add a hash.
+		await expect(page).toHaveURL((url) => url.href.split('#')[0] === link);
 	});
 
 	test('a direct photo link opens the requested slide in the second gallery', async ({

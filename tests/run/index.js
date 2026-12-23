@@ -12,12 +12,18 @@
  */
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { exec, root, startSites, stopSites } = require('./sites');
 
+// Each site and its browser keep one CPU busy or more, and tests time out when
+// they wait for one. The 4 CPUs of a GitHub runner carry 3, and fail with 5.
+const cpus = os.availableParallelism();
 const counts = {
-	browser: Number(process.env.VP_TEST_WORKERS) || (process.env.CI ? 3 : 6),
+	browser:
+		Number(process.env.VP_TEST_WORKERS) ||
+		(process.env.CI ? 3 : Math.min(6, Math.ceil(cpus / 3))),
 	phpunit: 1,
 };
 const artifacts = path.join(root, 'artifacts');
@@ -40,7 +46,15 @@ function runCommand(command, args, env) {
 /** Runs a check beside others and prints its output once it is done. */
 async function runQuietly(name, command, args) {
 	const start = performance.now();
-	const result = await exec(command, args, { cwd: root }).then(
+	const result = await exec(command, args, {
+		cwd: root,
+		// `admit()` holds the machine's slots; the toolkit asks for none then.
+		env: {
+			...process.env,
+			NK_CHECK_ROOT: root,
+			NK_CHECK_OWNER: String(process.pid),
+		},
+	}).then(
 		(output) => ({ ...output, ok: true }),
 		(error) => ({
 			stdout: error.stdout,
@@ -147,19 +161,26 @@ async function withSites(kinds, work) {
 async function runAll() {
 	const start = performance.now();
 	return withSites(['browser', 'phpunit'], async (run) => {
-		const [built, ...checks] = await Promise.all([
+		const checks = await Promise.all([
 			runQuietly('Release build', 'pnpm', ['run', 'build:prod']),
 			runQuietly('Lint', 'pnpm', ['run', 'lint']),
 			runQuietly('PHP coding standards', 'pnpm', ['run', 'check:phpcs']),
-			run.phpunit.then(([environment]) =>
-				runPHPUnit(environment, (...command) =>
-					runQuietly('PHPUnit', ...command)
-				)
-			),
 		]);
-		const passed = built && (await runPlaywright(await run.browser, []));
+		// The tests load the assets of the build.
+		if (checks[0]) {
+			checks.push(
+				...(await Promise.all([
+					run.phpunit.then(([environment]) =>
+						runPHPUnit(environment, (...command) =>
+							runQuietly('PHPUnit', ...command)
+						)
+					),
+					run.browser.then((sites) => runPlaywright(sites, [])),
+				]))
+			);
+		}
 		console.log(`Finished in ${seconds(start)}s.`);
-		return passed && checks.every(Boolean);
+		return checks.every(Boolean);
 	});
 }
 

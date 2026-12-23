@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: vpf-test-media
- * Description: Give Playwright fresh attachments without resizing identical images again.
+ * Description: Give Playwright fresh attachments without resizing identical images again, on a site without WP-Cron.
  *
  * @package Visual Portfolio
  */
@@ -16,6 +16,10 @@ add_filter(
 		return array_unique( array_merge( array( 'WP_Image_Editor_GD' ), $editors ) );
 	}
 );
+
+// A WP-Cron request that lands on a save of the archive page setting flushes
+// the rewrite rules before the setting is stored, and the archive is lost.
+remove_action( 'init', 'wp_cron' );
 
 add_action(
 	'rest_api_init',

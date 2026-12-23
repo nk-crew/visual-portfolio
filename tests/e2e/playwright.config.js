@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createPlaywrightConfig } from '@nk-crew/plugin-toolkit/playwright';
 import { defineConfig } from '@playwright/test';
 
-// `build-tools/test-sites.js` starts one site per worker and lists their
+// `tests/run` starts one site per worker and lists their
 // environments in this file. Playwright loads this config again in every
 // worker, which is where each one takes its own site.
 const sites = process.env.VP_TEST_SITES

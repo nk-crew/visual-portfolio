@@ -39,6 +39,9 @@ const LOOP_ARCHIVE_CONTENT = [
 ].join('');
 
 test.describe('archive pages', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	// The permalink structure is a site-wide option that outlives a test, so
 	// tracking what it is already set to turns most `setPermalinkSettings` calls
 	// into no-ops. See the note on the helper itself.
