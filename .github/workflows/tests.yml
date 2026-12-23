@@ -72,7 +72,7 @@ jobs:
         run: pnpm run build
 
       - name: Running unit tests
-        run: node tests/run phpunit
+        run: node tests/run phpunit --started
 
       # PHPUnit passes when it finds no tests. The number is arbitrary, and only
       # there to notice that.

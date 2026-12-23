@@ -8,7 +8,7 @@
  *     node tests/run start phpunit|e2e      start the sites ahead of the suite
  *
  * CI calls `start` in the background as its first step, so the sites come up
- * while the packages install. The suite then waits for them.
+ * while the packages install. With `--started` the suite then waits for them.
  */
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -143,7 +143,7 @@ async function admit() {
 }
 
 async function withSites(kinds, work) {
-	if (process.env.CI) return work(await takeOver(kinds[0]));
+	if (started) return work(await takeOver(kinds[0]));
 	const release = await admit();
 	const run = startSites(
 		Object.fromEntries(kinds.map((kind) => [kind, counts[kind]]))
@@ -169,7 +169,13 @@ async function runAll() {
 		const checks = await Promise.all([
 			runQuietly('Release build', 'pnpm', ['run', 'build:prod']),
 			runQuietly('Lint', 'pnpm', ['run', 'lint']),
-			runQuietly('PHP coding standards', 'pnpm', ['run', 'check:phpcs']),
+			// In a container, because the host may have another PHP or none.
+			run.phpunit.then(([{ args }]) =>
+				runQuietly('PHP coding standards', 'docker', [
+					...args,
+					'vendor/bin/phpcs',
+				])
+			),
 		]);
 		// The tests load the assets of the build.
 		if (checks[0]) {
@@ -190,6 +196,8 @@ async function runAll() {
 }
 
 const [command, ...args] = process.argv.slice(2);
+const started = args[0] === '--started';
+if (started) args.shift();
 const commands = {
 	all: runAll,
 	phpunit: () =>

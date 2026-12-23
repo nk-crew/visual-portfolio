@@ -75,14 +75,14 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
           if [ '${{ matrix.suite }}' != webkit ]; then
-            node tests/run e2e --project=chromium --shard=${{ matrix.suite }}
+            node tests/run e2e --started --project=chromium --shard=${{ matrix.suite }}
           else
             docker run --rm --init --ipc=host --network=host \
               --volume="$PWD:$PWD" --volume=/tmp:/tmp --workdir="$PWD" \
               --env=CI --env=PLAYWRIGHT_JSON_OUTPUT_FILE \
               "$PLAYWRIGHT_IMAGE" \
               xvfb-run --auto-servernum --server-args='-screen 0 1280x960x24' \
-              node tests/run e2e --project=webkit
+              node tests/run e2e --started --project=webkit
           fi
 
       - name: Show the log of the WordPress sites

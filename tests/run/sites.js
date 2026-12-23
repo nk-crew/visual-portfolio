@@ -88,13 +88,15 @@ async function pullMissing(image) {
 }
 
 /**
- * The release to test, or nothing for trunk. `WP_ENV_CORE` takes the two forms
- * the workflows use: `WordPress/WordPress` and `WordPress/WordPress#<tag>`.
+ * The release to test, or nothing for trunk. `WP_ENV_CORE` takes
+ * `WordPress/WordPress`, `WordPress/WordPress#<tag>` and the ZIP of a release.
  */
 async function resolveRelease() {
 	const core = process.env.WP_ENV_CORE || readJson('.wp-env.json').core;
 	if (core) {
-		const source = /^WordPress\/WordPress(?:#([\d.]+))?$/.exec(core);
+		const source =
+			/^WordPress\/WordPress(?:#([\d.]+))?$/.exec(core) ||
+			/^https:\/\/wordpress\.org\/wordpress-([\d.]+)\.zip$/.exec(core);
 		if (!source) throw new Error(`Unsupported WordPress source: ${core}`);
 		return source[1];
 	}
@@ -343,7 +345,7 @@ async function startSite(run, name) {
 		'bash',
 		'-ec',
 		// The entrypoint of the other container writes wp-config.php.
-		`until [ -s wp-config.php ]; do sleep 0.1; done
+		`timeout 120 bash -c 'until [ -s wp-config.php ]; do sleep 0.1; done'
 		wp core install --url=${url} --title=visual-portfolio --admin_user=admin --admin_password=password --admin_email=wordpress@example.com --skip-email
 		wp rewrite structure '/%year%/%monthnum%/%day%/%postname%/' --hard
 		wp plugin activate ${readJson('package.json').nkPluginToolkit.plugins.join(' ')}`
