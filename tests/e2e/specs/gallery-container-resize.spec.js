@@ -371,6 +371,69 @@ test.describe('Gallery inside a container that changes width', () => {
 		});
 	});
 
+	test('a Visual Portfolio block added to a closed tab starts and lays out when the tab opens', async ({
+		page,
+		requestUtils,
+	}) => {
+		const link = await publish(
+			requestUtils,
+			'Container resize - legacy added to a tab',
+			inBox(
+				getLegacyMarkup({
+					block_id: 'e2eResizeAdded',
+					content_source: 'images',
+					images,
+					items_count: -1,
+					items_gap: 20,
+					layout: 'masonry',
+					masonry_columns: 2,
+				})
+			)
+		);
+		const tab = 'e2e-resize-tab';
+
+		await openSettled(page, link, LEGACY_ITEM);
+
+		// The markup an AJAX page or a page builder puts in, long after load.
+		await page.evaluate(
+			async ({ box, id, width }) => {
+				const html = await (await fetch(window.location.href)).text();
+				const added = new DOMParser()
+					.parseFromString(html, 'text/html')
+					.querySelector(`#${box} .vp-portfolio`);
+				const closed = document.createElement('div');
+
+				closed.id = id;
+				closed.style.cssText = `display: none; width: ${width}px`;
+				closed.innerHTML = added.outerHTML;
+				document.getElementById(box).after(closed);
+			},
+			{ box: BOX, id: tab, width: WIDE }
+		);
+		await expect(
+			page.locator(`#${tab} .vp-portfolio__ready`)
+		).toBeAttached();
+
+		// Whatever else sits in the tab learns of it from the window.
+		const resized = await page.evaluate(
+			(id) =>
+				new Promise((resolve) => {
+					window.addEventListener('resize', () => resolve(true), {
+						once: true,
+					});
+					document.getElementById(id).style.display = '';
+				}),
+			tab
+		);
+
+		await settle(page, LEGACY_ITEM, tab);
+		const { items } = await measure(page, LEGACY_ITEM, tab);
+
+		expect(resized).toBe(true);
+		expect(getOverlaps(items)).toEqual([]);
+		expect(new Set(items.map(({ left }) => Math.round(left))).size).toBe(2);
+	});
+
 	test('a stretched Visual Portfolio block widens without a page error', async ({
 		page,
 		requestUtils,
