@@ -57,6 +57,7 @@ included, is the user's call: ask before building it.
 | Lint JS + CSS              | `pnpm run lint`                                                    | 2 s                                          |
 | PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
 | PHP static analysis        | `pnpm run check:phpstan`                                           | 2 s when cached, 15 s when not               |
+| JavaScript unit tests      | `pnpm run test:js`                                                 | 1 s                                          |
 | Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 5–15 s, 1 min when Docker builds its images  |
 | Focused Playwright         | `pnpm run check:playwright --project=chromium admin-pages.spec.js` | 5–15 s plus the spec's own time              |
 | Full Playwright            | `pnpm run check:playwright:shards`                                 | 5–10 min                                     |

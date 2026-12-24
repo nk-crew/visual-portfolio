@@ -169,6 +169,7 @@ async function runAll() {
 		const checks = await Promise.all([
 			runQuietly('Release build', 'pnpm', ['run', 'build:prod']),
 			runQuietly('Lint', 'pnpm', ['run', 'lint']),
+			runQuietly('JavaScript tests', 'pnpm', ['run', 'test:js']),
 			// In a container, because the host may have another PHP or none. One
 			// after the other, because they share the name of the container.
 			run.phpunit.then(async ([{ args }]) => {
