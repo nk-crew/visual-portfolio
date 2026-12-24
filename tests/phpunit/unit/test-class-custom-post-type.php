@@ -57,6 +57,44 @@ class Test_Visual_Portfolio_Custom_Post_Type extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An update keeps the rights a site owner took from a role, and an administrator never loses the menu.
+	 *
+	 * @return void
+	 */
+	public function test_a_later_sync_only_heals_the_administrator() {
+		$has = static function ( $cap ) {
+			return array_map(
+				static function ( $role ) use ( $cap ) {
+					return get_role( $role )->has_cap( $cap );
+				},
+				array( 'administrator', 'editor', 'portfolio_manager' )
+			);
+		};
+
+		update_option( 'visual_portfolio_updated_caps', 'Plugin: 3.0.0 WP: 6.8 Portfolio: 1 Pro: 0' );
+		Visual_Portfolio_Custom_Post_Type::sync_roles_and_caps();
+		$this->assertSame( array( true, true, true ), $has( 'edit_portfolios' ), 'the first sync of this version reaches every role' );
+		$stamp = get_option( 'visual_portfolio_updated_caps' );
+		$this->assertStringNotContainsString( VISUAL_PORTFOLIO_VERSION, $stamp, 'the next update does not grant again' );
+
+		foreach ( array( 'administrator', 'editor', 'portfolio_manager' ) as $role ) {
+			get_role( $role )->remove_cap( 'edit_portfolios' );
+		}
+		get_role( 'administrator' )->remove_cap( 'edit_vp_lists' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertFalse( current_user_can( 'edit_vp_lists' ) );
+
+		Visual_Portfolio_Custom_Post_Type::sync_roles_and_caps();
+		$this->assertSame( array( true, false, false ), $has( 'edit_portfolios' ) );
+		$this->assertTrue( current_user_can( 'edit_vp_lists' ), 'on the same page load' );
+
+		// Deactivation empties the stamp, so activation grants again.
+		update_option( 'visual_portfolio_updated_caps', '' );
+		Visual_Portfolio_Custom_Post_Type::sync_roles_and_caps();
+		$this->assertSame( array( true, true, true ), $has( 'edit_portfolios' ) );
+	}
+
+	/**
 	 * Portfolio roles manage the portfolio categories and tags.
 	 *
 	 * @return void

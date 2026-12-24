@@ -366,6 +366,7 @@ class Visual_Portfolio_Custom_Post_Type {
 		$check_string = self::get_updated_caps_check_string( true, visual_portfolio()->is_pro() );
 
 		if ( ! $force && get_option( 'visual_portfolio_updated_caps' ) === $check_string ) {
+			self::restore_administrator_caps( array_merge( self::get_portfolio_caps(), self::get_lists_caps() ) );
 			return;
 		}
 
@@ -416,6 +417,8 @@ class Visual_Portfolio_Custom_Post_Type {
 			);
 		}
 
+		self::refresh_current_user_caps();
+
 		update_option( 'visual_portfolio_updated_caps', $check_string );
 	}
 
@@ -448,6 +451,7 @@ class Visual_Portfolio_Custom_Post_Type {
 		$check_string = self::get_updated_caps_check_string( false, $is_pro );
 
 		if ( ! $force && get_option( 'visual_portfolio_updated_caps' ) === $check_string ) {
+			self::restore_administrator_caps( array_merge( $is_pro ? self::get_portfolio_caps() : array(), self::get_lists_caps() ) );
 			return;
 		}
 
@@ -504,6 +508,8 @@ class Visual_Portfolio_Custom_Post_Type {
 				$cap
 			);
 		}
+
+		self::refresh_current_user_caps();
 
 		update_option( 'visual_portfolio_updated_caps', $check_string );
 	}
@@ -591,14 +597,43 @@ class Visual_Portfolio_Custom_Post_Type {
 	/**
 	 * Get option value used to skip repeated capabilities sync.
 	 *
+	 * It has no plugin version, so an update keeps the rights a site owner took from a role.
+	 * Raise the number with every change to the lists of capabilities.
+	 *
 	 * @param bool $portfolio_post_type_registered Is portfolio post type registered.
 	 * @param bool $is_pro                         Is Visual Portfolio Pro active.
 	 * @return string
 	 */
 	private static function get_updated_caps_check_string( $portfolio_post_type_registered, $is_pro ) {
-		global $wp_version;
+		return 'Caps: 1 Portfolio: ' . ( $portfolio_post_type_registered ? '1' : '0' ) . ' Pro: ' . ( $is_pro ? '1' : '0' );
+	}
 
-		return 'Plugin: ' . VISUAL_PORTFOLIO_VERSION . ' WP: ' . $wp_version . ' Portfolio: ' . ( $portfolio_post_type_registered ? '1' : '0' ) . ' Pro: ' . ( $is_pro ? '1' : '0' );
+	/**
+	 * Give an administrator back the capabilities that are gone, because the menu disappears without them.
+	 *
+	 * @param array $caps Capabilities an administrator has.
+	 * @return void
+	 */
+	private static function restore_administrator_caps( $caps ) {
+		$administrator = get_role( 'administrator' );
+		$missing       = $administrator ? array_diff( $caps, array_keys( $administrator->capabilities ) ) : array();
+
+		foreach ( $missing as $cap ) {
+			$administrator->add_cap( $cap );
+		}
+
+		if ( $missing ) {
+			self::refresh_current_user_caps();
+		}
+	}
+
+	/**
+	 * Read the current user's capabilities again: WordPress reads them before init, where the roles change.
+	 *
+	 * @return void
+	 */
+	private static function refresh_current_user_caps() {
+		wp_get_current_user()->get_role_caps();
 	}
 
 	/**
