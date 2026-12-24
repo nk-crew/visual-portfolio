@@ -54,10 +54,10 @@ included, is the user's call: ask before building it.
 | PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
 | Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 5–15 s, 1 min when Docker builds its images  |
 | Focused Playwright         | `pnpm run check:playwright --project=chromium admin-pages.spec.js` | 5–15 s plus the spec's own time              |
-| Full Playwright            | `pnpm run check:playwright:shards`                                 | 8–10 min                                     |
+| Full Playwright            | `pnpm run check:playwright:shards`                                 | 5–10 min                                     |
 | Visual QA in Playground    | `pnpm run play`                                                    | 1 min until ready, with a build              |
 | Start local WordPress      | `pnpm run env:start`                                               | 5 s for a restart, 40 s the first time       |
-| Gate before a pull request | `pnpm run ci:local`                                                | 8–11 min                                     |
+| Gate before a pull request | `pnpm run ci:local`                                                | 5–11 min                                     |
 
 Anything else lives in `package.json` — use those exact names, do not invent scripts.
 
