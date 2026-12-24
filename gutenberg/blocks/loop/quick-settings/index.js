@@ -20,11 +20,11 @@ import { __ } from '@wordpress/i18n';
 import { getProLabel, ProLine } from '../../../components/pro-teaser';
 import { followsLink, getClickActions } from '../../../utils/click-actions';
 import { loopSourceSupports } from '../../../utils/loop-source-supports';
+import { effectTakesColumns } from '../../item-template/effects';
 import {
 	MaximumColumnsControl,
 	MinimumColumnWidthControl,
-} from '../../item-template/edit';
-import { effectTakesColumns } from '../../item-template/effects';
+} from '../../item-template/layout-panel';
 import { TilesPresetsSelect } from '../../item-template/tiles-presets';
 import {
 	findControl,
