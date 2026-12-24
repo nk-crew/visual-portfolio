@@ -13,7 +13,7 @@ const DependencyExtractionWebpackPlugin = require('@wordpress/dependency-extract
 const defaultConfig = require('@wordpress/scripts/config/webpack.config');
 const FileManagerPlugin = require('filemanager-webpack-plugin');
 const RemoveEmptyScriptsPlugin = require('webpack-remove-empty-scripts');
-const TerserPlugin = require('terser-webpack-plugin');
+const { createMinimizer } = require('@nk-crew/plugin-toolkit/minimizer');
 
 const isProduction = process.env.NODE_ENV === 'production';
 const isQuietBuild = process.env.VP_QUIET === '1';
@@ -453,52 +453,10 @@ function shouldIgnoreQuietWarning(warning) {
 	);
 }
 
-async function minify(input, sourceMap, options, extractComments) {
-	const result = await TerserPlugin.swcMinify(
-		input,
-		sourceMap,
-		options,
-		extractComments
-	);
-
-	// SWC accepts Terser's `max_line_len`, but ignores it. The breaks would
-	// shift a source map, which only a debug build with WP_DEVTOOL has.
-	if (result.code && !sourceMap) {
-		result.code = breakLines(
-			result.code,
-			MAX_MINIFIED_LINE_LENGTH,
-			options.module
-		);
-	}
-
-	return result;
-}
-
-function createProductionMinimizers() {
-	return [
-		new TerserPlugin({
-			minify,
-			// SWC runs in threads of its own.
-			parallel: false,
-			terserOptions: {
-				// Keeps SWC from adding syntax that Babel compiled away. The
-				// default follows the browserslist and turns `catch (e) {}`
-				// into `catch {}`.
-				ecma: 5,
-				format: {
-					comments: { regex: '[Tt]ranslators:' },
-				},
-				compress: {
-					passes: 2,
-				},
-				mangle: {
-					reserved: ['__', '_n', '_nx', '_x'],
-				},
-			},
-			extractComments: false,
-		}),
-	];
-}
+const minimizer = createMinimizer({
+	transform: (code, isModule) =>
+		breakLines(code, MAX_MINIFIED_LINE_LENGTH, isModule),
+});
 
 const entryAssetsJsModule = createEntries(JS_MODULE_ENTRY_PATTERNS, '.js');
 const moduleEntryNames = Object.keys(entryAssetsJsModule);
@@ -622,7 +580,7 @@ const newConfig = {
 	},
 	optimization: {
 		...defaultConfig.optimization,
-		...(isProduction ? { minimizer: createProductionMinimizers() } : {}),
+		...(isProduction ? { minimizer } : {}),
 		splitChunks: {
 			...splitChunks,
 			cacheGroups: {
@@ -736,7 +694,7 @@ const moduleConfig = {
 	},
 	optimization: {
 		...defaultConfig.optimization,
-		...(isProduction ? { minimizer: createProductionMinimizers() } : {}),
+		...(isProduction ? { minimizer } : {}),
 		// A script module cannot import a shared webpack runtime chunk.
 		runtimeChunk: false,
 	},
@@ -801,7 +759,7 @@ const adminPagesConfig = {
 	],
 	optimization: {
 		...defaultConfig.optimization,
-		...(isProduction ? { minimizer: createProductionMinimizers() } : {}),
+		...(isProduction ? { minimizer } : {}),
 		splitChunks: false,
 		runtimeChunk: false,
 	},
