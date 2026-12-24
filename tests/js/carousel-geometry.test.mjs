@@ -39,6 +39,9 @@ test('a step of a group stops at the ends', () => {
 	// At an end the answer is off it, so a press does nothing.
 	assert.equal(getGroupSlide(ROW, 6, 1, 3), 9);
 	assert.equal(getGroupSlide(ROW, 0, -1, 3), -3);
+	// Centred, the first four slides all rest at the start of the scroll, so a
+	// step of two that lands among them would not move.
+	assert.equal(getGroupSlide([0, 0, 0, 0, 110, 220], 0, 1, 2), 4);
 });
 
 test('a screenful is measured by the width of the slides', () => {
@@ -47,6 +50,8 @@ test('a screenful is measured by the width of the slides', () => {
 	// Less than a screen is left.
 	assert.equal(getScreenful(ROW, 4, 500), 2);
 	assert.equal(getScreenful(ROW, 6, 500), 1);
+	// A hidden carousel measures zero everywhere.
+	assert.equal(getScreenful([0, 0, 0, 0], 0, 0), 1);
 });
 
 test('one slide at a time, every slide is a place', () => {
