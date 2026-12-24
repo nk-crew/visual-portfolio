@@ -190,6 +190,9 @@ const test = blank.extend({
 });
 
 test.describe('Gallery Loop setup', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	const uploaded = [];
 
 	test.beforeAll(async ({ requestUtils }) => {
@@ -197,8 +200,9 @@ test.describe('Gallery Loop setup', () => {
 	});
 
 	test.afterAll(async ({ requestUtils }) => {
+		// A worker that runs another part of this file comes here again.
 		await Promise.all(
-			uploaded.map((id) =>
+			uploaded.splice(0).map((id) =>
 				requestUtils.rest({
 					path: `/wp/v2/media/${id}`,
 					method: 'DELETE',

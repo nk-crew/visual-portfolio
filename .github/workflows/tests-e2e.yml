@@ -11,9 +11,7 @@ permissions:
 jobs:
   playwright:
     name: Playwright (WP ${{ matrix.wp.name }}, ${{ matrix.suite }})
-    # WebKit needs 140 MB of packages from Ubuntu's mirrors. They took up to 7
-    # minutes on GitHub's runners and under 2 on Blacksmith's.
-    runs-on: ${{ matrix.suite == 'webkit' && 'blacksmith-2vcpu-ubuntu-2604' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     if: ${{ github.repository == 'nk-crew/visual-portfolio' }}
     # Only the trunk leg may fail without failing the workflow.
@@ -22,8 +20,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Six, because Playwright does not split a file: with four or five shards,
-        # one gets gallery-layouts.spec.js and 82 more tests.
         suite: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6', 'webkit']
         wp:
           # The core .wp-env.json resolves to: the latest release, which
@@ -36,49 +32,62 @@ jobs:
             core: WordPress/WordPress
             experimental: true
 
+    env:
+      WP_ENV_CORE: ${{ matrix.wp.core }}
+      # How many of the tests each shard takes, in the order of the file names, so
+      # that the shards take equally long. Without it Playwright gives each shard
+      # as many tests, and the slowest takes three times as long as the fastest.
+      PWTEST_SHARD_WEIGHTS: '22:60:130:82:122:76'
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js and install dependencies
-        uses: ./.github/setup-node
+      # One site per Playwright worker. They come up while the packages install
+      # and the assets build, and the tests wait for them.
+      - name: Start WordPress in the background
+        run: node tests/run start e2e > "$RUNNER_TEMP/sites.log" 2>&1 &
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.suite == 'webkit' && 'webkit' || 'chromium' }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-${{ matrix.suite == 'webkit' && 'webkit' || 'chromium' }}-${{ runner.os }}-
-
-      - name: Build
-        run: pnpm run build
-
-      # The runner image has Chrome, so the libraries Chromium needs are there.
-      - name: Install Chromium
-        if: ${{ matrix.suite != 'webkit' }}
-        run: pnpm exec playwright install chromium
-
-      # The libraries are best effort under a cap: one that really is missing
-      # fails the first test, not the install.
-      - name: Install WebKit
+      # Playwright's image carries WebKit with its 140 MB of system packages,
+      # which Ubuntu's mirrors take up to 7 minutes to serve.
+      - name: Pull WebKit in the background
         if: ${{ matrix.suite == 'webkit' }}
         run: |
-          pnpm exec playwright install webkit
-          timeout 6m pnpm exec playwright install-deps webkit \
-            || echo "::warning::System packages did not install; running on what the runner image carries"
+          version=$(grep -oPm1 "^  playwright-core@\K[\d.]+" pnpm-lock.yaml)
+          echo "PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v$version-noble" >> "$GITHUB_ENV"
+          docker pull --quiet "mcr.microsoft.com/playwright:v$version-noble" > /dev/null 2>&1 &
 
-      # An empty WP_ENV_CORE leaves the core from .wp-env.json in place.
-      - name: Install WordPress and start the server
-        env:
-          WP_ENV_CORE: ${{ matrix.wp.core }}
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/setup-node
+        with:
+          composer: 'false'
+
+      # The runner image has Chrome, so the libraries Chromium needs are there.
+      - name: Build and install Chromium
         run: |
-          pnpm run wp-env start
+          if [ '${{ matrix.suite }}' != webkit ]; then
+            pnpm exec playwright install --only-shell chromium &
+          fi
+          pnpm run build
+          wait $!
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e ${{ matrix.suite == 'webkit' && '--project=webkit' || format('--project=chromium --shard={0}', matrix.suite) }}
+          if [ '${{ matrix.suite }}' != webkit ]; then
+            node tests/run e2e --started --project=chromium --shard=${{ matrix.suite }}
+          else
+            docker run --rm --init --ipc=host --network=host \
+              --volume="$PWD:$PWD" --volume=/tmp:/tmp --workdir="$PWD" \
+              --env=CI --env=PLAYWRIGHT_JSON_OUTPUT_FILE \
+              "$PLAYWRIGHT_IMAGE" \
+              xvfb-run --auto-servernum --server-args='-screen 0 1280x960x24' \
+              node tests/run e2e --started --project=webkit
+          fi
+
+      - name: Show the log of the WordPress sites
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/sites.log"
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808 # v4.3.3

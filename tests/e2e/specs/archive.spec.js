@@ -39,6 +39,9 @@ const LOOP_ARCHIVE_CONTENT = [
 ].join('');
 
 test.describe('archive pages', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	// The permalink structure is a site-wide option that outlives a test, so
 	// tracking what it is already set to turns most `setPermalinkSettings` calls
 	// into no-ops. See the note on the helper itself.
@@ -401,7 +404,14 @@ test.describe('archive pages', () => {
 		await page
 			.locator('#vp_general .portfolio_archive_page .select2-selection')
 			.click();
+		// The search starts 250 ms after the input. Were it to reach the server
+		// during the save, it would flush the rewrite rules before the new
+		// archive page is stored, and the archive would have no addresses.
+		const searched = page.waitForResponse((response) =>
+			response.url().includes(`q=${encodeURIComponent(title)}`)
+		);
 		await page.locator('.select2-search__field').fill(title);
+		await searched;
 		await page
 			.getByRole('option', { name: title, exact: true })
 			.first()

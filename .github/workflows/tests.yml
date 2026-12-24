@@ -33,37 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      ##
-      # Before the Node setup, because `pnpm install` triggers the `postinstall` script
-      # and that runs `composer install`. With this step after it, the PHP
-      # dependencies were resolved against whatever PHP the runner image ships
-      # rather than against matrix.php, so the matrix quietly tested one
-      # dependency set on every leg.
-      ##
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '${{ matrix.php }}'
-          ini-file: development
-          coverage: none
-
-      # Ensure that Composer installs the correct versions of packages.
-      - name: Override PHP version in composer.json
-        run: composer config platform.php ${{ matrix.php }}
-
-      - name: Setup Node.js and install dependencies
-        uses: ./.github/setup-node
-
-      # setup-node runs postinstall (including Composer) even on a cache hit.
-      - name: Lint JS + CSS
-        if: matrix.wordpress == 'latest'
-        run: pnpm run lint
-
-      # Only the `previous` legs need to resolve a version; the others let
-      # wp-env track WordPress trunk. Replaces a dedicated job that spent a whole
-      # runner on one curl and made the entire matrix wait on it.
+      # The latest leg tests WordPress trunk.
       - name: Resolve WordPress version
-        shell: bash
         run: |
           if [ "${{ matrix.wordpress }}" != 'previous' ]; then
             echo "WP_ENV_CORE=WordPress/WordPress" >> "$GITHUB_ENV"
@@ -85,16 +56,35 @@ jobs:
           rm versions.json
 
           echo "Testing against WordPress ${PREVIOUS_WP_VERSION}."
-          echo "WP_ENV_CORE=https://wordpress.org/wordpress-${PREVIOUS_WP_VERSION}.zip" >> "$GITHUB_ENV"
+          echo "WP_ENV_CORE=WordPress/WordPress#${PREVIOUS_WP_VERSION}" >> "$GITHUB_ENV"
+
+      # WordPress comes up while the packages install and the assets build, and
+      # the tests wait for it.
+      - name: Start WordPress in the background
+        run: node tests/run start phpunit > "$RUNNER_TEMP/sites.log" 2>&1 &
+
+      # composer.json pins the platform to PHP 8.3, so the runner's own PHP
+      # installs the same packages from the lock file.
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/setup-node
 
       - name: Build
         run: pnpm run build
 
       - name: Running unit tests
+        run: node tests/run phpunit --started
+
+      # PHPUnit passes when it finds no tests. The number is arbitrary, and only
+      # there to notice that.
+      - name: Check number of passed tests
         run: |
-          set -o pipefail
-          mkdir -p artifacts
-          pnpm run test:unit:php --log-junit=/var/www/html/wp-content/plugins/visual-portfolio/artifacts/phpunit.xml | tee phpunit.log
+          num_tests=$(grep -oPm1 '<testsuite [^>]*tests="\K\d+' artifacts/phpunit.xml)
+          echo "$num_tests tests ran."
+          [ "$num_tests" -ge 5 ]
+
+      - name: Show the log of the WordPress sites
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/sites.log"
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
@@ -104,95 +94,43 @@ jobs:
           path: artifacts/phpunit.xml
           retention-days: 7
 
-      # Verifies that PHPUnit actually runs in the first place. We want visibility
-      # into issues which can cause it to fail silently, so we check the output
-      # to verify that at least 5 tests have passed. This is an arbitrary
-      # number, but makes sure a drastic change doesn't happen without us noticing.
-      - name: Check number of passed tests
-        run: |
-          # Note: relies on PHPUnit execution to fail on test failure.
-          # Extract the number of executed tests from the log file.
-          if ! num_tests=$(grep -Eo 'OK \([0-9]+ tests' phpunit.log) ; then
-            if ! num_tests=$(grep -Eo 'Tests: [0-9]+, Assertions:' phpunit.log) ; then
-              echo "PHPUnit failed or did not run. Check the PHPUnit output in the previous step to debug." && exit 1
-            fi
-          fi
-          # Extract just the number of tests from the string.
-          num_tests=$(echo "$num_tests" | grep -Eo '[0-9]+')
-          if [ $num_tests -lt 5 ] ; then
-            echo "Only $num_tests tests passed, which is much fewer than expected." && exit 1
-          fi
-          echo "$num_tests tests passed."
-
-      # Was three unconditional steps printing docker, php and locale dumps on
-      # every green run. Nobody reads those; on a red run they are worth having.
-      - name: Debug environment on failure
-        if: ${{ failure() }}
-        run: |
-          docker -v || true
-          docker compose version || true
-          pnpm --version || true
-          node --version || true
-          docker ps -a || true
-          pnpm run wp-env run tests-mysql mysql --version || true
-          pnpm run wp-env run tests-wordpress php --version || true
-          pnpm run wp-env run tests-wordpress php -m || true
-          pnpm run wp-env run tests-wordpress php -i || true
-          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/visual-portfolio/vendor/bin/phpunit --version || true
-          pnpm run wp-env run tests-wordpress locale -a || true
-
-  # Forks skip the PHPUnit matrix but still run lint.
   lint:
-    if: github.repository != 'nk-crew/visual-portfolio'
     name: Lint JS + CSS
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/setup-node
+        with:
+          composer: 'false'
       - run: pnpm run lint
 
   phpcs:
     name: PHP coding standards
-    runs-on: ubuntu-latest
+    # This image has PHP 8.3, the version composer.json asks for.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          coverage: none
-          tools: cs2pr
-
-      # This date is used to ensure that the PHPCS cache is cleared at least once every week.
-      # http://man7.org/linux/man-pages/man1/date.1.html
-      - name: "Get last Monday's date"
-        id: get-date
-        run: echo "date=$(/bin/date -u --date='last Mon' "+%F")" >> $GITHUB_OUTPUT
-
-      - name: Cache PHPCS scan cache
-        uses: actions/cache@v4
-        with:
-          path: .cache/phpcs.json
-          key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('**/composer.json', 'phpcs.xml.dist') }}
-
       - name: Install Composer dependencies
-        uses: ramsey/composer-install@v3
-
-      - name: Make Composer packages available globally
-        run: echo "${PWD}/vendor/bin" >> $GITHUB_PATH
+        run: composer install --no-interaction --no-progress
 
       - name: Run PHPCS on all Visual Portfolio files
         id: phpcs-visual-portfolio
-        run: phpcs --report-full --report-checkstyle=./.cache/phpcs-report.xml
+        env:
+          XDEBUG_MODE: 'off'
+        run: |
+          php --version
+          vendor/bin/phpcs --report-full --report-checkstyle=./.cache/phpcs-report.xml
 
       - name: Show PHPCS results in PR
         if: ${{ always() && steps.phpcs-visual-portfolio.outcome == 'failure' }}
-        run: cs2pr ./.cache/phpcs-report.xml
+        run: |
+          composer global require --quiet staabm/annotate-pull-request-from-checkstyle
+          "$(composer global config bin-dir --absolute)/cs2pr" ./.cache/phpcs-report.xml
 
       - name: Ensure version-controlled files are not modified during the tests
         run: git diff --exit-code

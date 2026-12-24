@@ -189,6 +189,9 @@ async function settle(list) {
 }
 
 test.describe('Gallery Item Template layouts', () => {
+	// Among the longest files. No test here needs another, so they can be split.
+	test.describe.configure({ mode: 'parallel' });
+
 	let images = [];
 	let pageIds = [];
 
@@ -559,7 +562,7 @@ test.describe('Gallery Item Template layouts', () => {
 
 		test.afterAll(async ({ requestUtils }) => {
 			await Promise.all(
-				rowImages.map(({ id }) =>
+				rowImages.splice(0).map(({ id }) =>
 					requestUtils.rest({
 						path: `/wp/v2/media/${id}`,
 						method: 'DELETE',

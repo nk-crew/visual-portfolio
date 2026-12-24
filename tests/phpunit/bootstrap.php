@@ -58,6 +58,20 @@ tests_add_filter( 'muplugins_loaded', '_manually_load_plugin' );
 require_once dirname( __FILE__ ) . '/trait-loop-blocks.php';
 
 /**
+ * Resizes each fixture image once instead of once per upload.
+ *
+ * @param string[] $editors Image editor classes.
+ * @return string[] Image editor classes.
+ */
+function _cache_image_sizes( $editors ) {
+	require_once dirname( __FILE__ ) . '/class-image-editor-cache.php';
+
+	return array_merge( array( 'Visual_Portfolio_Test_Image_Editor' ), $editors );
+}
+
+tests_add_filter( 'wp_image_editors', '_cache_image_sizes' );
+
+/**
  * Adds a wp_die handler for use during tests.
  *
  * If bootstrap.php triggers wp_die, it will not cause the script to fail. This
