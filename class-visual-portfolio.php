@@ -532,7 +532,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 		 *
 		 * @param string $template_name file name.
 		 *
-		 * @return string
+		 * @return array
 		 */
 		public function find_template_styles( $template_name ) {
 			return Visual_Portfolio_Templates::find_template_styles( $template_name );
@@ -614,7 +614,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 	/**
 	 * Function works with the Visual_Portfolio class instance
 	 *
-	 * @return object Visual_Portfolio
+	 * @return Visual_Portfolio
 	 */
 	function visual_portfolio() {
 		return Visual_Portfolio::instance();

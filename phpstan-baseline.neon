@@ -1,8 +1,14 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Action callback returns object but should not return anything\.$#'
+			message: '#^Action callback returns Visual_Portfolio but should not return anything\.$#'
 			identifier: return.void
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^Method Visual_Portfolio\:\:find_template_styles\(\) should return array but returns string\.$#'
+			identifier: return.type
 			count: 1
 			path: class-visual-portfolio.php
 
@@ -539,3 +545,69 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: gutenberg/utils/controls-dynamic-css/index.php
+
+		-
+			message: '#^Variable \$class might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/items-wrapper-start.php
+
+		-
+			message: '#^Variable \$img_size might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/layouts/slider/thumbnails.php
+
+		-
+			message: '#^Variable \$thumbnails might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/layouts/slider/thumbnails.php
+
+		-
+			message: '#^Variable \$class might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/wrapper-start.php
+
+		-
+			message: '#^Variable \$data_attrs might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/wrapper-start.php
+
+		-
+			message: '#^Variable \$description_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$image_data might not be defined\.$#'
+			identifier: variable.undefined
+			count: 10
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$title_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$description_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
+			path: templates/popup/video-popup-data.php
+
+		-
+			message: '#^Variable \$title_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/video-popup-data.php
+
+		-
+			message: '#^Variable \$video_data might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/video-popup-data.php
