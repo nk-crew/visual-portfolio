@@ -461,8 +461,9 @@ async function minify(input, sourceMap, options, extractComments) {
 		extractComments
 	);
 
-	// SWC accepts Terser's `max_line_len`, but ignores it.
-	if (result.code) {
+	// SWC accepts Terser's `max_line_len`, but ignores it. The breaks would
+	// shift a source map, which only a debug build with WP_DEVTOOL has.
+	if (result.code && !sourceMap) {
 		result.code = breakLines(
 			result.code,
 			MAX_MINIFIED_LINE_LENGTH,
