@@ -359,8 +359,9 @@ async function startSite(run, name) {
 		'cli',
 		'bash',
 		'-ec',
-		// The entrypoint of the other container writes wp-config.php.
-		`timeout 120 bash -c 'until [ -s wp-config.php ]; do sleep 0.1; done'
+		// The entrypoint of the other container writes wp-config.php, in
+		// more than one part. This is its last line.
+		`timeout 120 bash -c 'until grep -qs ^require_once.*wp-settings.php wp-config.php; do sleep 0.1; done'
 		wp core install --url=${url} --title=visual-portfolio --admin_user=admin --admin_password=password --admin_email=wordpress@example.com --skip-email
 		wp rewrite structure '/%year%/%monthnum%/%day%/%postname%/' --hard
 		wp plugin activate ${readJson('package.json').nkPluginToolkit.plugins.join(' ')}`
