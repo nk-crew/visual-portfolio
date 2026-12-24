@@ -73,7 +73,7 @@ class ClassGetPortfolioQueryFilters extends WP_UnitTestCase {
 	 */
 	private function reset_loop_state() {
 		foreach ( array( 'loop_items_cache', 'used_posts' ) as $name ) {
-			$property = new ReflectionProperty( 'Visual_Portfolio_Get', $name );
+			$property = new ReflectionProperty( 'loop_items_cache' === $name ? 'Visual_Portfolio_Items' : 'Visual_Portfolio_Query', $name );
 
 			if ( method_exists( $property, 'setAccessible' ) ) {
 				$property->setAccessible( true );

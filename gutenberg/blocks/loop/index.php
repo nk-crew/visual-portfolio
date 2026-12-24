@@ -171,7 +171,7 @@ class Visual_Portfolio_Block_Loop {
 			return null;
 		}
 
-		return Visual_Portfolio_Get::sanitize_query_id( $context['vp/queryId'] ?? null );
+		return Visual_Portfolio_Request::sanitize_query_id( $context['vp/queryId'] ?? null );
 	}
 
 	/**
@@ -249,7 +249,7 @@ class Visual_Portfolio_Block_Loop {
 		// The portfolio archive gives its states addresses of their own.
 		return Visual_Portfolio_Archive_Mapping::is_archive_loop( self::get_options( $context ) )
 			? Visual_Portfolio_Archive_Mapping::get_loop_link( $query_arg, $query_id )
-			: Visual_Portfolio_Get::get_pagenum_link( $query_arg, $query_id );
+			: Visual_Portfolio_Request::get_pagenum_link( $query_arg, $query_id );
 	}
 
 	/**
@@ -265,7 +265,7 @@ class Visual_Portfolio_Block_Loop {
 		// archive's own rules into `vp_page_query`.
 		$archive_page = Visual_Portfolio_Archive_Mapping::is_archive_loop( self::get_options( $context ) ) ? (int) ( get_query_var( 'vp_page_query' ) ? get_query_var( 'vp_page_query' ) : get_query_var( 'paged' ) ) : 0;
 
-		return $archive_page > 0 ? $archive_page : Visual_Portfolio_Get::get_current_page_number( self::get_query_id( $context ) );
+		return $archive_page > 0 ? $archive_page : Visual_Portfolio_Request::get_current_page_number( self::get_query_id( $context ) );
 	}
 
 	/**
@@ -284,7 +284,7 @@ class Visual_Portfolio_Block_Loop {
 
 		$query_opts = 'current_query' === ( self::get_options( $context )['posts_source'] ?? '' ) && $wp_query instanceof WP_Query ? $wp_query->query_vars : array();
 
-		return Visual_Portfolio_Get::get_filter_active_item( $query_opts, self::get_query_id( $context ) );
+		return Visual_Portfolio_Request::get_filter_active_item( $query_opts, self::get_query_id( $context ) );
 	}
 
 	/**
@@ -352,7 +352,7 @@ class Visual_Portfolio_Block_Loop {
 	 * @return string Seed, or an empty string when the loop is not random.
 	 */
 	public static function get_control_random_seed( $context ) {
-		return self::is_random_order( $context ) ? (string) Visual_Portfolio_Get::get_random_seed() : '';
+		return self::is_random_order( $context ) ? (string) Visual_Portfolio_Request::get_random_seed() : '';
 	}
 
 	/**
@@ -416,7 +416,7 @@ class Visual_Portfolio_Block_Loop {
 	 * @return string
 	 */
 	public static function get_select_form( $role, $options, $texts, $block, $context ) {
-		$name   = Visual_Portfolio_Get::get_query_var_name( $role, self::get_query_id( $context ) );
+		$name   = Visual_Portfolio_Request::get_query_var_name( $role, self::get_query_id( $context ) );
 		$action = explode(
 			'?',
 			self::get_link(
@@ -430,7 +430,7 @@ class Visual_Portfolio_Block_Loop {
 		);
 		$seed   = self::get_control_random_seed( $context );
 		$hidden = self::get_preserved_inputs(
-			array( $name, Visual_Portfolio_Get::get_query_var_name( 'page', self::get_query_id( $context ) ) ),
+			array( $name, Visual_Portfolio_Request::get_query_var_name( 'page', self::get_query_id( $context ) ) ),
 			$seed ? array( 'vpf_random_seed' => $seed ) : array()
 		);
 
@@ -532,7 +532,7 @@ class Visual_Portfolio_Block_Loop {
 
 		$options = Visual_Portfolio_Gutenberg::transform_context_to_attributes( $context );
 
-		// The same pair of options `Visual_Portfolio_Get::get_query_params()`
+		// The same pair of options `Visual_Portfolio_Query::get_query_params()`
 		// checks before it seeds the order of posts and of images.
 		$is_random = (
 			(

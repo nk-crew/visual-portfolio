@@ -51,7 +51,7 @@ class ClassBlockBindings extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down() {
-		$property = new ReflectionProperty( 'Visual_Portfolio_Get', 'loop_items_cache' );
+		$property = new ReflectionProperty( 'Visual_Portfolio_Items', 'loop_items_cache' );
 
 		if ( method_exists( $property, 'setAccessible' ) ) {
 			$property->setAccessible( true );

@@ -140,12 +140,12 @@ class Visual_Portfolio_Sitemap {
 
 		$context    = Visual_Portfolio_Block_Loop::get_context_from_attributes( $attrs );
 		$atts       = Visual_Portfolio_Gutenberg::transform_context_to_attributes( $context );
-		$used_posts = Visual_Portfolio_Get::snapshot_used_posts();
+		$used_posts = Visual_Portfolio_Query::snapshot_used_posts();
 
 		try {
-			$result = Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $context ) );
+			$result = Visual_Portfolio_Items::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $context ) );
 		} finally {
-			Visual_Portfolio_Get::restore_used_posts( $used_posts );
+			Visual_Portfolio_Query::restore_used_posts( $used_posts );
 		}
 
 		return empty( $result['items'] );
@@ -220,7 +220,7 @@ class Visual_Portfolio_Sitemap {
 			return $block_images;
 		}
 
-		$query_opts = Visual_Portfolio_Get::get_query_params( $options, false, $options['id'] );
+		$query_opts = Visual_Portfolio_Query::get_query_params( $options, false, $options['id'] );
 
 		$portfolio_query = new WP_Query( $query_opts );
 
@@ -375,7 +375,7 @@ class Visual_Portfolio_Sitemap {
 				continue;
 			}
 
-			$options = Visual_Portfolio_Get::get_options( $block_attrs );
+			$options = Visual_Portfolio_Query::get_options( $block_attrs );
 
 			if ( ! is_array( $options ) ) {
 				$options = array();

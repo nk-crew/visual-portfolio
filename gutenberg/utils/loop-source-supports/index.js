@@ -1,7 +1,7 @@
 /**
  * Whether the content source of a Gallery Loop supports one of its controls.
  *
- * Reads the map `Visual_Portfolio_Get::get_loop_source_supports()` builds, so
+ * Reads the map `Visual_Portfolio_Request::get_loop_source_supports()` builds, so
  * the editor and the page agree on what renders.
  *
  * @param {string} queryType - `queryType` of the loop.

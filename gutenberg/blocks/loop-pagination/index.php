@@ -73,7 +73,7 @@ class Visual_Portfolio_Block_Loop_Pagination {
 		// loop's posts in `post__not_in` when it avoids duplicates, and reports
 		// a page less than there is. Memoized, so it costs nothing when the item
 		// template asked first - and answers for it when the controls come first.
-		$result = Visual_Portfolio_Get::get_loop_items( $options, $query_id );
+		$result = Visual_Portfolio_Items::get_loop_items( $options, $query_id );
 
 		if ( $result && isset( $result['max_pages'] ) ) {
 			return max( 1, (int) $result['max_pages'] );
@@ -86,13 +86,13 @@ class Visual_Portfolio_Block_Loop_Pagination {
 		// Without a reliable identity two different loops would share one entry,
 		// which is worse than calculating twice.
 		if ( false === $identity ) {
-			return Visual_Portfolio_Get::calculate_max_pages( $options, $query_id );
+			return Visual_Portfolio_Query::calculate_max_pages( $options, $query_id );
 		}
 
 		$cache_key = md5( $identity );
 
 		if ( ! isset( self::$max_pages_cache[ $cache_key ] ) ) {
-			self::$max_pages_cache[ $cache_key ] = Visual_Portfolio_Get::calculate_max_pages( $options, $query_id );
+			self::$max_pages_cache[ $cache_key ] = Visual_Portfolio_Query::calculate_max_pages( $options, $query_id );
 		}
 
 		return self::$max_pages_cache[ $cache_key ];

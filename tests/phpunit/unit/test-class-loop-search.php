@@ -100,7 +100,7 @@ class ClassLoopSearch extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function render_loop( $search = '<!-- wp:visual-portfolio/loop-search /-->' ) {
-		$property = new ReflectionProperty( 'Visual_Portfolio_Get', 'loop_items_cache' );
+		$property = new ReflectionProperty( 'Visual_Portfolio_Items', 'loop_items_cache' );
 
 		if ( method_exists( $property, 'setAccessible' ) ) {
 			$property->setAccessible( true );

@@ -192,7 +192,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
-		$max_pages = Visual_Portfolio_Get::calculate_max_pages(
+		$max_pages = Visual_Portfolio_Query::calculate_max_pages(
 			Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true )
 		);
 
@@ -478,7 +478,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 
 		// Read before the conversion: the query id is not a query option, it only
 		// names the parameters this loop reads its state from.
-		$query_id = Visual_Portfolio_Get::sanitize_query_id( $params['queryId'] ?? null );
+		$query_id = Visual_Portfolio_Request::sanitize_query_id( $params['queryId'] ?? null );
 
 		$params         = Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true );
 		$content_source = $params['content_source'] ?? false;
@@ -536,7 +536,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$request_state = array();
 
 		foreach ( array( 'page', 'filter', 'sort' ) as $role ) {
-			$name = Visual_Portfolio_Get::get_query_var_name( $role, $query_id );
+			$name = Visual_Portfolio_Request::get_query_var_name( $role, $query_id );
 
 			$request_state[ $name ] = $request->get_param( $name );
 		}
@@ -566,7 +566,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
-		$result = Visual_Portfolio_Get::get_loop_items( $options, $query_id );
+		$result = Visual_Portfolio_Items::get_loop_items( $options, $query_id );
 
 		remove_action( 'pre_get_posts', $restrict_to_readable );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
@@ -753,7 +753,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			return $this->success( false );
 		}
 
-		return $this->success( Visual_Portfolio_Get::get_options( array( 'id' => (int) $request['id'] ) ) );
+		return $this->success( Visual_Portfolio_Query::get_options( array( 'id' => (int) $request['id'] ) ) );
 	}
 
 	/**
@@ -786,7 +786,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$data    = isset( $request['data'] ) ? $request['data'] : false;
 
 		if ( $post_id && $data ) {
-			$meta = array_keys( Visual_Portfolio_Get::get_options( array( 'id' => $post_id ) ) );
+			$meta = array_keys( Visual_Portfolio_Query::get_options( array( 'id' => $post_id ) ) );
 
 			foreach ( $meta as $name ) {
 				// Save with prefix.

@@ -153,7 +153,7 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function new_request() {
-		foreach ( array( array( 'Visual_Portfolio_Get', 'rand_seed_session', false ), array( 'Visual_Portfolio_Filter_Terms', 'resolved', array() ) ) as list( $class, $name, $value ) ) {
+		foreach ( array( array( 'Visual_Portfolio_Request', 'rand_seed_session', false ), array( 'Visual_Portfolio_Filter_Terms', 'resolved', array() ) ) as list( $class, $name, $value ) ) {
 			$property = new ReflectionProperty( $class, $name );
 
 			if ( method_exists( $property, 'setAccessible' ) ) {

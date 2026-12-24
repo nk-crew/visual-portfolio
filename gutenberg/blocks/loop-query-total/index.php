@@ -52,7 +52,7 @@ class Visual_Portfolio_Block_Loop_Query_Total {
 			return '';
 		}
 
-		$result = Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ) );
+		$result = Visual_Portfolio_Items::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ) );
 
 		// A source that does not say how many items it has shows no count
 		// rather than a wrong one.

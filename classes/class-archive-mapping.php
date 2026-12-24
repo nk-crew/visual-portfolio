@@ -533,16 +533,16 @@ class Visual_Portfolio_Archive_Mapping {
 
 		if ( self::is_archive( $vp_options, $post_id ?? null ) ) {
 
-			$query_opts = Visual_Portfolio_Get::get_query_params( $vp_options, true );
+			$query_opts = Visual_Portfolio_Query::get_query_params( $vp_options, true );
 			// Get active item.
-			$active_item     = Visual_Portfolio_Get::get_filter_active_item( $query_opts );
+			$active_item     = Visual_Portfolio_Request::get_filter_active_item( $query_opts );
 			$portfolio_query = new WP_Query(
 				array(
 					'post_type'      => 'portfolio',
 					'posts_per_page' => -1,
 				)
 			);
-			$term_items      = Visual_Portfolio_Get::get_posts_terms( $portfolio_query, $active_item );
+			$term_items      = Visual_Portfolio_Items::get_posts_terms( $portfolio_query, $active_item );
 
 			// Add 'All' active item.
 			if ( ! empty( $term_items['terms'] ) && $vp_options['filter_text_all'] ) {
@@ -556,7 +556,7 @@ class Visual_Portfolio_Archive_Mapping {
 						'id'          => 0,
 						'parent'      => 0,
 						'active'      => ! $term_items['there_is_active'],
-						'url'         => Visual_Portfolio_Get::get_pagenum_link(
+						'url'         => Visual_Portfolio_Request::get_pagenum_link(
 							array(
 								'vp_filter' => '',
 								'vp_page'   => 1,
@@ -1594,13 +1594,13 @@ class Visual_Portfolio_Archive_Mapping {
 	 */
 	public static function get_loop_link( $query_arg, $query_id ) {
 		$names = array(
-			'vp_filter' => Visual_Portfolio_Get::get_query_var_name( 'filter', $query_id ),
-			'vp_page'   => Visual_Portfolio_Get::get_query_var_name( 'page', $query_id ),
-			'vp_sort'   => Visual_Portfolio_Get::get_query_var_name( 'sort', $query_id ),
-			'vp_search' => Visual_Portfolio_Get::get_query_var_name( 'search', $query_id ),
+			'vp_filter' => Visual_Portfolio_Request::get_query_var_name( 'filter', $query_id ),
+			'vp_page'   => Visual_Portfolio_Request::get_query_var_name( 'page', $query_id ),
+			'vp_sort'   => Visual_Portfolio_Request::get_query_var_name( 'sort', $query_id ),
+			'vp_search' => Visual_Portfolio_Request::get_query_var_name( 'search', $query_id ),
 		);
 
-		$current = explode( '?', Visual_Portfolio_Get::get_current_url(), 2 );
+		$current = explode( '?', Visual_Portfolio_Request::get_current_url(), 2 );
 		$query   = array();
 
 		wp_parse_str( $current[1] ?? '', $query );
@@ -1644,7 +1644,7 @@ class Visual_Portfolio_Archive_Mapping {
 			$renamed[ $names[ $key ] ?? $key ] = $value;
 		}
 
-		/** This filter is documented in classes/class-get-portfolio.php */
+		/** This filter is documented in classes/class-request.php */
 		return apply_filters( 'vpf_get_pagenum_link', add_query_arg( urlencode_deep( $query ), $url ), $renamed, $query_id );
 	}
 

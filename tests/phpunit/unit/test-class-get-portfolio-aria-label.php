@@ -17,7 +17,7 @@ class Test_Class_Get_Portfolio_Aria_Label extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function get_item_aria_label( $args ) {
-		$method = new ReflectionMethod( 'Visual_Portfolio_Get', 'get_item_aria_label' );
+		$method = new ReflectionMethod( 'Visual_Portfolio_Items', 'get_item_aria_label' );
 
 		if ( method_exists( $method, 'setAccessible' ) ) {
 			$method->setAccessible( true );

@@ -105,7 +105,7 @@ class Visual_Portfolio_Admin {
 			Visual_Portfolio_Assets::enqueue_script( 'visual-portfolio-saved-layouts', 'build/gutenberg/layouts-editor' );
 
 			$post_id    = get_the_ID();
-			$block_data = Visual_Portfolio_Get::get_options( array( 'id' => $post_id ) );
+			$block_data = Visual_Portfolio_Query::get_options( array( 'id' => $post_id ) );
 			$data_init  = array(
 				'nonce' => wp_create_nonce( 'vp-ajax-nonce' ),
 			);

@@ -775,7 +775,7 @@ class Visual_Portfolio_Security {
 	/**
 	 * Options a loop block carries that no legacy control registers.
 	 *
-	 * `Visual_Portfolio_Get::get_options()` keeps registered controls and
+	 * `Visual_Portfolio_Query::get_options()` keeps registered controls and
 	 * nothing else, so without this list the loop's own query options are
 	 * dropped before the query is built. Each entry names how the value is
 	 * sanitized on the way in.

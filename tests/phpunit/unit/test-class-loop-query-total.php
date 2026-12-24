@@ -49,7 +49,7 @@ class ClassLoopQueryTotal extends WP_UnitTestCase {
 		unset( $_GET['vp-1-page'], $_GET['vp-1-filter'] );
 
 		foreach ( array( 'loop_items_cache' => array(), 'used_posts' => array(), 'check_main_query' => true ) as $name => $value ) {
-			$property = new ReflectionProperty( 'Visual_Portfolio_Get', $name );
+			$property = new ReflectionProperty( 'loop_items_cache' === $name ? 'Visual_Portfolio_Items' : 'Visual_Portfolio_Query', $name );
 
 			if ( method_exists( $property, 'setAccessible' ) ) {
 				$property->setAccessible( true );
@@ -170,7 +170,7 @@ class ClassLoopQueryTotal extends WP_UnitTestCase {
 	private function tear_down_request() {
 		unset( $_GET['vp-1-page'], $_GET['vp-1-filter'] );
 
-		$property = new ReflectionProperty( 'Visual_Portfolio_Get', 'loop_items_cache' );
+		$property = new ReflectionProperty( 'Visual_Portfolio_Items', 'loop_items_cache' );
 
 		if ( method_exists( $property, 'setAccessible' ) ) {
 			$property->setAccessible( true );

@@ -271,32 +271,8 @@ parameters:
 			path: classes/class-filter-terms.php
 
 		-
-			message: '#^Parameter \#3 \$layout_id of static method Visual_Portfolio_Get\:\:get_query_params\(\) expects int, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: classes/class-filter-terms.php
-
-		-
 			message: '#^Call to new Visual_Portfolio_Get\(\) on a separate line has no effect\.$#'
 			identifier: new.resultUnused
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Cannot access property \$max_num_pages on object\|true\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Default value of the parameter \#3 \$layout_id \(false\) of method Visual_Portfolio_Get\:\:get_query_params\(\) is incompatible with type int\.$#'
-			identifier: parameter.defaultValue
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Method Visual_Portfolio_Get\:\:get_options\(\) should return array but returns false\.$#'
-			identifier: return.type
 			count: 1
 			path: classes/class-get-portfolio.php
 
@@ -307,80 +283,8 @@ parameters:
 			path: classes/class-get-portfolio.php
 
 		-
-			message: '#^Offset ''tax_query'' on array\{posts_per_page\: int, paged\: mixed, orderby\: array\{menu_order\: mixed, post_date\: ''desc''\}\|non\-falsy\-string, order\: mixed, post_type\: mixed, post__not_in\?\: mixed\} in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
-			identifier: isset.offset
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Parameter \#1 \$author_id of function get_author_posts_url expects int, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
 			message: '#^Parameter \#1 \$search of function str_replace expects array\<string\>\|string, int given\.$#'
 			identifier: argument.type
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Parameter \#3 \$layout_id of static method Visual_Portfolio_Get\:\:get_query_params\(\) expects int, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept bool\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept default value of type true\.$#'
-			identifier: property.defaultValue
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept false\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) does not accept default value of type false\.$#'
-			identifier: property.defaultValue
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) does not accept false\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) in isset\(\) is not nullable\.$#'
-			identifier: isset.property
-			count: 1
-			path: classes/class-get-portfolio.php
-
-		-
-			message: '#^Variable \$custom_taxonomies in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
 			count: 1
 			path: classes/class-get-portfolio.php
 
@@ -409,6 +313,24 @@ parameters:
 			path: classes/class-images.php
 
 		-
+			message: '#^Parameter \#1 \$author_id of function get_author_posts_url expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-items.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: classes/class-items.php
+
+		-
+			message: '#^Variable \$custom_taxonomies in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: classes/class-items.php
+
+		-
 			message: '#^Strict comparison using \!\=\= between false and mixed will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 3
@@ -425,6 +347,36 @@ parameters:
 			identifier: isset.variable
 			count: 1
 			path: classes/class-preview.php
+
+		-
+			message: '#^Cannot access property \$max_num_pages on object\|true\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: classes/class-query.php
+
+		-
+			message: '#^Method Visual_Portfolio_Query\:\:get_options\(\) should return array but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-query.php
+
+		-
+			message: '#^Offset ''tax_query'' on array\{posts_per_page\: int, paged\: mixed, orderby\: array\{menu_order\: mixed, post_date\: ''desc''\}\|non\-falsy\-string, order\: mixed, post_type\: mixed, post__not_in\?\: mixed\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: classes/class-query.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: classes/class-query.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Request\:\:\$rand_seed_session \(int\|false\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: classes/class-request.php
 
 		-
 			message: '#^Action callback returns bool but should not return anything\.$#'

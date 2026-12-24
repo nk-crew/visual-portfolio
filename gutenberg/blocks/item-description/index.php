@@ -137,7 +137,7 @@ class Visual_Portfolio_Block_Item_Description {
 			return isset( $context['vp/itemExcerpt'] ) ? $context['vp/itemExcerpt'] : '';
 		}
 
-		return Visual_Portfolio_Get::get_item_excerpt(
+		return Visual_Portfolio_Items::get_item_excerpt(
 			array(
 				'post_id' => isset( $context['vp/itemPostId'] ) ? $context['vp/itemPostId'] : 0,
 				'content' => isset( $context['vp/itemContent'] ) ? $context['vp/itemContent'] : '',

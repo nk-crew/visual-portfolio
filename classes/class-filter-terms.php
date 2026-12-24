@@ -64,7 +64,7 @@ class Visual_Portfolio_Filter_Terms {
 	 */
 	public static function get( $atts, $query_id = null, $post_id = null ) {
 		// Resolved the way the items of the gallery are, so both run one query.
-		$options = Visual_Portfolio_Get::get_options( $atts );
+		$options = Visual_Portfolio_Query::get_options( $atts );
 
 		if ( ! $options || empty( $options['content_source'] ) ) {
 			return array();
@@ -72,7 +72,7 @@ class Visual_Portfolio_Filter_Terms {
 
 		$source             = $options['content_source'];
 		$options['is_loop'] = true;
-		$query_opts         = Visual_Portfolio_Get::get_query_params( $options, true, false, $query_id );
+		$query_opts         = Visual_Portfolio_Query::get_query_params( $options, true, false, $query_id );
 
 		if ( Visual_Portfolio_Archive_Mapping::is_archive( $options, $post_id ) ) {
 			if ( $post_id ) {
@@ -89,12 +89,12 @@ class Visual_Portfolio_Filter_Terms {
 			$terms = $custom['terms'] ?? array();
 		} elseif ( 'images' === $source || 'social-stream' === $source ) {
 			// A social source that has not fetched anything has no images yet.
-			$terms = isset( $query_opts['images'] ) ? Visual_Portfolio_Get::get_images_terms( $query_opts, false )['terms'] : array();
+			$terms = isset( $query_opts['images'] ) ? Visual_Portfolio_Items::get_images_terms( $query_opts, false )['terms'] : array();
 		} else {
 			// A gallery of the current query on a search page, or one a visitor
 			// searches, is keyed by what they typed, which is too many keys to
 			// keep.
-			$terms = self::get_posts_terms( $query_opts, ! ( is_search() && 'current_query' === ( $options['posts_source'] ?? '' ) ) && '' === Visual_Portfolio_Get::get_current_search( $options, $query_id ) );
+			$terms = self::get_posts_terms( $query_opts, ! ( is_search() && 'current_query' === ( $options['posts_source'] ?? '' ) ) && '' === Visual_Portfolio_Request::get_current_search( $options, $query_id ) );
 
 			// The post being viewed is taken off the shared answer here, rather
 			// than out of the query, which would give every post a key of its own.
@@ -147,7 +147,7 @@ class Visual_Portfolio_Filter_Terms {
 	 * @param array $query_opts - `WP_Query` arguments of the gallery, unpaged.
 	 * @param bool  $shareable  - whether the answer may be cached at all.
 	 *
-	 * @return array Terms keyed like `Visual_Portfolio_Get::get_posts_terms()`.
+	 * @return array Terms keyed like `Visual_Portfolio_Items::get_posts_terms()`.
 	 */
 	private static function get_posts_terms( $query_opts, $shareable ) {
 		// The order and the paging do not change which posts there are, and a
@@ -175,7 +175,7 @@ class Visual_Portfolio_Filter_Terms {
 			$args = Visual_Portfolio_Custom_Query_Guard::restrict_args( $args );
 		}
 
-		$taxonomies = array_values( array_filter( get_taxonomies(), array( 'Visual_Portfolio_Get', 'allow_taxonomies_for_filter' ) ) );
+		$taxonomies = array_values( array_filter( get_taxonomies(), array( 'Visual_Portfolio_Items', 'allow_taxonomies_for_filter' ) ) );
 
 		if ( empty( $taxonomies ) ) {
 			return array();

@@ -238,7 +238,7 @@ class Visual_Portfolio_Block_Loop_Filter {
 	 * @return string
 	 */
 	public function block_render( $attributes, $content, $block ) {
-		if ( ! Visual_Portfolio_Get::loop_source_supports( $block->context['vp/queryType'] ?? '', 'filter' ) ) {
+		if ( ! Visual_Portfolio_Request::loop_source_supports( $block->context['vp/queryType'] ?? '', 'filter' ) ) {
 			return '';
 		}
 
