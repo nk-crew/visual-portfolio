@@ -230,8 +230,8 @@ importers:
         specifier: ^2.3.2
         version: 2.5.1
       flickr-justified-gallery:
-        specifier: ^2.3.0
-        version: 2.3.1
+        specifier: ^2.3.2
+        version: 2.3.2
       gutenberg-react-select-styles:
         specifier: ^0.1.1
         version: 0.1.1(react-select@5.10.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1))
@@ -4781,8 +4781,8 @@ packages:
   flatted@3.6.1:
     resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
-  flickr-justified-gallery@2.3.1:
-    resolution: {integrity: sha512-gj9shSWvsx3CyGK+69ZhcuJMxFQwQfWVDoDw2BQiwUNnolqode6nvUTKAvaf1z5zflzlnN9Y/WzurlmWZEPuWA==}
+  flickr-justified-gallery@2.3.2:
+    resolution: {integrity: sha512-tMMy4MH+eXOVrgQZdxBQ+6RfZJNqOUCz4vDCbtk8ZZNGgMwhAqTDbE3PeJZ7ndcpsRkSUo9yzGJmiay35qKkLA==}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -13495,7 +13495,7 @@ snapshots:
 
   flatted@3.6.1: {}
 
-  flickr-justified-gallery@2.3.1:
+  flickr-justified-gallery@2.3.2:
     dependencies:
       better-justified-layout: 1.0.0
       raf-schd: 4.0.3
