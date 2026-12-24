@@ -193,16 +193,22 @@ test.describe('Saved Layouts synced with Gallery Loops', () => {
 			'extensions.foo'
 		);
 
-		// Nothing can be added to a synced item template.
-		expect(
-			await page.evaluate(
-				(id) =>
-					window.wp.data
-						.select('core/block-editor')
-						.canInsertBlockType('visual-portfolio/item-date', id),
-				state.templateId
+		// Nothing can be added to a synced item template. The editor registers
+		// its lock after the blocks are drawn.
+		await expect
+			.poll(() =>
+				page.evaluate(
+					(id) =>
+						window.wp.data
+							.select('core/block-editor')
+							.canInsertBlockType(
+								'visual-portfolio/item-date',
+								id
+							),
+					state.templateId
+				)
 			)
-		).toBe(false);
+			.toBe(false);
 
 		await expect(page.getByText('3 settings changed here')).toBeVisible();
 		await page.getByRole('button', { name: 'Reset', exact: true }).click();
