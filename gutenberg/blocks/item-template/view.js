@@ -1795,7 +1795,7 @@ function initCarousel(list, restore) {
 	let touching = false;
 	let touchScroll = false;
 	let driver;
-	let driverBase;
+	let driverMove;
 	let group;
 	let pages;
 	let dotTimer;
@@ -1949,14 +1949,17 @@ function initCarousel(list, restore) {
 			return;
 		}
 		if (!driver) {
-			driverBase = getScrollPosition(list);
+			driverMove = 0;
 			driver = carousel.take('gallery-loop-marquee', {
 				onInterrupt: () => {
 					driver = undefined;
 				},
 			});
 		}
-		driver.setPosition(detail.position - driverBase);
+		// Counted from where the carousel stands now: it moves its own start when
+		// a resize changes the slides.
+		driverMove += detail.position - getScrollPosition(list);
+		driver.setPosition(driverMove);
 		detail.position = getScrollPosition(list);
 	};
 

@@ -2078,6 +2078,68 @@ test.describe('Gallery Item Template layouts', () => {
 		expect(interruptions).toEqual([0, 1, 2]);
 	});
 
+	test('a driven carousel goes where it is told after a resize', async ({
+		page,
+		requestUtils,
+	}) => {
+		// A visitor who asked for less motion has no carousel driven for them.
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - driven carousel resize',
+			blockId: 'e2e-carousel-driven-resize',
+			images,
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 2,
+				carouselRepeat: true,
+			},
+		});
+		const list = page.locator(LIST);
+		await expect(list).toHaveAttribute('data-vp-carousel-repeat', 'true', {
+			timeout: 15000,
+		});
+
+		// How far the carousel lands from the place it is sent to, on the loop.
+		const drive = () =>
+			list.evaluate((element) => {
+				const items = Array.from(
+					element.querySelectorAll(
+						'.wp-block-visual-portfolio-item-template__item'
+					)
+				);
+				const last = items.at(-1);
+				const period =
+					last.offsetLeft -
+					items[0].offsetLeft +
+					last.offsetWidth +
+					(parseFloat(window.getComputedStyle(element).columnGap) ||
+						0);
+				const place = Math.round(period / 3);
+				const detail = { position: place };
+
+				element.dispatchEvent(
+					new CustomEvent('vp-carousel-place', { detail })
+				);
+
+				const off =
+					(((detail.position - place) % period) + period) % period;
+
+				return Math.min(off, period - off);
+			});
+
+		expect(await drive()).toBeLessThanOrEqual(1);
+
+		const width = await list.evaluate((element) => element.clientWidth);
+		const { height } = page.viewportSize();
+
+		await page.setViewportSize({ width: 500, height });
+		await expect
+			.poll(() => list.evaluate((element) => element.clientWidth))
+			.toBeLessThan(width);
+		await expect.poll(drive).toBeLessThanOrEqual(1);
+	});
+
 	test('the arrow keys step a repeating carousel one slide across its seam', async ({
 		page,
 		requestUtils,
