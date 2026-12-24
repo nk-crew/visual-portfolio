@@ -132,5 +132,8 @@ jobs:
           composer global require --quiet staabm/annotate-pull-request-from-checkstyle
           "$(composer global config bin-dir --absolute)/cs2pr" ./.cache/phpcs-report.xml
 
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+
       - name: Ensure version-controlled files are not modified during the tests
         run: git diff --exit-code

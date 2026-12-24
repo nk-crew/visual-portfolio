@@ -1,0 +1,25 @@
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 5
+	paths:
+		- class-visual-portfolio.php
+		- uninstall.php
+		- classes
+		- gutenberg
+		- templates
+	excludePaths:
+		# Extends a class of Elementor, which is not a dependency.
+		- classes/3rd/plugins/class-elementor-widget.php
+	treatPhpDocTypesAsCertain: false
+	tmpDir: .cache/phpstan
+	ignoreErrors:
+		# include_template() passes the variables of a template.
+		-
+			message: '#^Variable \$(args|opts) might not be defined\.$#'
+			path: templates/*
+		# Comments of the templates name the variable before its type.
+		-
+			identifier: phpDoc.parseError
+			path: templates/*

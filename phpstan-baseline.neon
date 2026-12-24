@@ -1,0 +1,613 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Action callback returns Visual_Portfolio but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^Method Visual_Portfolio\:\:find_template_styles\(\) should return array but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$instance\)\: Unexpected token "\$instance", expected type at offset 51 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_basename\)\: Unexpected token "\$plugin_basename", expected type at offset 53 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_name\)\: Unexpected token "\$plugin_name", expected type at offset 43 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_path\)\: Unexpected token "\$plugin_path", expected type at offset 53 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_path\)\: Unexpected token "\$plugin_path", expected type at offset 57 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_url\)\: Unexpected token "\$plugin_url", expected type at offset 52 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$plugin_url\)\: Unexpected token "\$plugin_url", expected type at offset 56 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: class-visual-portfolio.php
+
+		-
+			message: '#^Call to static method instance\(\) on an unknown class Elementor\\Plugin\.$#'
+			identifier: class.notFound
+			count: 1
+			path: classes/3rd/plugins/class-elementor.php
+
+		-
+			message: '#^Constant ELEMENTOR_VERSION not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: classes/3rd/plugins/class-elementor.php
+
+		-
+			message: '#^Instantiated class Visual_Portfolio_3rd_Elementor_Widget not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: classes/3rd/plugins/class-elementor.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: classes/3rd/plugins/class-elementor.php
+
+		-
+			message: '#^Constant WPML_COPY_CUSTOM_FIELD not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: classes/3rd/plugins/class-wpml.php
+
+		-
+			message: '#^Constant WPML_TRANSLATE_CUSTOM_FIELD not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: classes/3rd/plugins/class-wpml.php
+
+		-
+			message: '#^Property Visual_Portfolio_3rd_WPML\:\:\$archive_page \(int\) does not accept bool\|string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/3rd/plugins/class-wpml.php
+
+		-
+			message: '#^Property Visual_Portfolio_3rd_WPML\:\:\$archive_page \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: classes/3rd/plugins/class-wpml.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: classes/class-admin.php
+
+		-
+			message: '#^Action callback returns array but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Method Visual_Portfolio_Archive_Mapping\:\:add_body_archive_classes\(\) should return string but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Parameter \#3 \$value of static method Visual_Portfolio_Settings\:\:update_option\(\) expects string, int\<min, \-1\>\|int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Property Visual_Portfolio_Archive_Mapping\:\:\$archive_page \(int\) does not accept bool\|string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Property Visual_Portfolio_Archive_Mapping\:\:\$archive_page \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Property Visual_Portfolio_Archive_Mapping\:\:\$posts_per_page \(int\) does not accept bool\|string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Variable \$post_type in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Variable \$slug in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: classes/class-archive-mapping.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Assets\:\:\$head_css_included \(array\) does not accept default value of type false\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: classes/class-assets.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Assets\:\:\$head_css_included \(array\) does not accept true\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-assets.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 5
+			path: classes/class-breakpoints.php
+
+		-
+			message: '#^Variable \$registered_data in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: classes/class-controls.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''_vp_format_video_url'' and ''_vp_format_video_url'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: classes/class-custom-post-meta.php
+
+		-
+			message: '#^Action callback returns bool but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Callback expects 0\-1 parameters, \$accepted_args is set to 2\.$#'
+			identifier: arguments.count
+			count: 2
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 4
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Parameter \#1 \$args of function get_terms expects array\{taxonomy\?\: array\<string\>\|string, object_ids\?\: array\<int\>\|int, orderby\?\: string, order\?\: string, hide_empty\?\: bool\|int, include\?\: array\<int\>\|string, exclude\?\: array\<int\>\|string, exclude_tree\?\: array\<int\>\|string, \.\.\.\}, ''portfolio_category''\|''portfolio_tag'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 8
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Custom_Post_Type\:\:\$register_portfolio_post_type \(string\) does not accept default value of type true\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Variable \$wp_roles in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 4
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Variable \$wp_roles in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 4
+			path: classes/class-custom-post-type.php
+
+		-
+			message: '#^Action callback returns mixed but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-deprecated.php
+
+		-
+			message: '#^Action callback returns string but should not return anything\.$#'
+			identifier: return.void
+			count: 2
+			path: classes/class-filter-terms.php
+
+		-
+			message: '#^Parameter \#3 \$layout_id of static method Visual_Portfolio_Get\:\:get_query_params\(\) expects int, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-filter-terms.php
+
+		-
+			message: '#^Call to new Visual_Portfolio_Get\(\) on a separate line has no effect\.$#'
+			identifier: new.resultUnused
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Cannot access property \$max_num_pages on object\|true\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Default value of the parameter \#3 \$layout_id \(false\) of method Visual_Portfolio_Get\:\:get_query_params\(\) is incompatible with type int\.$#'
+			identifier: parameter.defaultValue
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Method Visual_Portfolio_Get\:\:get_options\(\) should return array but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Method Visual_Portfolio_Get\:\:get_output_config\(\) should return array\|bool but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Offset ''tax_query'' on array\{posts_per_page\: int, paged\: mixed, orderby\: array\{menu_order\: mixed, post_date\: ''desc''\}\|non\-falsy\-string, order\: mixed, post_type\: mixed, post__not_in\?\: mixed\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Parameter \#1 \$author_id of function get_author_posts_url expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Parameter \#1 \$search of function str_replace expects array\<string\>\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Parameter \#3 \$layout_id of static method Visual_Portfolio_Get\:\:get_query_params\(\) expects int, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept bool\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept default value of type true\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$check_main_query \(array\) does not accept false\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) does not accept default value of type false\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) does not accept false\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Get\:\:\$rand_seed_session \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Variable \$custom_taxonomies in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Variable \$items in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: classes/class-get-portfolio.php
+
+		-
+			message: '#^Action callback returns array but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-images.php
+
+		-
+			message: '#^Method Visual_Portfolio_Images\:\:get_image_placeholder\(\) should return string but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-images.php
+
+		-
+			message: '#^Parameter \#2 \$width of function add_image_size expects int\<0, max\>, bool\|string given\.$#'
+			identifier: argument.type
+			count: 7
+			path: classes/class-images.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: classes/class-migration.php
+
+		-
+			message: '#^Action callback returns string but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-parse-blocks.php
+
+		-
+			message: '#^Variable \$_POST in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: classes/class-preview.php
+
+		-
+			message: '#^Action callback returns bool but should not return anything\.$#'
+			identifier: return.void
+			count: 2
+			path: classes/class-saved-layout-usage.php
+
+		-
+			message: '#^Call to function is_bool\(\) with bool will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: classes/class-security.php
+
+		-
+			message: '#^Parameter \#1 \$attribute of static method Visual_Portfolio_Security\:\:reset_control_attribute_to_default\(\) expects bool\|float\|int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-security.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''preview'' and ''preview'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: classes/class-security.php
+
+		-
+			message: '#^Instantiated class Visual_Portfolio_Settings_API not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: classes/class-settings.php
+
+		-
+			message: '#^Method Visual_Portfolio_Settings\:\:get_settings_fields\(\) should return array but returns object\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-settings.php
+
+		-
+			message: '#^Static property Visual_Portfolio_Settings\:\:\$cached_settings_fields \(object\) in empty\(\) is not falsy\.$#'
+			identifier: empty.property
+			count: 1
+			path: classes/class-settings.php
+
+		-
+			message: '#^Parameter \#1 \$post of function get_permalink expects int\|WP_Post, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-sitemap.php
+
+		-
+			message: '#^Method Visual_Portfolio_Templates\:\:find_template_styles\(\) should return string but returns array\<string, int\<0, max\>\|string\|false\>\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-templates.php
+
+		-
+			message: '#^Method Visual_Portfolio_Templates\:\:find_template_styles\(\) should return string but returns array\<string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: classes/class-templates.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''WP_Theme_JSON'' and ''get_viewport_media…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: gutenberg/blocks/item-template/index.php
+
+		-
+			message: '#^Parameter \#1 \$extra_attributes of function get_block_wrapper_attributes expects array\<string, string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: gutenberg/blocks/item-template/index.php
+
+		-
+			message: '#^Action callback returns string but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: gutenberg/blocks/loop/index.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: gutenberg/blocks/loop/index.php
+
+		-
+			message: '#^Constant WPINC not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: gutenberg/blocks/loop/index.php
+
+		-
+			message: '#^Variable \$_GET in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: gutenberg/blocks/loop/index.php
+
+		-
+			message: '#^Variable \$val_array_parts in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: gutenberg/utils/control-get-value/index.php
+
+		-
+			message: '#^Variable \$val_object_parts in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: gutenberg/utils/control-get-value/index.php
+
+		-
+			message: '#^Binary operation "\*" between 100 and non\-falsy\-string results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: gutenberg/utils/controls-dynamic-css/index.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and mixed will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: gutenberg/utils/controls-dynamic-css/index.php
+
+		-
+			message: '#^Variable \$class might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/items-wrapper-start.php
+
+		-
+			message: '#^Variable \$img_size might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/layouts/slider/thumbnails.php
+
+		-
+			message: '#^Variable \$thumbnails might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/layouts/slider/thumbnails.php
+
+		-
+			message: '#^Variable \$class might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/wrapper-start.php
+
+		-
+			message: '#^Variable \$data_attrs might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: templates/items-list/wrapper-start.php
+
+		-
+			message: '#^Variable \$description_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$image_data might not be defined\.$#'
+			identifier: variable.undefined
+			count: 10
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$title_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/image-popup-data.php
+
+		-
+			message: '#^Variable \$description_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
+			path: templates/popup/video-popup-data.php
+
+		-
+			message: '#^Variable \$title_source might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/video-popup-data.php
+
+		-
+			message: '#^Variable \$video_data might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: templates/popup/video-popup-data.php

@@ -32,6 +32,7 @@
 		"test": "nk-check run -- sh -c 'pnpm run lint && pnpm run build:if-needed' && nk-check test -- sh -c 'pnpm run check:phpunit && pnpm run check:playwright'",
 		"ci:local": "node tests/run all",
 		"check:phpcs": "nk-check phpcs --host --",
+		"check:phpstan": "nk-check run -- vendor/bin/phpstan analyse --memory-limit=2G --no-progress",
 		"check:phpunit": "nk-check phpunit -- --verbose",
 		"check:playwright": "nk-check playwright --",
 		"check:playwright:shards": "node tests/run e2e",

@@ -22,5 +22,5 @@ paths:
 
 ## Before you finish
 
-Run `pnpm run check:phpcs`. WPCS runs against PHP 8.3+ compatibility, so avoid syntax newer
+Run `pnpm run check:phpcs` and `pnpm run check:phpstan`. WPCS runs against PHP 8.3+ compatibility, so avoid syntax newer
 than that in shipped code.
