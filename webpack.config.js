@@ -1,5 +1,5 @@
 const { writeFileSync } = require('node:fs');
-const breakLongLines = require('./build-tools/break-long-lines');
+const breakLines = require('./build-tools/break-lines');
 const scopeSwiperCss = require('./build-tools/scope-swiper-css');
 const vendorFiles = require('./build-tools/vendor-files');
 /**
@@ -453,12 +453,21 @@ function shouldIgnoreQuietWarning(warning) {
 	);
 }
 
-async function minify(...args) {
-	const result = await TerserPlugin.swcMinify(...args);
+async function minify(input, sourceMap, options, extractComments) {
+	const result = await TerserPlugin.swcMinify(
+		input,
+		sourceMap,
+		options,
+		extractComments
+	);
 
 	// SWC accepts Terser's `max_line_len`, but ignores it.
 	if (result.code) {
-		result.code = breakLongLines(result.code, MAX_MINIFIED_LINE_LENGTH);
+		result.code = breakLines(
+			result.code,
+			MAX_MINIFIED_LINE_LENGTH,
+			options.module
+		);
 	}
 
 	return result;

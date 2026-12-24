@@ -59,6 +59,21 @@ test('the package contains the plugin entry points and generated runtime files',
 	}
 });
 
+// Apache's mod_substitute breaks a response with a line above 1 MB.
+test('no generated script has a line longer than 500,000 characters', () => {
+	const scripts = entries.filter((entry) =>
+		/^visual-portfolio\/build\/.*\.js$/.test(entry.entryName)
+	);
+	assert(scripts.length > 0);
+	for (const script of scripts) {
+		const lines = script.getData().toString().split('\n');
+		assert(
+			lines.every((line) => line.length <= 500000),
+			`Long line in ${script.entryName}`
+		);
+	}
+});
+
 test('the release declares an editor script for every public block', () => {
 	const blocks = entries.filter(
 		(entry) =>
