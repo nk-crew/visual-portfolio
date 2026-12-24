@@ -52,6 +52,7 @@ included, is the user's call: ask before building it.
 | Before focused tests       | `pnpm run build:if-needed`                                         | under 1 s when built, 5–10 s when it builds  |
 | Lint JS + CSS              | `pnpm run lint`                                                    | 2 s                                          |
 | PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
+| PHP static analysis        | `pnpm run check:phpstan`                                           | 2 s when cached, 15 s when not               |
 | Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 5–15 s, 1 min when Docker builds its images  |
 | Focused Playwright         | `pnpm run check:playwright --project=chromium admin-pages.spec.js` | 5–15 s plus the spec's own time              |
 | Full Playwright            | `pnpm run check:playwright:shards`                                 | 5–10 min                                     |
@@ -92,6 +93,10 @@ machine, lower it rather than raising a timeout. Reports are in `artifacts/`.
 `pnpm run check:phpcs` uses compatible host PHP with dependencies installed from
 `composer.lock` and falls back to Docker otherwise. The default PHP minor is 8.3.
 `WP_ENV_PHP_VERSION` selects another minor.
+
+`pnpm run check:phpstan` needs host PHP. `phpstan-baseline.neon` holds the errors that were
+there when it was introduced: fix a new one instead of adding it, and delete an entry with the
+code it was about.
 
 To pin WordPress for a disposable check, set `WP_ENV_CORE` on the check command.
 For a manual wp-env stack, check `wp core version` in the relevant container before

@@ -1,0 +1,15 @@
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 5
+	paths:
+		- class-visual-portfolio.php
+		- uninstall.php
+		- classes
+		- gutenberg
+	excludePaths:
+		# Extends a class of Elementor, which is not a dependency.
+		- classes/3rd/plugins/class-elementor-widget.php
+	treatPhpDocTypesAsCertain: false
+	tmpDir: .cache/phpstan

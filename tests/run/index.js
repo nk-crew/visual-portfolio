@@ -176,6 +176,15 @@ async function runAll() {
 					'vendor/bin/phpcs',
 				])
 			),
+			run.phpunit.then(([{ args }]) =>
+				runQuietly('PHPStan', 'docker', [
+					...args,
+					'vendor/bin/phpstan',
+					'analyse',
+					'--memory-limit=2G',
+					'--no-progress',
+				])
+			),
 		]);
 		// The tests load the assets of the build.
 		if (checks[0]) {
