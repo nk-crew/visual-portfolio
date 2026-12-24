@@ -56,8 +56,10 @@ class Visual_Portfolio_Convert_Attributes {
 	 * Settings of the loop's query, as `group.name`.
 	 *
 	 * `block.json` declares a setting and its default, and `settings.json` names
-	 * the legacy option it stands for. Everything between the block and the
-	 * query reads this list, so a new setting is added to those two files.
+	 * the legacy option it stands for. The conversion, the sanitizers and the
+	 * REST allow-lists are built from the two. The editor sends only `perPage`
+	 * of `baseQuery` to its previews, so a new setting there is added to those
+	 * requests too.
 	 *
 	 * @return array[] Each with its `option` and `default`. The ones no legacy
 	 *                 control registers also have `loopOnly`, the type for

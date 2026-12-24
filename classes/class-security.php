@@ -855,6 +855,7 @@ class Visual_Portfolio_Security {
 		$types = array(
 			'array'   => 'array',
 			'boolean' => 'boolean',
+			'double'  => 'number',
 			'integer' => 'number',
 			'string'  => 'string',
 		);
