@@ -296,6 +296,61 @@ test.describe('Gallery Loop resilience', () => {
 		await context.close();
 	});
 
+	test('images still loading when the module starts are shown after a filter is cleared', async ({
+		page,
+		requestUtils,
+	}) => {
+		let release;
+		const released = new Promise((resolve) => {
+			release = resolve;
+		});
+
+		await page.route(/\/uploads\//, async (route) => {
+			await released;
+			await route.continue();
+		});
+		await page.route(/\/blocks\/loop\/view\.js/, async (route) => {
+			await page
+				.locator('img.vp-lazyloading')
+				.first()
+				.waitFor({ state: 'attached' });
+			await route.continue();
+		});
+
+		await publish(
+			requestUtils,
+			page,
+			'Resilience - filter while the images load',
+			getLoopMarkup({
+				queryId: 1,
+				images: getCategorizedImages(),
+				perPage: IMAGES_COUNT,
+				controls: [DROPDOWN_FILTER],
+			}).replace(
+				'<!-- wp:visual-portfolio/item-title /-->',
+				'<!-- wp:visual-portfolio/item-image /--><!-- wp:visual-portfolio/item-title /-->'
+			)
+		);
+
+		const loop = page.locator(LOOP);
+		const filter = page.locator(`${FILTER} select`);
+		const unloaded = loop.locator('img:is(.vp-lazyload, .vp-lazyloading)');
+
+		await expect(unloaded).not.toHaveCount(0);
+		await expect(page.locator(FILTER_SUBMIT)).toBeHidden();
+		release();
+		await expect(unloaded).toHaveCount(0);
+
+		await markDocument(page);
+		await filter.selectOption('odd');
+		await expect(loop.locator(ITEM)).toHaveCount(IMAGES_COUNT / 2);
+		await filter.selectOption({ index: 0 });
+		await expect(loop.locator(ITEM)).toHaveCount(IMAGES_COUNT);
+
+		await expect(unloaded).toHaveCount(0);
+		expect(await page.evaluate(() => window.__vpSameDocument)).toBe(true);
+	});
+
 	test('the submit button of a sort is taken away once the module runs', async ({
 		page,
 		requestUtils,
