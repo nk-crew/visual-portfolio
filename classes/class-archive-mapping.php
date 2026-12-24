@@ -80,7 +80,7 @@ class Visual_Portfolio_Archive_Mapping {
 			}
 
 			add_action( 'pre_get_posts', array( $this, 'maybe_override_archive' ) );
-			add_action( 'pre_post_update', array( $this, 'pre_page_update' ), 10, 2 );
+			add_action( 'post_updated', array( $this, 'page_updated' ), 10, 3 );
 			add_action( 'deleted_post', array( $this, 'delete_archive_page' ), 10, 1 );
 			add_action( 'trashed_post', array( $this, 'delete_archive_page' ), 10, 1 );
 			add_action( 'update_option_page_on_front', array( $this, 'flush_rewrite_rules_after_update_front_page' ), 10, 3 );
@@ -1136,18 +1136,18 @@ class Visual_Portfolio_Archive_Mapping {
 	}
 
 	/**
-	 * Delete pages list transient if page title updated.
 	 * Rewrite flush rules if archive slug changed.
 	 *
-	 * @param int   $post_ID - Post ID.
-	 * @param array $data - Save Post data.
+	 * @param int     $post_ID - Post ID.
+	 * @param WP_Post $post_after - Post after the update.
+	 * @param WP_Post $post_before - Post before the update.
 	 * @return void
 	 */
-	public function pre_page_update( $post_ID, $data ) {
+	public function page_updated( $post_ID, $post_after, $post_before ) {
 		if (
-			'page' === $data['post_type'] &&
+			'page' === $post_after->post_type &&
 			(int) $this->archive_page === (int) $post_ID &&
-			get_post_field( 'post_name', $post_ID ) !== $data['post_name']
+			$post_after->post_name !== $post_before->post_name
 		) {
 			visual_portfolio()->defer_flush_rewrite_rules();
 		}
@@ -1194,8 +1194,9 @@ class Visual_Portfolio_Archive_Mapping {
 	 * @return void
 	 */
 	public function flush_rewrite_rules_after_update( $old_value, $value, $option ) {
+		$old_page = $old_value['portfolio_archive_page'] ?? '';
+
 		if (
-			isset( $old_value['portfolio_archive_page'] ) &&
 			isset( $value['portfolio_archive_page'] ) &&
 			'vp_general' === $option
 		) {
@@ -1205,8 +1206,8 @@ class Visual_Portfolio_Archive_Mapping {
 
 			if (
 				empty( $value['portfolio_archive_page'] ) &&
-				$old_value['portfolio_archive_page'] !== $value['portfolio_archive_page'] &&
-				is_numeric( $old_value['portfolio_archive_page'] )
+				$old_page !== $value['portfolio_archive_page'] &&
+				is_numeric( $old_page )
 			) {
 				self::delete_post_type_mapped_meta();
 

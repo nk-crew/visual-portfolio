@@ -144,7 +144,7 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 
 		try {
 			// No archive page yet: this save picks the first one.
-			update_option( 'vp_general', array( 'portfolio_archive_page' => '' ) );
+			update_option( 'vp_general', array( 'register_portfolio_post_type' => 'on' ) );
 			update_option( '_vp_trying_to_add_archive_page', true );
 			$mapping = new Visual_Portfolio_Archive_Mapping();
 			$mapping->init();
