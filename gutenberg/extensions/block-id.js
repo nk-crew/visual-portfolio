@@ -5,7 +5,7 @@ import { Component } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
 import shorthash from 'shorthash';
 
-// List of used IDs to prevent duplicates.
+// Blocks that took each id, in the order they did, to prevent duplicates.
 const usedIds = {};
 
 // Same, for the numeric query ids of the loops.
@@ -18,6 +18,88 @@ const BLOCKS_WITH_ID = ['visual-portfolio/block', 'visual-portfolio/loop'];
 // Blocks that own a set of URL parameters and so need an id short enough to
 // read in a query string: `?vp-1-page=2`.
 const BLOCKS_WITH_QUERY_ID = ['visual-portfolio/loop'];
+
+// Blocks that show content stored elsewhere, so that every copy of one shows
+// the same stored blocks under client ids of its own.
+const SHARED_CONTENT_BLOCKS = ['core/block', 'core/template-part'];
+
+/**
+ * The synced pattern or template part a block is stored in.
+ *
+ * @param {Object} blockEditor Selectors of the block editor store.
+ * @param {string} clientId    Block client id.
+ *
+ * @return {Object|null} `key` of the stored content, `copy` the block shows it
+ *                       in and `name` of that block; null for any other block.
+ */
+function getSharedContent(blockEditor, clientId) {
+	const [copy] = blockEditor.getBlockParentsByBlockName(
+		clientId,
+		SHARED_CONTENT_BLOCKS,
+		true
+	);
+
+	if (!copy) {
+		return null;
+	}
+
+	const { ref, slug, theme } = blockEditor.getBlockAttributes(copy);
+
+	return {
+		key: ref ? `${ref}` : `${theme}//${slug}`,
+		copy,
+		name: blockEditor.getBlockName(copy),
+	};
+}
+
+/**
+ * Take an id for a block.
+ *
+ * The same block of the same synced pattern or template part shares its id with
+ * the other copies: they are one stored block, and a new id written to one copy
+ * reaches the others, which would then write theirs, without an end.
+ *
+ * @param {Object}        used        `usedIds` or `usedQueryIds`.
+ * @param {string}        attribute   Attribute the id is kept in.
+ * @param {string|number} id          Id to take.
+ * @param {string}        clientId    Block client id.
+ * @param {Object}        blockEditor Selectors of the block editor store.
+ *
+ * @return {boolean} False when another block took the id first.
+ */
+function takeId(used, attribute, id, clientId, blockEditor) {
+	// A block that is gone, or was given another id, holds this one no longer.
+	const holders = (used[id] || []).filter(
+		(holder) =>
+			holder.clientId === clientId ||
+			holder.blockEditor.getBlockAttributes(holder.clientId)?.[
+				attribute
+			] === id
+	);
+
+	let index = holders.findIndex((holder) => holder.clientId === clientId);
+
+	if (index < 0) {
+		index = holders.length;
+		holders.push({ clientId, blockEditor });
+	}
+
+	used[id] = holders;
+
+	const shared = getSharedContent(blockEditor, clientId);
+
+	return !holders.slice(0, index).some((holder) => {
+		const other = getSharedContent(holder.blockEditor, holder.clientId);
+
+		if (shared && shared.key === other?.key) {
+			return shared.copy === other.copy;
+		}
+
+		// The editor saves no change made inside a synced pattern on a page,
+		// so a new id there would only differ from the published one.
+		return 'core/block' !== shared?.name;
+	});
+}
 
 /**
  * The lowest query id no loop of this post has taken.
@@ -53,12 +135,8 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 			const { attributes, blockName, clientId } = this.props;
 
 			// fix duplicated classes after block clone.
-			if (
-				clientId &&
-				attributes.block_id &&
-				typeof usedIds[attributes.block_id] === 'undefined'
-			) {
-				usedIds[attributes.block_id] = clientId;
+			if (clientId && attributes.block_id) {
+				this.takeBlockId(attributes.block_id);
 			}
 
 			// Only our own loops, since core's Query block names its attribute
@@ -66,10 +144,9 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 			if (
 				clientId &&
 				BLOCKS_WITH_QUERY_ID.includes(blockName) &&
-				attributes.queryId &&
-				typeof usedQueryIds[attributes.queryId] === 'undefined'
+				attributes.queryId
 			) {
-				usedQueryIds[attributes.queryId] = clientId;
+				this.takeQueryId(attributes.queryId);
 			}
 
 			this.maybeCreateBlockId = this.maybeCreateBlockId.bind(this);
@@ -86,6 +163,24 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 			this.maybeCreateQueryId();
 		}
 
+		takeBlockId(id) {
+			const { clientId, getBlockEditor } = this.props;
+
+			return takeId(usedIds, 'block_id', id, clientId, getBlockEditor());
+		}
+
+		takeQueryId(id) {
+			const { clientId, getBlockEditor } = this.props;
+
+			return takeId(
+				usedQueryIds,
+				'queryId',
+				id,
+				clientId,
+				getBlockEditor()
+			);
+		}
+
 		/**
 		 * Give the loop the id its URL parameters are named after.
 		 *
@@ -99,16 +194,16 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 				return;
 			}
 
-			const { setAttributes, attributes, clientId } = this.props;
+			const { setAttributes, attributes } = this.props;
 			const { queryId } = attributes;
 
-			if (queryId && usedQueryIds[queryId] === clientId) {
+			if (queryId && this.takeQueryId(queryId)) {
 				return;
 			}
 
 			const newQueryId = getFreeQueryId();
 
-			usedQueryIds[newQueryId] = clientId;
+			this.takeQueryId(newQueryId);
 
 			this.props.markIdNotPersistent();
 			setAttributes({ queryId: newQueryId });
@@ -123,31 +218,19 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 
 			const { block_id: blockId } = attributes;
 
-			if (!blockId || usedIds[blockId] !== clientId) {
-				let newBlockId = '';
+			if (blockId && this.takeBlockId(blockId)) {
+				return;
+			}
 
-				// check if ID already exist.
-				let tryCount = 10;
-				while (
-					!newBlockId ||
-					(typeof usedIds[newBlockId] !== 'undefined' &&
-						usedIds[newBlockId] !== clientId &&
-						tryCount > 0)
-				) {
-					newBlockId = shorthash.unique(clientId);
-					tryCount -= 1;
-				}
+			const newBlockId = shorthash.unique(clientId);
 
-				if (newBlockId && typeof usedIds[newBlockId] === 'undefined') {
-					usedIds[newBlockId] = clientId;
-				}
+			this.takeBlockId(newBlockId);
 
-				if (newBlockId !== blockId) {
-					this.props.markIdNotPersistent();
-					setAttributes({
-						block_id: newBlockId,
-					});
-				}
+			if (newBlockId !== blockId) {
+				this.props.markIdNotPersistent();
+				setAttributes({
+					block_id: newBlockId,
+				});
 			}
 		}
 
@@ -164,10 +247,11 @@ const withUniqueBlockId = createHigherOrderComponent((BlockEdit) => {
 		// its own ids: as a change of its own, its undo would make the block
 		// assign it again, and undo would never get past it. Dispatched to
 		// the block's own registry, which is not the post's in a preview.
-		withDispatch((dispatch) => ({
+		withDispatch((dispatch, ownProps, { select }) => ({
 			markIdNotPersistent:
 				dispatch(blockEditorStore)
 					.__unstableMarkNextChangeAsNotPersistent,
+			getBlockEditor: () => select(blockEditorStore),
 		}))
 	)(newEdit);
 }, 'withUniqueBlockId');
