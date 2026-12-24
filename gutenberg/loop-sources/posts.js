@@ -11,6 +11,7 @@ import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
+import metadata from '../blocks/loop/block.json';
 import { getMissingTeasers } from '../components/pro-teaser';
 import { ToolsPanel, ToolsPanelItem } from '../components/tools-panel';
 import {
@@ -93,26 +94,7 @@ const ORDER_OPTIONS = [
 	{ value: 'asc', label: __('Ascending', 'visual-portfolio') },
 ];
 
-// Defaults of `postsQuery`, from `blocks/loop/block.json`.
-const DEFAULTS = {
-	source: 'portfolio',
-	postTypesSet: ['post'],
-	ids: [],
-	excludeIds: [],
-	order: 'desc',
-	orderBy: 'post_date',
-	offset: 0,
-	taxonomies: [],
-	taxonomiesRelation: 'or',
-	avoidDuplicates: false,
-	excludeCurrent: false,
-	keyword: '',
-	sticky: '',
-	authors: [],
-	formats: [],
-	excludeTaxonomies: [],
-	customQuery: '',
-};
+const DEFAULTS = metadata.attributes.postsQuery.default;
 
 /**
  * Whether a source lists posts, the one post type WordPress pins.

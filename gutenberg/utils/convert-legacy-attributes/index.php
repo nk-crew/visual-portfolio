@@ -15,44 +15,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Visual_Portfolio_Convert_Attributes {
 
 	/**
-	 * Attribute mapping configuration
+	 * Attributes with a legacy option of their own. `get_settings()` maps the
+	 * ones inside the query groups.
 	 *
 	 * @var array
 	 */
-	private static $attribute_mappings = array(
-		// Direct mappings (modern.key -> legacy.key).
-		'direct' => array(
-			'queryType' => 'content_source',
-			'blockId'   => 'block_id',
-		),
-		// Nested mappings (modern.parent.child -> legacy.key).
-		'nested' => array(
-			'baseQuery.perPage'                    => 'items_count',
-			'postsQuery.source'                    => 'posts_source',
-			'postsQuery.postTypesSet'              => 'post_types_set',
-			'postsQuery.ids'                       => 'posts_ids',
-			'postsQuery.excludeIds'                => 'posts_excluded_ids',
-			'postsQuery.order'                     => 'posts_order_direction',
-			'postsQuery.orderBy'                   => 'posts_order_by',
-			'postsQuery.offset'                    => 'posts_offset',
-			'postsQuery.taxonomies'                => 'posts_taxonomies',
-			'postsQuery.taxonomiesRelation'        => 'posts_taxonomies_relation',
-			'postsQuery.avoidDuplicates'           => 'posts_avoid_duplicate_posts',
-			'postsQuery.excludeCurrent'            => 'posts_exclude_current',
-			'postsQuery.keyword'                   => 'posts_keyword',
-			'postsQuery.sticky'                    => 'posts_sticky',
-			'postsQuery.authors'                   => 'posts_authors',
-			'postsQuery.formats'                   => 'posts_formats',
-			'postsQuery.excludeTaxonomies'         => 'posts_excluded_taxonomies',
-			'postsQuery.customQuery'               => 'posts_custom_query',
-			'baseQuery.maxPagesLimit'              => 'max_pages',
-			'imagesQuery.images'                   => 'images',
-			'imagesQuery.categories'               => 'image_categories',
-			'imagesQuery.orderBy'                  => 'images_order_by',
-			'imagesQuery.order'                    => 'images_order_direction',
-			'imagesQuery.titlesSource'             => 'images_titles_source',
-			'imagesQuery.descriptionsSource'       => 'images_descriptions_source',
-		),
+	private static $direct_mappings = array(
+		'queryType' => 'content_source',
+		'blockId'   => 'block_id',
 	);
 
 	/**
@@ -76,38 +46,79 @@ class Visual_Portfolio_Convert_Attributes {
 	);
 
 	/**
-	 * Default structures for modern attributes
+	 * Settings of the loop's query, see `get_settings()`.
 	 *
-	 * @var array
+	 * @var array|null
 	 */
-	private static $modern_defaults = array(
-		'baseQuery'   => array(
-			'perPage'  => 6,
-			'maxPages' => 1,
-		),
-		'postsQuery'  => array(
-			'source'             => 'portfolio',
-			'postTypesSet'       => array( 'post' ),
-			'ids'                => array(),
-			'excludeIds'         => array(),
-			'order'              => 'desc',
-			'orderBy'            => 'post_date',
-			'offset'             => 0,
-			'taxonomies'         => array(),
-			'taxonomiesRelation' => 'or',
-			'avoidDuplicates'    => false,
-			'customQuery'        => '',
-		),
-		'imagesQuery' => array(
-			'images'             => array(),
-			'categories'         => array(),
-			'orderBy'            => 'default',
-			'order'              => 'asc',
-			'titlesSource'       => 'custom',
-			'descriptionsSource' => 'custom',
-		),
-		'sourceQuery' => array(),
-	);
+	private static $settings = null;
+
+	/**
+	 * Settings of the loop's query, as `group.name`.
+	 *
+	 * `block.json` declares a setting and its default, and `settings.json` names
+	 * the legacy option it stands for. The conversion, the sanitizers and the
+	 * REST allow-lists are built from the two. The editor sends only `perPage`
+	 * of `baseQuery` to its previews, so a new setting there is added to those
+	 * requests too.
+	 *
+	 * @return array[] Each with its `option` and `default`. The ones no legacy
+	 *                 control registers also have `loopOnly`, the type for
+	 *                 `Visual_Portfolio_Security::sanitize_loop_only_option()`.
+	 */
+	public static function get_settings() {
+		if ( null === self::$settings ) {
+			$groups         = self::get_block_defaults();
+			self::$settings = wp_json_file_decode( __DIR__ . '/settings.json', array( 'associative' => true ) );
+
+			foreach ( self::$settings as $path => $setting ) {
+				list( $group, $name ) = explode( '.', $path );
+
+				self::$settings[ $path ]['default'] = $groups[ $group ][ $name ];
+			}
+		}
+
+		return self::$settings;
+	}
+
+	/**
+	 * Default structures for modern attributes, without the settings no legacy
+	 * control has: an absent one of those stays absent.
+	 *
+	 * @return array
+	 */
+	private static function get_modern_defaults() {
+		$defaults = self::get_block_defaults();
+
+		foreach ( self::get_settings() as $path => $setting ) {
+			if ( isset( $setting['loopOnly'] ) ) {
+				list( $group, $name ) = explode( '.', $path );
+
+				unset( $defaults[ $group ][ $name ] );
+			}
+		}
+
+		return $defaults;
+	}
+
+	/**
+	 * Defaults of the query groups in `block.json`.
+	 *
+	 * @return array
+	 */
+	private static function get_block_defaults() {
+		static $defaults = null;
+
+		if ( null === $defaults ) {
+			$block    = wp_json_file_decode( dirname( __DIR__, 2 ) . '/blocks/loop/block.json', array( 'associative' => true ) );
+			$defaults = array();
+
+			foreach ( array( 'baseQuery', 'postsQuery', 'imagesQuery', 'sourceQuery' ) as $group ) {
+				$defaults[ $group ] = $block['attributes'][ $group ]['default'];
+			}
+		}
+
+		return $defaults;
+	}
 
 	/**
 	 * Get nested value from array using dot notation
@@ -172,7 +183,7 @@ class Visual_Portfolio_Convert_Attributes {
 		if ( $include_defaults ) {
 			// Merge one level deep, so a partially set group keeps the defaults
 			// of the keys it does not carry.
-			foreach ( self::$modern_defaults as $key => $default_value ) {
+			foreach ( self::get_modern_defaults() as $key => $default_value ) {
 				$value = $modern_attributes[ $key ] ?? null;
 
 				$attributes_to_convert[ $key ] = is_array( $value )
@@ -182,7 +193,7 @@ class Visual_Portfolio_Convert_Attributes {
 		}
 
 		// Handle direct mappings.
-		foreach ( self::$attribute_mappings['direct'] as $modern_key => $legacy_key ) {
+		foreach ( self::$direct_mappings as $modern_key => $legacy_key ) {
 			if ( isset( $attributes_to_convert[ $modern_key ] ) ) {
 				$value = $attributes_to_convert[ $modern_key ];
 
@@ -199,10 +210,10 @@ class Visual_Portfolio_Convert_Attributes {
 		}
 
 		// Handle nested mappings.
-		foreach ( self::$attribute_mappings['nested'] as $modern_path => $legacy_key ) {
+		foreach ( self::get_settings() as $modern_path => $setting ) {
 			$value = self::get_nested_value( $attributes_to_convert, $modern_path );
 			if ( null !== $value ) {
-				$legacy[ $legacy_key ] = $value;
+				$legacy[ $setting['option'] ] = $value;
 			}
 		}
 
@@ -246,13 +257,13 @@ class Visual_Portfolio_Convert_Attributes {
 
 		// Set default structure only if include_defaults is true.
 		if ( $include_defaults ) {
-			foreach ( self::$modern_defaults as $key => $default_value ) {
+			foreach ( self::get_modern_defaults() as $key => $default_value ) {
 				$modern[ $key ] = $default_value;
 			}
 		}
 
 		// Handle direct mappings (reverse).
-		foreach ( self::$attribute_mappings['direct'] as $modern_key => $legacy_key ) {
+		foreach ( self::$direct_mappings as $modern_key => $legacy_key ) {
 			if ( isset( $legacy_attributes[ $legacy_key ] ) ) {
 				$value = $legacy_attributes[ $legacy_key ];
 
@@ -269,9 +280,9 @@ class Visual_Portfolio_Convert_Attributes {
 		}
 
 		// Handle nested mappings (reverse).
-		foreach ( self::$attribute_mappings['nested'] as $modern_path => $legacy_key ) {
-			if ( isset( $legacy_attributes[ $legacy_key ] ) ) {
-				self::set_nested_value( $modern, $modern_path, $legacy_attributes[ $legacy_key ] );
+		foreach ( self::get_settings() as $modern_path => $setting ) {
+			if ( isset( $legacy_attributes[ $setting['option'] ] ) ) {
+				self::set_nested_value( $modern, $modern_path, $legacy_attributes[ $setting['option'] ] );
 			}
 		}
 

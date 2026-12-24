@@ -4,6 +4,7 @@ import {
 } from '@wordpress/components';
 import { useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import metadata from '../blocks/loop/block.json';
 import { ToolsPanel, ToolsPanelItem } from '../components/tools-panel';
 import {
 	getResetAllValues,
@@ -45,14 +46,14 @@ const ORDER_OPTIONS = [
 	{ value: 'desc', label: __('Descending', 'visual-portfolio') },
 ];
 
-// Defaults of `imagesQuery`, from `blocks/loop/block.json`. The images and the
-// categories they carry are left out on purpose: no reset may empty the gallery
-// the panel exists to edit.
+// The images and the categories they carry are left out on purpose: no reset may
+// empty the gallery the panel exists to edit.
+const { default: defaults } = metadata.attributes.imagesQuery;
 const DEFAULTS = {
-	titlesSource: 'custom',
-	descriptionsSource: 'custom',
-	orderBy: 'default',
-	order: 'asc',
+	titlesSource: defaults.titlesSource,
+	descriptionsSource: defaults.descriptionsSource,
+	orderBy: defaults.orderBy,
+	order: defaults.order,
 };
 
 /**

@@ -29,6 +29,7 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../../utils/tools-panel';
 import { useIsPreview } from '../../utils/use-is-preview';
+import metadata from './block.json';
 import {
 	applyLayoutDefaults,
 	getLayoutAttributes,
@@ -89,6 +90,7 @@ const NOTICE_LIMIT = parseInt(itemsCountNoticeLimit, 10);
 const NOTICE_AFTER = NOTICE_LIMIT + 5;
 
 const PER_PAGE_ALL = -1;
+const BASE_DEFAULTS = metadata.attributes.baseQuery.default;
 
 const PAGINATION_WRAPPER = 'visual-portfolio/loop-pagination';
 const PAGINATION_TRIGGER = 'visual-portfolio/loop-pagination-trigger';
@@ -497,7 +499,10 @@ function DisplayPanel({
 			label={__('Display', 'visual-portfolio')}
 			dropdownMenuProps={useToolsPanelDropdownMenuProps()}
 			resetAll={(filters) => {
-				setBase({ perPage: 6, maxPagesLimit: 0 });
+				setBase({
+					perPage: BASE_DEFAULTS.perPage,
+					maxPagesLimit: BASE_DEFAULTS.maxPagesLimit,
+				});
 
 				if (hasOffset) {
 					setPosts({ offset: 0 });
@@ -523,8 +528,8 @@ function DisplayPanel({
 			<ToolsPanelItem
 				isShownByDefault
 				label={__('Items per page', 'visual-portfolio')}
-				hasValue={() => 6 !== perPage}
-				onDeselect={() => setBase({ perPage: 6 })}
+				hasValue={() => BASE_DEFAULTS.perPage !== perPage}
+				onDeselect={() => setBase({ perPage: BASE_DEFAULTS.perPage })}
 			>
 				{isCurrentQuery ? (
 					<p className="components-base-control__help">
@@ -552,7 +557,9 @@ function DisplayPanel({
 								checked={PER_PAGE_ALL === perPage}
 								onChange={(checked) =>
 									setBase({
-										perPage: checked ? PER_PAGE_ALL : 6,
+										perPage: checked
+											? PER_PAGE_ALL
+											: BASE_DEFAULTS.perPage,
 									})
 								}
 							/>
@@ -641,7 +648,9 @@ function DisplayPanel({
 			<ToolsPanelItem
 				label={__('Max pages to show', 'visual-portfolio')}
 				hasValue={() => !!baseQuery?.maxPagesLimit}
-				onDeselect={() => setBase({ maxPagesLimit: 0 })}
+				onDeselect={() =>
+					setBase({ maxPagesLimit: BASE_DEFAULTS.maxPagesLimit })
+				}
 			>
 				<NumberControl
 					label={__('Max pages to show', 'visual-portfolio')}
