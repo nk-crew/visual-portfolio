@@ -6,7 +6,7 @@
 * Requires at least: 6.6
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 4.0.1
+* Stable tag: 4.1.0
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -220,6 +220,9 @@ Yes. [Contribute a translation on WordPress.org](https://translate.wordpress.org
 
 ## Upgrade Notice ##
 
+= 4.1.0 =
+Requires WordPress 6.6 and PHP 8.3. Gallery Loop needs WordPress 7.1. See Legacy Blocks in the help center. No conversion required.
+
 = 4.0.1 =
 Requires WordPress 6.6 and PHP 8.3. Gallery Loop needs WordPress 7.1. See Legacy Blocks in the help center. No conversion required.
 
@@ -229,6 +232,11 @@ Requires WordPress 6.6 and PHP 8.3. Gallery Loop needs WordPress 7.1. See Legacy
 ## Changelog ##
 
 **[See the full, up-to-date changelog](https://visual-portfolio.poise.support/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
+= 4.1.0 - Dec 24, 2026 =
+
+* improved speed of Legacy galleries with the Justified layout: the page is laid out a few times when the gallery changes width instead of once for every photo
+* fixed later pages and feeds of a new portfolio archive page not opening when another request ran while you saved it
 
 = 4.0.1 - Dec 24, 2026 =
 

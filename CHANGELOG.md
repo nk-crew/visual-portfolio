@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+= 4.1.0 - Dec 24, 2026 =
+
+* improved speed of Legacy galleries with the Justified layout: the page is laid out a few times when the gallery changes width instead of once for every photo
+* fixed later pages and feeds of a new portfolio archive page not opening when another request ran while you saved it
+
 = 4.0.1 - Dec 24, 2026 =
 
 * added quick settings to new Gallery Loops. A click selects the whole gallery, and the sidebar holds the images or source, layout, filters, sort, pagination, click action, lightbox captions and protection. Edit pattern still opens every block. Existing galleries keep working as before
