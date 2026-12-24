@@ -1,6 +1,7 @@
 minimumReleaseAgeExclude:
   - '@nk-crew/*'
   - '@reuse-sh/*'
+  - flickr-justified-gallery
 
 # webpack resolves url-loader and @svgr/webpack, which only @wordpress/scripts
 # depends on, from the project root; the isolated layout hides them.
