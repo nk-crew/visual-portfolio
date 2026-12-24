@@ -330,19 +330,30 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 				);
 			}
 
-			if ( get_transient( 'vp_flush_rewrite_rules' ) ) {
-				$this->flush_rewrite_rules();
+			$queued_at = get_transient( 'vp_flush_rewrite_rules' );
+
+			// A request that began before the change may still hold the old settings,
+			// so it leaves the flush to a later request.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			if ( $queued_at && (float) $queued_at < (float) $_SERVER['REQUEST_TIME_FLOAT'] ) {
 				delete_transient( 'vp_flush_rewrite_rules' );
+				$this->flush_rewrite_rules();
 			}
 		}
 
 		/**
 		 * Deferred Rewrite Flush Rules.
 		 *
+		 * @param bool $this_request - Whether this request already holds the new settings and can flush itself.
 		 * @return void
 		 */
-		public function defer_flush_rewrite_rules() {
-			set_transient( 'vp_flush_rewrite_rules', true );
+		public function defer_flush_rewrite_rules( $this_request = false ) {
+			// Another request may have used up the flag this one still has in its cache,
+			// and WordPress would then update a row that no longer exists.
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( '_transient_vp_flush_rewrite_rules', 'options' );
+
+			set_transient( 'vp_flush_rewrite_rules', $this_request ? 1 : microtime( true ) );
 		}
 
 		/**

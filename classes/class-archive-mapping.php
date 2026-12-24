@@ -67,6 +67,9 @@ class Visual_Portfolio_Archive_Mapping {
 		$this->posts_per_page = Settings::get_option( 'archive_page_items_per_page', 'vp_general' );
 		$this->permalinks     = self::get_permalink_structure();
 
+		// The save that picks the first archive page needs it too.
+		add_action( 'update_option_vp_general', array( $this, 'flush_rewrite_rules_after_update' ), 10, 3 );
+
 		if ( isset( $this->archive_page ) && ! empty( $this->archive_page ) && Visual_Portfolio_Custom_Post_Type::portfolio_post_type_is_registered() ) {
 
 			$this->init_rewrite_rules();
@@ -80,7 +83,6 @@ class Visual_Portfolio_Archive_Mapping {
 			add_action( 'pre_post_update', array( $this, 'pre_page_update' ), 10, 2 );
 			add_action( 'deleted_post', array( $this, 'delete_archive_page' ), 10, 1 );
 			add_action( 'trashed_post', array( $this, 'delete_archive_page' ), 10, 1 );
-			add_action( 'update_option_vp_general', array( $this, 'flush_rewrite_rules_after_update' ), 10, 3 );
 			add_action( 'update_option_page_on_front', array( $this, 'flush_rewrite_rules_after_update_front_page' ), 10, 3 );
 			add_action( 'vpf_extend_query_args', array( $this, 'extend_query_args' ), 10, 2 );
 			add_filter( 'vpf_layout_element_options', array( $this, 'unset_pagination_archive_page' ), 10, 1 );
@@ -670,7 +672,7 @@ class Visual_Portfolio_Archive_Mapping {
 		$portfolio_base = self::normalize_portfolio_base( $permalinks['portfolio_base'] );
 		if ( $portfolio_base !== $permalinks['portfolio_base'] ) {
 			$permalinks['portfolio_base'] = $portfolio_base;
-			visual_portfolio()->defer_flush_rewrite_rules();
+			visual_portfolio()->defer_flush_rewrite_rules( true );
 		}
 
 		if ( $saved_permalinks !== $permalinks ) {
@@ -1197,10 +1199,7 @@ class Visual_Portfolio_Archive_Mapping {
 			isset( $value['portfolio_archive_page'] ) &&
 			'vp_general' === $option
 		) {
-			if (
-				! empty( $value['portfolio_archive_page'] ) &&
-				$old_value['portfolio_archive_page'] === $value['portfolio_archive_page']
-			) {
+			if ( ! empty( $value['portfolio_archive_page'] ) ) {
 				visual_portfolio()->defer_flush_rewrite_rules();
 			}
 
