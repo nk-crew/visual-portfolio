@@ -237,6 +237,25 @@ class ClassLoopQuerySettings extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A loop saved before "Exclude the current post" existed carries no value for
+	 * it. A `false` there would let "Avoid duplicates" show the post being viewed.
+	 *
+	 * @return void
+	 */
+	public function test_a_loop_without_exclude_current_leaves_it_unset() {
+		$loop = array(
+			'queryType'  => 'posts',
+			'baseQuery'  => array( 'perPage' => 6 ),
+			'postsQuery' => array( 'source' => 'post' ),
+			'fresh'      => true,
+		);
+
+		foreach ( array( 'page', 'count', 'get_loop_items', 'get_max_pages' ) as $route ) {
+			$this->assertArrayNotHasKey( 'posts_exclude_current', $this->get_options( $route, $loop ), $route );
+		}
+	}
+
+	/**
 	 * The settings left out of the query still exist.
 	 *
 	 * @return void
