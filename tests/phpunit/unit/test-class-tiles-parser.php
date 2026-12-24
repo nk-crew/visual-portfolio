@@ -12,7 +12,7 @@ class ClassTilesParser extends WP_UnitTestCase {
 	/**
 	 * Every tiles preset the legacy layout ships.
 	 *
-	 * Copied out of the `tiles_selector` control in `classes/class-admin.php`.
+	 * Copied out of the `tiles_selector` control in `classes/class-classic-controls.php`.
 	 * The block layout and the legacy layout have to read the same notation the
 	 * same way, and a preset that stops parsing is a gallery that stops looking
 	 * like the picture the user picked it from.

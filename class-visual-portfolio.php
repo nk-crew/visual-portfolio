@@ -485,6 +485,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 			require_once $this->plugin_path . 'classes/class-saved-layouts-library.php';
 			require_once $this->plugin_path . 'classes/class-custom-post-meta.php';
 			require_once $this->plugin_path . 'classes/class-admin.php';
+			require_once $this->plugin_path . 'classes/class-classic-controls.php';
 			require_once $this->plugin_path . 'classes/class-controls.php';
 			require_once $this->plugin_path . 'classes/class-supported-themes.php';
 			require_once $this->plugin_path . 'classes/class-archive-mapping.php';

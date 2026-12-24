@@ -103,12 +103,6 @@ parameters:
 			path: classes/3rd/plugins/class-wpml.php
 
 		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: classes/class-admin.php
-
-		-
 			message: '#^Action callback returns array but should not return anything\.$#'
 			identifier: return.void
 			count: 1
@@ -197,6 +191,12 @@ parameters:
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 5
 			path: classes/class-breakpoints.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: classes/class-classic-controls.php
 
 		-
 			message: '#^Variable \$registered_data in isset\(\) always exists and is not nullable\.$#'
