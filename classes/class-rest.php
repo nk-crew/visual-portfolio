@@ -193,7 +193,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
 		$max_pages = Visual_Portfolio_Get::calculate_max_pages(
-			Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params )
+			Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true )
 		);
 
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
