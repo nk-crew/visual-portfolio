@@ -15,9 +15,11 @@ parameters:
 	treatPhpDocTypesAsCertain: false
 	tmpDir: .cache/phpstan
 	ignoreErrors:
-		# include_template() passes the variables of a template, and its comments name them first.
+		# include_template() passes the variables of a template.
 		-
-			identifiers:
-				- variable.undefined
-				- phpDoc.parseError
+			message: '#^Variable \$(args|opts) might not be defined\.$#'
+			path: templates/*
+		# Comments of the templates name the variable before its type.
+		-
+			identifier: phpDoc.parseError
 			path: templates/*
