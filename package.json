@@ -21,6 +21,7 @@
 		"bump:prerelease": "gulp bump --type prerelease",
 		"zip": "pnpm run build:prod",
 		"test:package": "node --test tests/package/archive.test.js",
+		"test:js": "node --test tests/js/*.test.mjs",
 		"wp-env": "nk-wp-env",
 		"preenv:start": "pnpm run build:if-needed",
 		"env:start": "nk-wp-env start",

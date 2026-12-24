@@ -104,6 +104,7 @@ jobs:
         with:
           composer: 'false'
       - run: pnpm run lint
+      - run: pnpm run test:js
 
   phpcs:
     name: PHP coding standards
