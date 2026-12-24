@@ -377,11 +377,27 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 
 		/**
 		 * Deactivation Hook
+		 *
+		 * @param bool $network_wide Whether the plugin is deactivated for the whole network.
 		 */
-		public function deactivation_hook() {
+		public function deactivation_hook( $network_wide = false ) {
 			// Sometimes users can't access projects.
 			// As a workaround user may deactivate and activate the plugin to resolve this problem.
 			update_option( 'visual_portfolio_updated_caps', '' );
+
+			if ( $network_wide && is_multisite() ) {
+				$sites = get_sites(
+					array(
+						'fields'     => 'ids',
+						'network_id' => get_current_network_id(),
+						'number'     => 0,
+					)
+				);
+
+				foreach ( $sites as $site ) {
+					update_blog_option( $site, 'visual_portfolio_updated_caps', '' );
+				}
+			}
 
 			$this->flush_rewrite_rules();
 		}
