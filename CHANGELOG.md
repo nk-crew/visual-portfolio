@@ -2,6 +2,73 @@
 
 All notable changes to this project will be documented in this file.
 
+= 4.0.1 - Dec 24, 2026 =
+
+* added quick settings to new Gallery Loops. A click selects the whole gallery, and the sidebar holds the images or source, layout, filters, sort, pagination, click action, lightbox captions and protection. Edit pattern still opens every block. Existing galleries keep working as before
+* improved Elementor and WPBakery:
+  * added creating and editing a Saved Layout from the page builder
+  * added gallery covers to the Saved Layout pickers
+  * added pages built with Elementor to the usage count of a Saved Layout
+  * fixed Gallery Loops on Elementor pages losing rounded corners, Cover images and the shape of carousel thumbnails, and overlapping the content below on phones
+* fixed galleries added with a shortcode in the Divi 5 Code module staying blank in the Visual Builder
+* improved Gallery Loop:
+  * added Gallery Item Index, a block that shows the number of an item apart from its title
+  * added separate gaps between columns and rows to Block spacing
+  * added Link color to the Gallery Filter, Sort and Pagination blocks
+  * changed switching to masonry to clear the aspect ratio of the images, so each item keeps its own shape
+  * changed Offset, Items per page and the large gallery warning to appear only when they apply
+  * changed the editor to say when items could not be loaded and to show the placeholder for items without an image
+  * changed the editor preview to reload once after you add a gallery instead of up to five times
+  * fixed posts appearing twice or going missing between pages when they share a date, title or other sort value
+  * fixed Manual Selection without posts showing every post and page of the site
+  * fixed the Blog Roll, Posts Cards and Paged Posts Grid patterns showing projects instead of posts
+  * fixed the current item of a Fill filter looking like the others when the items have a background
+  * fixed Filter Taxonomies skipping a taxonomy written after a comma and a space
+  * fixed converting a Gallery block losing Enlarge on click
+  * fixed the carousel progress bar not filling at the last slide and marquee carousels stopping while the page scrolls
+  * fixed extra space around titles on Cover items and dark category links on the hover overlay of two patterns
+* improved the lightbox:
+  * fixed the lightbox opening without styles, and albums showing captions of the previous page, after moving to another page of a gallery
+  * fixed albums showing the cover photo while another photo loads, and closing into the title instead of the cover
+  * fixed unlisted Vimeo videos not playing, and a video starting at the time of another video on the page
+  * fixed the page behind the lightbox moving when you close it on the last slide
+  * fixed buttons taking the styles of the Hello Elementor theme
+* improved speed: galleries lay out far fewer times while their images load, and galleries and carousels off the screen no longer keep the page busy
+* fixed Rank Math and All in One SEO letting search engines index filtered, sorted and later pages of a gallery
+* fixed images of galleries that visitors cannot see appearing in the sitemap
+* fixed old project links after the portfolio address changes. They now lead to the project
+* fixed the Portfolio Manager and Portfolio Author roles not being able to manage project categories and tags
+* fixed an imported Saved Layout showing a different image with the same ID, and a copy of a draft Saved Layout being published
+* fixed the filter and sort shortcodes showing empty controls for a Saved Layout built from blocks
+* fixed the Legacy block: the setup wizard now applies the defaults for image galleries, and an empty end-of-list text no longer leaves an empty row
+* fixed Lazy Loading Excludes using only its last line
+* fixed the styles for Twenty Fifteen, Airtifact and BeTheme not loading
+* fixed the Abilities API answering status 500 instead of 400 to a request it refuses
+* **Pro:**
+* added Search, Year and Author filters to the quick settings of Gallery Loop
+* improved speed: about 30 fewer database queries on every page of the site
+* improved Photo Proofing:
+  * changed uploads to send at most three photos at once
+  * fixed a gallery staying closed for the client after its email failed
+  * fixed Reset to Creating sending the client another email
+  * fixed a minimum selection above the maximum leaving nothing the client could send
+  * fixed the gallery actions showing before the client unlocks the gallery
+* improved social feeds:
+  * fixed Gallery Loop opening the social network instead of the lightbox
+  * fixed working accounts shown as Not connected, and Instagram accounts that could not reconnect
+  * fixed Purge Cache bringing back posts you excluded
+  * fixed Unsplash errors showing on the page to visitors
+* improved the Tilt effect: the zoom is smooth while the page scrolls, and cards follow a pointer that does not move
+* fixed right-click protection missing images under a Cover or an overlay, and links opened in a new tab
+* fixed filters by a field with several values, such as ACF Checkbox, showing its stored form
+* fixed Instagram and Facebook reels not opening in the lightbox, and .ogg and .webm audio opening as video
+* fixed Quick View changing the address of a post in the shared link
+* fixed the search shortcode ignoring its placeholder and searching the wrong layout on translated pages
+* fixed breakpoints set by a theme not applying
+* fixed the Folio style ignoring Block spacing, and the Focus style not animating on Cover images
+* fixed the video poster showing at rounded corners after the video starts
+* security: hid Photo Proofing data from public REST API responses, and kept proofing galleries out of site search and sitemaps
+
 = 4.0.0 - Dec 13, 2026 =
 
 * made Gallery Loop the main block for new galleries on WordPress 7.1 and later
