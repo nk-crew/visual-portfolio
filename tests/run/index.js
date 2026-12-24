@@ -169,22 +169,23 @@ async function runAll() {
 		const checks = await Promise.all([
 			runQuietly('Release build', 'pnpm', ['run', 'build:prod']),
 			runQuietly('Lint', 'pnpm', ['run', 'lint']),
-			// In a container, because the host may have another PHP or none.
-			run.phpunit.then(([{ args }]) =>
-				runQuietly('PHP coding standards', 'docker', [
-					...args,
-					'vendor/bin/phpcs',
-				])
-			),
-			run.phpunit.then(([{ args }]) =>
-				runQuietly('PHPStan', 'docker', [
+			// In a container, because the host may have another PHP or none. One
+			// after the other, because they share the name of the container.
+			run.phpunit.then(async ([{ args }]) => {
+				const standards = await runQuietly(
+					'PHP coding standards',
+					'docker',
+					[...args, 'vendor/bin/phpcs']
+				);
+				const analysis = await runQuietly('PHPStan', 'docker', [
 					...args,
 					'vendor/bin/phpstan',
 					'analyse',
 					'--memory-limit=2G',
 					'--no-progress',
-				])
-			),
+				]);
+				return standards && analysis;
+			}),
 		]);
 		// The tests load the assets of the build.
 		if (checks[0]) {

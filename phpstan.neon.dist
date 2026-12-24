@@ -8,8 +8,16 @@ parameters:
 		- uninstall.php
 		- classes
 		- gutenberg
+		- templates
 	excludePaths:
 		# Extends a class of Elementor, which is not a dependency.
 		- classes/3rd/plugins/class-elementor-widget.php
 	treatPhpDocTypesAsCertain: false
 	tmpDir: .cache/phpstan
+	ignoreErrors:
+		# include_template() passes the variables of a template, and its comments name them first.
+		-
+			identifiers:
+				- variable.undefined
+				- phpDoc.parseError
+			path: templates/*
