@@ -1,0 +1,33 @@
+{
+	"baseQuery.perPage": { "option": "items_count" },
+	"baseQuery.maxPagesLimit": { "option": "max_pages", "loopOnly": "number" },
+	"postsQuery.source": { "option": "posts_source" },
+	"postsQuery.postTypesSet": { "option": "post_types_set" },
+	"postsQuery.ids": { "option": "posts_ids" },
+	"postsQuery.excludeIds": { "option": "posts_excluded_ids" },
+	"postsQuery.order": { "option": "posts_order_direction" },
+	"postsQuery.orderBy": { "option": "posts_order_by" },
+	"postsQuery.offset": { "option": "posts_offset" },
+	"postsQuery.taxonomies": { "option": "posts_taxonomies" },
+	"postsQuery.taxonomiesRelation": { "option": "posts_taxonomies_relation" },
+	"postsQuery.avoidDuplicates": { "option": "posts_avoid_duplicate_posts" },
+	"postsQuery.excludeCurrent": {
+		"option": "posts_exclude_current",
+		"loopOnly": "boolean"
+	},
+	"postsQuery.keyword": { "option": "posts_keyword", "loopOnly": "text" },
+	"postsQuery.sticky": { "option": "posts_sticky", "loopOnly": "text" },
+	"postsQuery.authors": { "option": "posts_authors", "loopOnly": "ids" },
+	"postsQuery.formats": { "option": "posts_formats", "loopOnly": "slugs" },
+	"postsQuery.excludeTaxonomies": {
+		"option": "posts_excluded_taxonomies",
+		"loopOnly": "ids"
+	},
+	"postsQuery.customQuery": { "option": "posts_custom_query" },
+	"imagesQuery.images": { "option": "images" },
+	"imagesQuery.categories": { "option": "image_categories" },
+	"imagesQuery.orderBy": { "option": "images_order_by" },
+	"imagesQuery.order": { "option": "images_order_direction" },
+	"imagesQuery.titlesSource": { "option": "images_titles_source" },
+	"imagesQuery.descriptionsSource": { "option": "images_descriptions_source" }
+}

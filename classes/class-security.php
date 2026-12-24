@@ -783,6 +783,14 @@ class Visual_Portfolio_Security {
 	 * @return array
 	 */
 	public static function get_loop_only_options() {
+		$options = array();
+
+		foreach ( Visual_Portfolio_Convert_Attributes::get_settings() as $setting ) {
+			if ( isset( $setting['loopOnly'] ) ) {
+				$options[ $setting['option'] ] = $setting['loopOnly'];
+			}
+		}
+
 		/**
 		 * Options a loop carries that no legacy control registers.
 		 *
@@ -793,18 +801,7 @@ class Visual_Portfolio_Security {
 		 *
 		 * @param array $options Option name to sanitizer type.
 		 */
-		return apply_filters(
-			'vpf_loop_only_options',
-			array(
-				'posts_keyword'             => 'text',
-				'posts_exclude_current'     => 'boolean',
-				'posts_sticky'              => 'text',
-				'posts_authors'             => 'ids',
-				'posts_formats'             => 'slugs',
-				'posts_excluded_taxonomies' => 'ids',
-				'max_pages'                 => 'number',
-			)
-		);
+		return apply_filters( 'vpf_loop_only_options', $options );
 	}
 
 	/**
@@ -837,48 +834,34 @@ class Visual_Portfolio_Security {
 	 */
 	private static function get_allowed_params_config() {
 		$config = array(
-			'align'                       => 'string',
-			'anchor'                      => 'string',
-			'block_id'                    => 'string',
-			'className'                   => 'string',
+			'align'                 => 'string',
+			'anchor'                => 'string',
+			'block_id'              => 'string',
+			'className'             => 'string',
 			// Modern attributes.
-			'queryType'                   => array( 'string', '' ),
-			'baseQuery'                   => array( 'array', array() ),
-			'postsQuery'                  => array( 'array', array() ),
-			'imagesQuery'                 => array( 'array', array() ),
+			'queryType'             => array( 'string', '' ),
+			'baseQuery'             => array( 'array', array() ),
+			'postsQuery'            => array( 'array', array() ),
+			'imagesQuery'           => array( 'array', array() ),
 			// Legacy attributes.
-			'content_source'              => array( 'string', '' ),
-			'custom_css'                  => array( 'string', '' ),
-			'image_categories'            => array( 'array', array() ),
-			'images'                      => array( 'array', array() ),
-			'images_descriptions_source'  => array( 'string', 'custom' ),
-			'images_order_by'             => array( 'string', 'default' ),
-			'images_order_direction'      => array( 'string', 'asc' ),
-			'images_titles_source'        => array( 'string', 'custom' ),
-			'items_count'                 => array( 'number', 6 ),
-			'max_pages'                   => array( 'number', 0 ),
-			'post_types_set'              => array( 'array', array( 'post' ) ),
-			'posts_avoid_duplicate_posts' => array( 'boolean', false ),
-			'posts_custom_query'          => array( 'string', '' ),
-			'posts_exclude_current'       => array( 'boolean', false ),
-			'posts_keyword'               => array( 'string', '' ),
-			'posts_sticky'                => array( 'string', '' ),
-			'posts_authors'               => array( 'array', array() ),
-			'posts_formats'               => array( 'array', array() ),
-			'posts_excluded_taxonomies'   => array( 'array', array() ),
-			'posts_excluded_ids'          => array( 'array', array() ),
-			'posts_ids'                   => array( 'array', array() ),
-			'posts_offset'                => 'number',
-			'posts_order_by'              => array( 'string', 'post_date' ),
-			'posts_order_direction'       => array( 'string', 'desc' ),
-			'posts_source'                => array( 'string', 'portfolio' ),
-			'posts_taxonomies'            => array( 'array', array() ),
-			'posts_taxonomies_relation'   => array( 'string', 'or' ),
-			'preview_image_example'       => array( 'string', '' ),
-			'setup_wizard'                => array( 'string', '' ),
-			'sort'                        => array( 'string', 'dropdown' ),
-			'stretch'                     => array( 'boolean', false ),
+			'content_source'        => array( 'string', '' ),
+			'custom_css'            => array( 'string', '' ),
+			'preview_image_example' => array( 'string', '' ),
+			'setup_wizard'          => array( 'string', '' ),
+			'sort'                  => array( 'string', 'dropdown' ),
+			'stretch'               => array( 'boolean', false ),
 		);
+
+		$types = array(
+			'array'   => 'array',
+			'boolean' => 'boolean',
+			'integer' => 'number',
+			'string'  => 'string',
+		);
+
+		foreach ( Visual_Portfolio_Convert_Attributes::get_settings() as $setting ) {
+			$config[ $setting['option'] ] = array( $types[ gettype( $setting['default'] ) ], $setting['default'] );
+		}
 
 		/**
 		 * Filter the allow-list of options `calculate_max_pages()` may receive.

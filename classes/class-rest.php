@@ -260,36 +260,17 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * @return array Allowed option names, by content source.
 	 */
 	private function get_loop_source_configs( $params ) {
+		$options = array();
+
+		foreach ( Visual_Portfolio_Convert_Attributes::get_settings() as $path => $setting ) {
+			$options[ strtok( $path, '.' ) ][] = $setting['option'];
+		}
+
 		return apply_filters(
 			'vpf_rest_loop_items_source_configs',
 			array(
-				'post-based' => array(
-					'posts_source',
-					'post_types_set',
-					'posts_ids',
-					'posts_excluded_ids',
-					'posts_offset',
-					'posts_taxonomies',
-					'posts_taxonomies_relation',
-					'posts_order_by',
-					'posts_order_direction',
-					'posts_avoid_duplicate_posts',
-					'posts_exclude_current',
-					'posts_keyword',
-					'posts_sticky',
-					'posts_authors',
-					'posts_formats',
-					'posts_excluded_taxonomies',
-					'posts_custom_query',
-				),
-				'images' => array(
-					'images',
-					'image_categories',
-					'images_titles_source',
-					'images_descriptions_source',
-					'images_order_by',
-					'images_order_direction',
-				),
+				'post-based' => $options['postsQuery'],
+				'images'     => $options['imagesQuery'],
 			),
 			$params
 		);

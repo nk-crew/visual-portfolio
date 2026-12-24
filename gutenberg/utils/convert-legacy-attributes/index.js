@@ -1,43 +1,14 @@
 import { select } from '@wordpress/data';
 
+import metadata from '../../blocks/loop/block.json';
 import { LOOP_SOURCES_STORE } from '../../store/loop-sources';
+import settings from './settings.json';
 
-// Attribute mapping configurations
-const ATTRIBUTE_MAPPINGS = {
-	// Direct mappings (modern.key -> legacy.key)
-	direct: {
-		queryType: 'content_source',
-		blockId: 'block_id',
-	},
-
-	// Nested mappings (modern.parent.child -> legacy.key)
-	nested: {
-		'baseQuery.perPage': 'items_count',
-		'postsQuery.source': 'posts_source',
-		'postsQuery.postTypesSet': 'post_types_set',
-		'postsQuery.ids': 'posts_ids',
-		'postsQuery.excludeIds': 'posts_excluded_ids',
-		'postsQuery.order': 'posts_order_direction',
-		'postsQuery.orderBy': 'posts_order_by',
-		'postsQuery.offset': 'posts_offset',
-		'postsQuery.taxonomies': 'posts_taxonomies',
-		'postsQuery.taxonomiesRelation': 'posts_taxonomies_relation',
-		'postsQuery.avoidDuplicates': 'posts_avoid_duplicate_posts',
-		'postsQuery.excludeCurrent': 'posts_exclude_current',
-		'postsQuery.keyword': 'posts_keyword',
-		'postsQuery.sticky': 'posts_sticky',
-		'postsQuery.authors': 'posts_authors',
-		'postsQuery.formats': 'posts_formats',
-		'postsQuery.excludeTaxonomies': 'posts_excluded_taxonomies',
-		'baseQuery.maxPagesLimit': 'max_pages',
-		'postsQuery.customQuery': 'posts_custom_query',
-		'imagesQuery.images': 'images',
-		'imagesQuery.categories': 'image_categories',
-		'imagesQuery.orderBy': 'images_order_by',
-		'imagesQuery.order': 'images_order_direction',
-		'imagesQuery.titlesSource': 'images_titles_source',
-		'imagesQuery.descriptionsSource': 'images_descriptions_source',
-	},
+// Attributes with a legacy option of their own. `settings.json` maps the ones
+// inside the query groups, for this file and for the PHP twin.
+const DIRECT_MAPPINGS = {
+	queryType: 'content_source',
+	blockId: 'block_id',
 };
 
 // Value transformations for attributes that need different values
@@ -56,35 +27,18 @@ const VALUE_TRANSFORMATIONS = {
 	},
 };
 
-// Default structures for modern attributes
-const MODERN_DEFAULTS = {
-	baseQuery: {
-		perPage: 6,
-		maxPages: 1,
-	},
-	postsQuery: {
-		source: 'portfolio',
-		postTypesSet: ['post'],
-		ids: [],
-		excludeIds: [],
-		order: 'desc',
-		orderBy: 'post_date',
-		offset: 0,
-		taxonomies: [],
-		taxonomiesRelation: 'or',
-		avoidDuplicates: false,
-		customQuery: '',
-	},
-	imagesQuery: {
-		images: [],
-		categories: [],
-		orderBy: 'default',
-		order: 'asc',
-		titlesSource: 'custom',
-		descriptionsSource: 'custom',
-	},
-	sourceQuery: {},
-};
+// Default structures for modern attributes, without the settings no legacy
+// control has: an absent one of those stays absent.
+const MODERN_DEFAULTS = Object.fromEntries(
+	['baseQuery', 'postsQuery', 'imagesQuery', 'sourceQuery'].map((group) => [
+		group,
+		Object.fromEntries(
+			Object.entries(metadata.attributes[group].default).filter(
+				([name]) => !settings[`${group}.${name}`]?.loopOnly
+			)
+		),
+	])
+);
 
 // Helper functions
 function getNestedValue(obj, path) {
@@ -133,33 +87,28 @@ function convertModernToLegacy(modernAttributes, includeDefaults = false) {
 	}
 
 	// Handle direct mappings
-	Object.entries(ATTRIBUTE_MAPPINGS.direct).forEach(
-		([modernKey, legacyKey]) => {
-			if (attributesToConvert[modernKey] !== undefined) {
-				let value = attributesToConvert[modernKey];
+	Object.entries(DIRECT_MAPPINGS).forEach(([modernKey, legacyKey]) => {
+		if (attributesToConvert[modernKey] !== undefined) {
+			let value = attributesToConvert[modernKey];
 
-				// Apply value transformation if needed
-				if (VALUE_TRANSFORMATIONS.modernToLegacy[modernKey]) {
-					value =
-						VALUE_TRANSFORMATIONS.modernToLegacy[modernKey][
-							value
-						] || value;
-				}
-
-				legacy[legacyKey] = value;
+			// Apply value transformation if needed
+			if (VALUE_TRANSFORMATIONS.modernToLegacy[modernKey]) {
+				value =
+					VALUE_TRANSFORMATIONS.modernToLegacy[modernKey][value] ||
+					value;
 			}
+
+			legacy[legacyKey] = value;
 		}
-	);
+	});
 
 	// Handle nested mappings
-	Object.entries(ATTRIBUTE_MAPPINGS.nested).forEach(
-		([modernPath, legacyKey]) => {
-			const value = getNestedValue(attributesToConvert, modernPath);
-			if (value !== undefined) {
-				legacy[legacyKey] = value;
-			}
+	Object.entries(settings).forEach(([modernPath, { option }]) => {
+		const value = getNestedValue(attributesToConvert, modernPath);
+		if (value !== undefined) {
+			legacy[option] = value;
 		}
-	);
+	});
 
 	// The JS twin of the `vpf_convert_loop_source_attributes` PHP filter: a
 	// third-party source keeps its settings in the free-form `sourceQuery`, and
@@ -196,32 +145,27 @@ function convertLegacyToModern(legacyAttributes, includeDefaults = false) {
 	}
 
 	// Handle direct mappings (reverse)
-	Object.entries(ATTRIBUTE_MAPPINGS.direct).forEach(
-		([modernKey, legacyKey]) => {
-			if (legacyAttributes[legacyKey] !== undefined) {
-				let value = legacyAttributes[legacyKey];
+	Object.entries(DIRECT_MAPPINGS).forEach(([modernKey, legacyKey]) => {
+		if (legacyAttributes[legacyKey] !== undefined) {
+			let value = legacyAttributes[legacyKey];
 
-				// Apply value transformation if needed
-				if (VALUE_TRANSFORMATIONS.legacyToModern[legacyKey]) {
-					value =
-						VALUE_TRANSFORMATIONS.legacyToModern[legacyKey][
-							value
-						] || value;
-				}
-
-				modern[modernKey] = value;
+			// Apply value transformation if needed
+			if (VALUE_TRANSFORMATIONS.legacyToModern[legacyKey]) {
+				value =
+					VALUE_TRANSFORMATIONS.legacyToModern[legacyKey][value] ||
+					value;
 			}
+
+			modern[modernKey] = value;
 		}
-	);
+	});
 
 	// Handle nested mappings (reverse)
-	Object.entries(ATTRIBUTE_MAPPINGS.nested).forEach(
-		([modernPath, legacyKey]) => {
-			if (legacyAttributes[legacyKey] !== undefined) {
-				setNestedValue(modern, modernPath, legacyAttributes[legacyKey]);
-			}
+	Object.entries(settings).forEach(([modernPath, { option }]) => {
+		if (legacyAttributes[option] !== undefined) {
+			setNestedValue(modern, modernPath, legacyAttributes[option]);
 		}
-	);
+	});
 
 	return modern;
 }
