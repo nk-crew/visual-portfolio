@@ -16,6 +16,7 @@ overrides:
 # Each of these ships what it needs prebuilt; its install script only checks the
 # binary or rebuilds it from source, and core-js prints a funding notice.
 allowBuilds:
+  '@swc/core': false
   '@parcel/watcher': false
   core-js: false
   core-js-pure: false
