@@ -2104,6 +2104,17 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		await page.mouse.up();
 
 		await expect(page.locator(POPUP)).toHaveCount(0);
+		// A click within 100 ms of the last movement only stops the carousel.
+		await page.locator(LIST).evaluate(
+			(list) =>
+				new Promise((resolve) => {
+					let timer = setTimeout(resolve, 200);
+					list.addEventListener('scroll', () => {
+						clearTimeout(timer);
+						timer = setTimeout(resolve, 200);
+					});
+				})
+		);
 		await page.locator(TRIGGER).nth(1).click();
 		await expect(page.locator(POPUP)).toBeVisible();
 	});
