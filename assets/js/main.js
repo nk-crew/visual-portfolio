@@ -982,10 +982,11 @@ const throttledInit = throttle(
 );
 if (window.MutationObserver) {
 	new window.MutationObserver((records) => {
-		// Only an added element can bring a new gallery, not a text change.
+		// A text change brings no new gallery. A removed element counts: a
+		// loader can leave the page after the gallery behind it is ready.
 		if (
-			records.some(({ addedNodes }) =>
-				Array.from(addedNodes).some(
+			records.some(({ addedNodes, removedNodes }) =>
+				[...addedNodes, ...removedNodes].some(
 					({ nodeType }) => nodeType === window.Node.ELEMENT_NODE
 				)
 			)

@@ -1746,8 +1746,9 @@ function initAutoplay(list) {
 			);
 
 			// The script that took it may ease to its stop, so it keeps its
-			// frames for a moment after it leaves the screen.
-			away = offscreen ? away + step : 0;
+			// frames for a moment after it leaves the screen. A long frame
+			// counts as a short one, since the script eases by no more in it.
+			away = offscreen ? away + Math.min(step, 100) : 0;
 
 			if (away > TAKEN_AWAY) {
 				sleep();

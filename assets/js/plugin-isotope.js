@@ -204,7 +204,10 @@ $doc.on('init.vpf', (event, self) => {
 
 // Images Loaded.
 $doc.on('imagesLoaded.vpf', (event, self) => {
-	if (event.namespace !== 'vpf') {
+	if (
+		event.namespace !== 'vpf' ||
+		!SUPPORTED_LAYOUTS.includes(self.options.layout)
+	) {
 		return;
 	}
 
