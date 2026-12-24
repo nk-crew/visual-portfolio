@@ -49,7 +49,7 @@ included, is the user's call: ask before building it.
 
 | Task                       | Command                                                            | Time in an orb                               |
 | -------------------------- | ------------------------------------------------------------------ | -------------------------------------------- |
-| Before focused tests       | `pnpm run build:if-needed`                                         | under 1 s when built, 15–25 s when it builds |
+| Before focused tests       | `pnpm run build:if-needed`                                         | under 1 s when built, 5–10 s when it builds  |
 | Lint JS + CSS              | `pnpm run lint`                                                    | 2 s                                          |
 | PHP coding standards       | `pnpm run check:phpcs`                                             | 1–2 s                                        |
 | Focused PHPUnit            | `pnpm run check:phpunit --filter ClassBlockBindings`               | 5–15 s, 1 min when Docker builds its images  |

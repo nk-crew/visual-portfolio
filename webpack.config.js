@@ -1,4 +1,5 @@
 const { writeFileSync } = require('node:fs');
+const breakLongLines = require('./build-tools/break-long-lines');
 const scopeSwiperCss = require('./build-tools/scope-swiper-css');
 const vendorFiles = require('./build-tools/vendor-files');
 /**
@@ -452,14 +453,30 @@ function shouldIgnoreQuietWarning(warning) {
 	);
 }
 
+async function minify(...args) {
+	const result = await TerserPlugin.swcMinify(...args);
+
+	// SWC accepts Terser's `max_line_len`, but ignores it.
+	if (result.code) {
+		result.code = breakLongLines(result.code, MAX_MINIFIED_LINE_LENGTH);
+	}
+
+	return result;
+}
+
 function createProductionMinimizers() {
 	return [
 		new TerserPlugin({
-			parallel: true,
+			minify,
+			// SWC runs in threads of its own.
+			parallel: false,
 			terserOptions: {
+				// Keeps SWC from adding syntax that Babel compiled away. The
+				// default follows the browserslist and turns `catch (e) {}`
+				// into `catch {}`.
+				ecma: 5,
 				format: {
-					comments: /translators:/i,
-					max_line_len: MAX_MINIFIED_LINE_LENGTH,
+					comments: { regex: '[Tt]ranslators:' },
 				},
 				compress: {
 					passes: 2,
@@ -471,107 +488,6 @@ function createProductionMinimizers() {
 			extractComments: false,
 		}),
 	];
-}
-
-function wrapLongMinifiedLines(source, maxLineLength) {
-	return source
-		.split('\n')
-		.map((line) => {
-			if (line.length <= maxLineLength) {
-				return line;
-			}
-
-			const parts = [];
-			let start = 0;
-
-			while (line.length - start > maxLineLength) {
-				const windowEnd = start + maxLineLength;
-				const lastSemi = line.lastIndexOf(';', windowEnd - 1);
-
-				if (lastSemi >= start) {
-					parts.push(line.slice(start, lastSemi + 1));
-					start = lastSemi + 1;
-					continue;
-				}
-
-				// No semicolon in the window: break at the next one, or hard-split.
-				const nextSemi = line.indexOf(';', windowEnd);
-
-				if (nextSemi === -1) {
-					parts.push(line.slice(start, windowEnd));
-					start = windowEnd;
-				} else {
-					parts.push(line.slice(start, nextSemi + 1));
-					start = nextSemi + 1;
-				}
-			}
-
-			if (start < line.length) {
-				parts.push(line.slice(start));
-			}
-
-			return parts.join('\n');
-		})
-		.join('\n');
-}
-
-class WrapLongMinifiedLinesPlugin {
-	constructor(options = {}) {
-		this.maxLineLength = options.maxLineLength || MAX_MINIFIED_LINE_LENGTH;
-		this.test = options.test || /\.js$/;
-		// Run after file-loader / asset modules have emitted Ace workers.
-		this.stageName = options.stageName || 'PROCESS_ASSETS_STAGE_REPORT';
-	}
-
-	apply(compiler) {
-		compiler.hooks.thisCompilation.tap(
-			'WrapLongMinifiedLinesPlugin',
-			(compilation) => {
-				const stage =
-					compilation[this.stageName] ??
-					compilation.PROCESS_ASSETS_STAGE_REPORT;
-
-				compilation.hooks.processAssets.tap(
-					{
-						name: 'WrapLongMinifiedLinesPlugin',
-						stage,
-					},
-					(assets) => {
-						const { RawSource } = compiler.webpack.sources;
-
-						Object.keys(assets).forEach((assetName) => {
-							if (!this.test.test(assetName)) {
-								return;
-							}
-
-							const source = assets[assetName]
-								.source()
-								.toString();
-							const hasLongLine = source
-								.split('\n')
-								.some(
-									(line) => line.length > this.maxLineLength
-								);
-
-							if (!hasLongLine) {
-								return;
-							}
-
-							compilation.updateAsset(
-								assetName,
-								new RawSource(
-									wrapLongMinifiedLines(
-										source,
-										this.maxLineLength
-									)
-								)
-							);
-						});
-					}
-				);
-			}
-		);
-	}
 }
 
 const entryAssetsJsModule = createEntries(JS_MODULE_ENTRY_PATTERNS, '.js');
@@ -737,13 +653,7 @@ const newConfig = {
 };
 
 if (isProduction) {
-	newConfig.plugins = [
-		new RemoveEmptyScriptsPlugin(),
-		new WrapLongMinifiedLinesPlugin({
-			test: /gutenberg\/.*\.js$/,
-		}),
-		...newConfig.plugins,
-	];
+	newConfig.plugins = [new RemoveEmptyScriptsPlugin(), ...newConfig.plugins];
 }
 
 if (!isProduction) {
