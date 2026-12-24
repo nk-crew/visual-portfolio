@@ -319,6 +319,17 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 		 * @return void
 		 */
 		public function run_deferred_rewrite_rules() {
+			// Every page reads these, and WordPress queries each one that is not set.
+			if ( ! wp_using_ext_object_cache() ) {
+				wp_prime_option_caches(
+					array(
+						'_transient_vp_flush_rewrite_rules',
+						'_transient_timeout_vp_flush_rewrite_rules',
+						'vpf_previous_portfolio_bases',
+					)
+				);
+			}
+
 			if ( get_transient( 'vp_flush_rewrite_rules' ) ) {
 				$this->flush_rewrite_rules();
 				delete_transient( 'vp_flush_rewrite_rules' );

@@ -134,6 +134,9 @@ $doc.on('extendClass.vpf', (event, VP) => {
 	 * Destroy Isotope
 	 */
 	VP.prototype.destroyIsotope = function () {
+		window.cancelAnimationFrame(this.imagesLayoutFrame);
+		this.imagesLayoutFrame = 0;
+
 		const isotope = this.$items_wrap.data('isotope');
 
 		if (isotope) {
@@ -201,13 +204,28 @@ $doc.on('init.vpf', (event, self) => {
 
 // Images Loaded.
 $doc.on('imagesLoaded.vpf', (event, self) => {
-	if (event.namespace !== 'vpf') {
+	if (
+		event.namespace !== 'vpf' ||
+		!SUPPORTED_LAYOUTS.includes(self.options.layout)
+	) {
 		return;
 	}
 
 	// sometimes on iOs images failed to calculate positions, so we need this imagesLoaded event.
 	// related issue: https://github.com/nk-crew/visual-portfolio/issues/55
-	self.initIsotope('layout');
+	//
+	// A hidden preview frame paints nothing and would never get the frame.
+	if (self.isPreview()) {
+		self.initIsotope('layout');
+		return;
+	}
+
+	// Each layout measures every item, and the event comes for every image, so
+	// all images loaded within a frame share one layout before it is painted.
+	self.imagesLayoutFrame ||= window.requestAnimationFrame(() => {
+		self.imagesLayoutFrame = 0;
+		self.initIsotope('layout');
+	});
 });
 
 // Destroy.

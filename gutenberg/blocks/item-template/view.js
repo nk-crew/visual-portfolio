@@ -124,6 +124,9 @@ const STEP_MEMORY = 700;
 // position is read again - long enough for the carousel to get there.
 const STEP_HOLD = 1200;
 
+// How long a taken autoplay off the screen goes on handing out its frames.
+const TAKEN_AWAY = 1000;
+
 const noop = () => {};
 
 const carousels = new WeakMap();
@@ -1669,6 +1672,8 @@ function initAutoplay(list) {
 	// visitor who scrolls back to it is owed the slide they left it on: the
 	// clock holds rather than turning back, like a pause.
 	let offscreen = true;
+	// How long a taken autoplay has been off the screen.
+	let away = 0;
 
 	// The slide the wait is being counted for. A wait belongs to a slide, not
 	// to the carousel, so it starts again whenever the carousel comes to be
@@ -1689,6 +1694,22 @@ function initAutoplay(list) {
 	const restart = () => {
 		elapsed = 0;
 		setProgress(0);
+	};
+
+	// A held clock asks for no frames. Whatever lets go of it wakes it.
+	const sleep = () => {
+		window.cancelAnimationFrame(raf);
+		raf = 0;
+	};
+	const wake = () => {
+		away = 0;
+
+		if (!raf) {
+			raf = window.requestAnimationFrame((now) => {
+				last = now;
+				tick(now);
+			});
+		}
 	};
 
 	const tick = (now) => {
@@ -1724,10 +1745,20 @@ function initAutoplay(list) {
 				})
 			);
 
+			// The script that took it may ease to its stop, so it keeps its
+			// frames for a moment after it leaves the screen. A long frame
+			// counts as a short one, since the script eases by no more in it.
+			away = offscreen ? away + Math.min(step, 100) : 0;
+
+			if (away > TAKEN_AWAY) {
+				sleep();
+			}
+
 			return;
 		}
 
 		if (held || offscreen || stopped.has(list)) {
+			sleep();
 			return;
 		}
 
@@ -1802,19 +1833,23 @@ function initAutoplay(list) {
 			!event.target.classList.contains(POINTER_FOCUS_CLASS)
 		) {
 			focusIn.add(event.currentTarget);
+			wake();
 		}
 	};
-	const onFocusOut = (event) => focusIn.delete(event.currentTarget);
+	const onFocusOut = (event) => {
+		focusIn.delete(event.currentTarget);
+		wake();
+	};
 	const hold = (event) => {
 		// A visitor pressing stop and a script asking for a hold are two
 		// different things, and they are written down separately: closing a
 		// lightbox releases its own hold and must not start a carousel the
 		// visitor stopped.
-		if ('visitor' === event.detail?.source) {
-			return;
+		if ('visitor' !== event.detail?.source) {
+			held = false === event.detail?.playing;
 		}
 
-		held = false === event.detail?.playing;
+		wake();
 	};
 
 	// Half of the frame on screen is the carousel in view: less than that
@@ -1827,6 +1862,7 @@ function initAutoplay(list) {
 			entries.forEach((entry) => {
 				offscreen = !entry.isIntersecting;
 			});
+			wake();
 		},
 		{ threshold: 0.5 }
 	);
@@ -1844,19 +1880,16 @@ function initAutoplay(list) {
 	const take = () => {
 		taken = isRepeating(list);
 		setProgress(0);
+		wake();
 	};
 
 	list.addEventListener(STEP_EVENT, restart);
 	list.addEventListener(AUTOPLAY_TAKE_EVENT, take);
 	syncAutoplay(list, root);
-
-	raf = window.requestAnimationFrame((now) => {
-		last = now;
-		tick(now);
-	});
+	wake();
 
 	return () => {
-		window.cancelAnimationFrame(raf);
+		sleep();
 		watcher.disconnect();
 		root.classList.remove(PLAYING_CLASS);
 		boxes.forEach((box) => {

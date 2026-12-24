@@ -22,71 +22,10 @@ function windowResizeEmit() {
 	}
 }
 
-const visibilityData = {};
-let shouldCheckVisibility = false;
-let checkVisibilityTimeout = false;
+// One event a frame, however many galleries show at once.
+const scheduleWindowResize = rafSchd(windowResizeEmit);
+
 let isFocusVisible = false;
-
-// fix portfolio inside Tabs and Accordions
-// check visibility by timer https://stackoverflow.com/questions/19669786/check-if-element-is-visible-in-dom/33456469
-//
-// https://github.com/nk-crew/visual-portfolio/issues/11
-// https://github.com/nk-crew/visual-portfolio/issues/113
-function checkVisibility() {
-	clearTimeout(checkVisibilityTimeout);
-
-	if (!shouldCheckVisibility) {
-		return;
-	}
-
-	const $items = $('.vp-portfolio__ready');
-
-	if ($items.length) {
-		let isVisibilityChanged = false;
-
-		$items.each(function () {
-			const { vpf } = this;
-
-			if (!vpf) {
-				return;
-			}
-
-			const currentState = visibilityData[vpf.uid] || 'none';
-
-			visibilityData[vpf.uid] =
-				this.offsetParent === null ? 'hidden' : 'visible';
-
-			// changed from hidden to visible.
-			if (
-				currentState === 'hidden' &&
-				visibilityData[vpf.uid] === 'visible'
-			) {
-				isVisibilityChanged = true;
-			}
-		});
-
-		// resize, if visibility changed.
-		if (isVisibilityChanged) {
-			windowResizeEmit();
-		}
-	} else {
-		shouldCheckVisibility = false;
-	}
-
-	// run again.
-	checkVisibilityTimeout = setTimeout(checkVisibility, 500);
-}
-
-// run check function only after portfolio inited.
-$(document).on('inited.vpf', (event) => {
-	if (event.namespace !== 'vpf') {
-		return;
-	}
-
-	shouldCheckVisibility = true;
-
-	checkVisibility();
-});
 
 /**
  * If the most recent user interaction was via the keyboard;
@@ -427,7 +366,10 @@ class VP {
 				.attr('id', `vp-style-${uid}`)
 				.appendTo('head');
 		}
-		$style.html(stylesString);
+		// The same text again would make the browser restyle the page.
+		if ($style.text() !== stylesString) {
+			$style.html(stylesString);
+		}
 
 		this.emitEvent('renderStyle', [stylesString, this.stylesList, $style]);
 	}
@@ -680,7 +622,22 @@ class VP {
 			self.initFjGallery?.('resize');
 		});
 
+		// Fix portfolio inside Tabs and Accordions: one that shows after it was
+		// hidden needs the resize it missed.
+		//
+		// https://github.com/nk-crew/visual-portfolio/issues/11
+		// https://github.com/nk-crew/visual-portfolio/issues/113
+		let isHidden = self.$item[0].offsetParent === null;
+
 		self.resizeObserver = new window.ResizeObserver(() => {
+			const wasHidden = isHidden;
+
+			isHidden = self.$item[0].offsetParent === null;
+
+			if (wasHidden && !isHidden) {
+				scheduleWindowResize();
+			}
+
 			const newWidth = self.$item[0].clientWidth;
 
 			if (newWidth && newWidth !== width) {
@@ -1024,13 +981,22 @@ const throttledInit = throttle(
 	})
 );
 if (window.MutationObserver) {
-	new window.MutationObserver(throttledInit).observe(
-		document.documentElement,
-		{
-			childList: true,
-			subtree: true,
+	new window.MutationObserver((records) => {
+		// A text change brings no new gallery. A removed element counts: a
+		// loader can leave the page after the gallery behind it is ready.
+		if (
+			records.some(({ addedNodes, removedNodes }) =>
+				[...addedNodes, ...removedNodes].some(
+					({ nodeType }) => nodeType === window.Node.ELEMENT_NODE
+				)
+			)
+		) {
+			throttledInit();
 		}
-	);
+	}).observe(document.documentElement, {
+		childList: true,
+		subtree: true,
+	});
 } else {
 	$(document).on('DOMContentLoaded DOMNodeInserted load', () => {
 		throttledInit();

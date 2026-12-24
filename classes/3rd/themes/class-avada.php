@@ -17,14 +17,14 @@ class Visual_Portfolio_3rd_Avada {
 	 * Visual_Portfolio_3rd_Avada constructor.
 	 */
 	public function __construct() {
-		if ( is_admin() ) {
+		// Important - Avada folder is in uppercase, this is not a mistake.
+		if ( is_admin() || 'Avada' !== get_template() ) {
 			return;
 		}
 
 		$avada_options = get_option( 'fusion_options' );
 
-		// Important - Avada folder is in uppercase, this is not a mistake.
-		if ( 'Avada' !== get_template() || ! isset( $avada_options['lazy_load'] ) || 'avada' !== $avada_options['lazy_load'] ) {
+		if ( ! isset( $avada_options['lazy_load'] ) || 'avada' !== $avada_options['lazy_load'] ) {
 			return;
 		}
 
