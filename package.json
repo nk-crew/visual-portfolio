@@ -60,7 +60,7 @@
 		"@babel/plugin-transform-react-jsx": "^7.29.17",
 		"@babel/preset-env": "^7.29.20",
 		"@biomejs/biome": "2.6.11",
-		"@nk-crew/plugin-toolkit": "^0.8.0",
+		"@nk-crew/plugin-toolkit": "^0.8.1",
 		"@playwright/test": "^1.66.1",
 		"@wordpress/api-fetch": "8.4.1",
 		"@wordpress/components": "45.2.1",
