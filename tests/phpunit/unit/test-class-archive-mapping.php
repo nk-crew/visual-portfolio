@@ -124,6 +124,48 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A new archive page gets its addresses even when other requests run during the save.
+	 *
+	 * @return void
+	 */
+	public function test_new_archive_page_flush_survives_requests_during_the_save() {
+		$request_time = $_SERVER['REQUEST_TIME_FLOAT'];
+		$request      = static function ( $started_at ) {
+			wp_cache_flush();
+			$_SERVER['REQUEST_TIME_FLOAT'] = $started_at;
+			visual_portfolio()->run_deferred_rewrite_rules();
+		};
+		// Uses up the flag behind the back of the saving request, whose cache still has it.
+		$during_save  = static function ( $value ) {
+			global $wpdb;
+			$wpdb->delete( $wpdb->options, array( 'option_name' => '_transient_vp_flush_rewrite_rules' ) );
+			return $value;
+		};
+
+		try {
+			// No archive page yet: this save picks the first one.
+			update_option( 'vp_general', array( 'register_portfolio_post_type' => 'on' ) );
+			update_option( '_vp_trying_to_add_archive_page', true );
+			$mapping = new Visual_Portfolio_Archive_Mapping();
+			$mapping->init();
+
+			$began_before_save = microtime( true );
+			add_filter( 'pre_update_option_vp_general', $during_save );
+			$page = Visual_Portfolio_Archive_Mapping::save_archive_page_option( self::factory()->post->create( array( 'post_type' => 'page' ) ) );
+			update_option( 'vp_general', array( 'portfolio_archive_page' => $page ) );
+
+			$request( $began_before_save );
+			$this->assertNotFalse( get_transient( 'vp_flush_rewrite_rules' ), 'A request with the old settings used up the flush.' );
+
+			$request( microtime( true ) );
+			$this->assertFalse( get_transient( 'vp_flush_rewrite_rules' ), 'The first request after the save did not flush.' );
+		} finally {
+			remove_filter( 'pre_update_option_vp_general', $during_save );
+			$_SERVER['REQUEST_TIME_FLOAT'] = $request_time;
+		}
+	}
+
+	/**
 	 * After the portfolio address changes, an old project link leads to the project,
 	 * not to an attachment of the same name.
 	 *
