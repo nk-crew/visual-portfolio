@@ -345,11 +345,11 @@ class Visual_Portfolio_Custom_Post_Type {
 		}
 
 		if ( $is_registered ) {
-			self::sync_roles_and_caps( true );
+			self::sync_roles_and_caps();
 			return;
 		}
 
-		self::sync_roles_without_portfolio( true );
+		self::sync_roles_without_portfolio();
 	}
 
 	/**
@@ -365,8 +365,9 @@ class Visual_Portfolio_Custom_Post_Type {
 
 		$check_string = self::get_updated_caps_check_string( true, visual_portfolio()->is_pro() );
 
+		self::restore_administrator_caps( array_merge( self::get_portfolio_caps(), self::get_lists_caps() ) );
+
 		if ( ! $force && get_option( 'visual_portfolio_updated_caps' ) === $check_string ) {
-			self::restore_administrator_caps( array_merge( self::get_portfolio_caps(), self::get_lists_caps() ) );
 			return;
 		}
 
@@ -450,8 +451,9 @@ class Visual_Portfolio_Custom_Post_Type {
 
 		$check_string = self::get_updated_caps_check_string( false, $is_pro );
 
+		self::restore_administrator_caps( array_merge( $is_pro ? self::get_portfolio_caps() : array(), self::get_lists_caps() ) );
+
 		if ( ! $force && get_option( 'visual_portfolio_updated_caps' ) === $check_string ) {
-			self::restore_administrator_caps( array_merge( $is_pro ? self::get_portfolio_caps() : array(), self::get_lists_caps() ) );
 			return;
 		}
 
@@ -637,7 +639,7 @@ class Visual_Portfolio_Custom_Post_Type {
 	}
 
 	/**
-	 * Add capability to the specified roles.
+	 * Add capability to the specified roles, except those a role editor denied it to.
 	 *
 	 * @param array  $role_names Role names.
 	 * @param string $capability Capability to add.
@@ -645,7 +647,9 @@ class Visual_Portfolio_Custom_Post_Type {
 	 */
 	private static function add_cap_to_roles( $role_names, $capability ) {
 		foreach ( self::get_roles_by_names( $role_names ) as $role ) {
-			$role->add_cap( $capability );
+			if ( ! isset( $role->capabilities[ $capability ] ) ) {
+				$role->add_cap( $capability );
+			}
 		}
 	}
 
