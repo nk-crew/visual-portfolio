@@ -12,7 +12,7 @@ const usedIds = {};
 const usedQueryIds = {};
 
 // Blocks that resolve their own options server-side and so need a stable id:
-// `Visual_Portfolio_Get::get_options()` refuses to resolve anything without one.
+// `Visual_Portfolio_Query::get_options()` refuses to resolve anything without one.
 const BLOCKS_WITH_ID = ['visual-portfolio/block', 'visual-portfolio/loop'];
 
 // Blocks that own a set of URL parameters and so need an id short enough to

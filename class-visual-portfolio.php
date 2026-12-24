@@ -412,6 +412,9 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 			require_once $this->plugin_path . 'classes/class-dashboard.php';
 			require_once $this->plugin_path . 'classes/class-images.php';
 			require_once $this->plugin_path . 'classes/class-rest.php';
+			require_once $this->plugin_path . 'classes/class-request.php';
+			require_once $this->plugin_path . 'classes/class-query.php';
+			require_once $this->plugin_path . 'classes/class-items.php';
 			require_once $this->plugin_path . 'classes/class-get-portfolio.php';
 			require_once $this->plugin_path . 'classes/class-saved-layouts.php';
 			require_once $this->plugin_path . 'classes/class-saved-layout-usage.php';

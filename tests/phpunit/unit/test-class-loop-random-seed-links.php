@@ -74,10 +74,10 @@ class ClassLoopRandomSeedLinks extends WP_UnitTestCase {
 		$_REQUEST = $params;
 
 		$state = array(
-			array( 'Visual_Portfolio_Get', 'loop_items_cache', array() ),
-			array( 'Visual_Portfolio_Get', 'used_posts', array() ),
-			array( 'Visual_Portfolio_Get', 'check_main_query', true ),
-			array( 'Visual_Portfolio_Get', 'rand_seed_session', false ),
+			array( 'Visual_Portfolio_Items', 'loop_items_cache', array() ),
+			array( 'Visual_Portfolio_Query', 'used_posts', array() ),
+			array( 'Visual_Portfolio_Query', 'check_main_query', true ),
+			array( 'Visual_Portfolio_Request', 'rand_seed_session', false ),
 			array( 'Visual_Portfolio_Filter_Terms', 'resolved', array() ),
 		);
 

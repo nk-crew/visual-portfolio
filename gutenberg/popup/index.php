@@ -66,7 +66,7 @@ class Visual_Portfolio_Popup {
 	/**
 	 * Popup of a single loop item.
 	 *
-	 * @param array $item    - item data, see `Visual_Portfolio_Get::default_item_args()`.
+	 * @param array $item    - item data, see `Visual_Portfolio_Items::default_item_args()`.
 	 * @param array $options - portfolio options the item was resolved with.
 	 * @param array $sources - `title` and `description` caption sources of the loop.
 	 * @param array $lightbox - lightbox settings provided by the loop.

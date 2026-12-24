@@ -53,7 +53,7 @@ class Visual_Portfolio_Block_Loop_Carousel_Thumbnails {
 			return '';
 		}
 
-		$result = Visual_Portfolio_Get::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ) );
+		$result = Visual_Portfolio_Items::get_loop_items( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ) );
 
 		if ( ! is_array( $result ) || empty( $result['items'] ) ) {
 			return '';

@@ -129,11 +129,11 @@ class Visual_Portfolio_SEO_Optimization {
 		}
 
 		$links = array(
-			'prev' => Visual_Portfolio_Get::get_pagenum_link( array( 'vp_page' => $paged['page'] - 1 ), $paged['query_id'] ),
+			'prev' => Visual_Portfolio_Request::get_pagenum_link( array( 'vp_page' => $paged['page'] - 1 ), $paged['query_id'] ),
 		);
 
 		if ( $paged['page'] < $paged['max_pages'] ) {
-			$links['next'] = Visual_Portfolio_Get::get_pagenum_link( array( 'vp_page' => $paged['page'] + 1 ), $paged['query_id'] );
+			$links['next'] = Visual_Portfolio_Request::get_pagenum_link( array( 'vp_page' => $paged['page'] + 1 ), $paged['query_id'] );
 		}
 
 		foreach ( $links as $rel => $url ) {
@@ -184,14 +184,14 @@ class Visual_Portfolio_SEO_Optimization {
 		foreach ( $this->find_loop_blocks( parse_blocks( $post->post_content ), array(), $inserted ) as list( $block, $is_inserted_layout ) ) {
 			$context  = Visual_Portfolio_Block_Loop::get_context_from_attributes( $block['attrs'] ?? array() );
 			$query_id = Visual_Portfolio_Block_Loop::get_query_id( $context );
-			$page     = Visual_Portfolio_Get::get_current_page_number( $query_id );
+			$page     = Visual_Portfolio_Request::get_current_page_number( $query_id );
 
 			if ( $page < 2 ) {
 				continue;
 			}
 
 			$atts      = Visual_Portfolio_Gutenberg::transform_context_to_attributes( $context );
-			$max_pages = Visual_Portfolio_Get::get_head_max_pages( $atts, $query_id, $is_inserted_layout );
+			$max_pages = Visual_Portfolio_Items::get_head_max_pages( $atts, $query_id, $is_inserted_layout );
 
 			// A page beyond the end of the loop shows nothing; there is no series
 			// for it to be part of.

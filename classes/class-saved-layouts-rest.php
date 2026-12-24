@@ -149,7 +149,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 			);
 		}
 
-		$options = Visual_Portfolio_Get::get_options( array( 'id' => $id ) );
+		$options = Visual_Portfolio_Query::get_options( array( 'id' => $id ) );
 		$type    = $options['layout'] ?? 'tiles';
 		$sources = array(
 			'post-based'    => 'posts',

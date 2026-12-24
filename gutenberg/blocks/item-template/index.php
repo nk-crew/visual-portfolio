@@ -396,7 +396,7 @@ class Visual_Portfolio_Block_Item_Template {
 	 * editor preview endpoint both go through here, so an item block cannot see
 	 * different data on the two sides.
 	 *
-	 * @param array  $item    - item data, see `Visual_Portfolio_Get::default_item_args()`.
+	 * @param array  $item    - item data, see `Visual_Portfolio_Items::default_item_args()`.
 	 * @param array  $options - portfolio options the item was resolved with.
 	 * @param string $prefix  - prefix of the returned keys. Block context is namespaced,
 	 *                          a REST response is not.
@@ -423,7 +423,7 @@ class Visual_Portfolio_Block_Item_Template {
 			'vp/itemNoImgId'       => $item['no_image'] ?? '',
 			'vp/itemFocalPoint'    => $item['focal_point'] ?? '',
 			'vp/itemUrl'           => $item['url'] ?? '',
-			'vp/itemAriaLabel'     => Visual_Portfolio_Get::get_item_aria_label( $item ),
+			'vp/itemAriaLabel'     => Visual_Portfolio_Items::get_item_aria_label( $item ),
 			'vp/itemNumber'        => $item['number'] ?? 0,
 			'vp/itemTitle'         => $item['title'] ?? '',
 			'vp/itemContent'       => $item['content'] ?? '',
@@ -1160,7 +1160,7 @@ class Visual_Portfolio_Block_Item_Template {
 
 		// Options are resolved before the query so that a gallery whose output is
 		// replaced - Pro content protection - never runs one.
-		$options       = empty( $atts ) ? false : Visual_Portfolio_Get::get_options( $atts );
+		$options       = empty( $atts ) ? false : Visual_Portfolio_Query::get_options( $atts );
 		$query_options = $options;
 
 		if ( $options ) {
@@ -1186,7 +1186,7 @@ class Visual_Portfolio_Block_Item_Template {
 			}
 		}
 
-		$result = $options ? Visual_Portfolio_Get::get_loop_items_with_options( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ), $query_options ) : false;
+		$result = $options ? Visual_Portfolio_Items::get_loop_items_with_options( $atts, Visual_Portfolio_Block_Loop::get_query_id( $block->context ), $query_options ) : false;
 
 		// An empty list is still printed: it is the node the front end replaces
 		// when the loop navigates. A no results block is a later phase.

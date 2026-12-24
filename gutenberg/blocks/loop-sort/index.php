@@ -80,7 +80,7 @@ class Visual_Portfolio_Block_Loop_Sort {
 	 * @return string
 	 */
 	public function block_render( $attributes, $content, $block ) {
-		if ( ! Visual_Portfolio_Get::loop_source_supports( $block->context['vp/queryType'] ?? '', 'sort' ) ) {
+		if ( ! Visual_Portfolio_Request::loop_source_supports( $block->context['vp/queryType'] ?? '', 'sort' ) ) {
 			return '';
 		}
 
@@ -99,7 +99,7 @@ class Visual_Portfolio_Block_Loop_Sort {
 		$as_dropdown = ! empty( $attributes['displayAsDropdown'] );
 
 		// Get active item.
-		$active_item = Visual_Portfolio_Get::get_current_sort( $query_id );
+		$active_item = Visual_Portfolio_Request::get_current_sort( $query_id );
 
 		foreach ( $shown as $slug => $label ) {
 			// The URL every control of the loop is built with, which follows

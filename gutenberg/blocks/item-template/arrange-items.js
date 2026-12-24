@@ -113,7 +113,7 @@ export function arrangeItems({ items, answeredQuery, query }) {
 	let shown;
 
 	if ('default' === orderBy) {
-		// The first page, cut the way `Visual_Portfolio_Get::get_query_params()` cuts it.
+		// The first page, cut the way `Visual_Portfolio_Query::get_query_params()` cuts it.
 		const perPage = parseInt(query.baseQuery?.perPage, 10);
 
 		if (!perPage) {

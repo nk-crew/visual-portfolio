@@ -37,7 +37,7 @@ class Visual_Portfolio_Block_Loop_Filter_Item {
 	 *
 	 * Posts are filtered by `taxonomy:slug`, media and social items by the
 	 * category slug alone. The value is built the same way as
-	 * `Visual_Portfolio_Get::get_posts_terms()` builds it, so URLs stay
+	 * `Visual_Portfolio_Items::get_posts_terms()` builds it, so URLs stay
 	 * identical to the ones the legacy filter produces.
 	 *
 	 * @param array  $attributes - block attributes.

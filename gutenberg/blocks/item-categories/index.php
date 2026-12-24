@@ -128,7 +128,7 @@ class Visual_Portfolio_Block_Item_Categories {
 			// Built the way the items pipeline builds the categories of an item.
 			$categories[] = array(
 				'label' => $term->name,
-				'url'   => Visual_Portfolio_Get::get_pagenum_link(
+				'url'   => Visual_Portfolio_Request::get_pagenum_link(
 					array(
 						'vp_filter' => rawurlencode( $term->taxonomy . ':' ) . $term->slug,
 						'vp_page'   => 1,

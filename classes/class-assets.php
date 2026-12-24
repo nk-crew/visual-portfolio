@@ -320,7 +320,7 @@ class Visual_Portfolio_Assets {
 	 * @param array $options - layout data.
 	 */
 	public static function enqueue( $options ) {
-		$options = Visual_Portfolio_Get::get_options( $options );
+		$options = Visual_Portfolio_Query::get_options( $options );
 
 		do_action( 'vpf_before_assets_enqueue', $options, $options['id'] );
 
