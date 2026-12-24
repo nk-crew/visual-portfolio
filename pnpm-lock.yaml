@@ -209,14 +209,14 @@ importers:
         specifier: ^3.5.7
         version: 3.5.7(jquery@4.1.0)
       '@reuse-sh/carousel':
-        specifier: 0.2.5
-        version: 0.2.5(react@19.3.1)
+        specifier: 0.2.6
+        version: 0.2.6(react@19.3.1)
       '@reuse-sh/gallery':
         specifier: ^0.0.11
         version: 0.0.11(react@19.3.1)
       '@reuse-sh/lightbox':
-        specifier: 0.4.9
-        version: 0.4.9(react@19.3.1)
+        specifier: 0.4.10
+        version: 0.4.10(react@19.3.1)
       '@wordpress/base-styles':
         specifier: ^15.3.1
         version: 15.3.1
@@ -2203,8 +2203,8 @@ packages:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@reuse-sh/carousel@0.2.5':
-    resolution: {integrity: sha512-C2VFl8S3qsVt01A/47v4qa5nJnWF+0ptkWxjDCGDIUU9yUjw4pyLmSX0z8KpNjcuYT5LlsoJxjU3WH9lLxta0g==}
+  '@reuse-sh/carousel@0.2.6':
+    resolution: {integrity: sha512-TLZl86uzpkjIsuGUzcP4utj5piPxot78yJNT/r8rqlJAjY3SK1rIVLWjmoRFhALhQnxOWTtEfRrA6v85Fz1PQQ==}
     peerDependencies:
       react: '>=19'
     peerDependenciesMeta:
@@ -2219,8 +2219,8 @@ packages:
       react:
         optional: true
 
-  '@reuse-sh/lightbox@0.4.9':
-    resolution: {integrity: sha512-dwErok6Bd4fa2pZf+nJZ2Hf13SfeVhEy8u06v6E28Xp8x7Tiu2haTFCnE1Yf/e2TycrLl3HncNFrRKKloDuKCw==}
+  '@reuse-sh/lightbox@0.4.10':
+    resolution: {integrity: sha512-lrKkwLbGTALayx6U+EoQiL6OgPHyTf52hXv6GponvjvM5M97cXzinK5G+QvJUAS6IS0y2IkA20vimNaY/nkOMw==}
     peerDependencies:
       react: '>=19'
     peerDependenciesMeta:
@@ -10328,7 +10328,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@reuse-sh/carousel@0.2.5(react@19.3.1)':
+  '@reuse-sh/carousel@0.2.6(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
@@ -10336,9 +10336,9 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@reuse-sh/lightbox@0.4.9(react@19.3.1)':
+  '@reuse-sh/lightbox@0.4.10(react@19.3.1)':
     dependencies:
-      '@reuse-sh/carousel': 0.2.5(react@19.3.1)
+      '@reuse-sh/carousel': 0.2.6(react@19.3.1)
       '@reuse-sh/loaders': 0.0.5(react@19.3.1)
     optionalDependencies:
       react: 19.3.1
