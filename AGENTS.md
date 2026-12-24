@@ -25,6 +25,8 @@ WordPress plugin: portfolio / gallery layouts and Gutenberg integration. PHP bac
   `Visual_Portfolio_Request` (what the visitor asked for), `Visual_Portfolio_Query`,
   `Visual_Portfolio_Items`, `Visual_Portfolio_Get` (Classic output). The rest of the public
   methods on `Visual_Portfolio_Get` only pass a call on, for Pro and custom code.
+- The settings, layouts and items styles of a Classic gallery are registered in
+  `classes/class-classic-controls.php`.
 - WordPress: sanitize/escape; AJAX with nonces; capability checks.
 - Edit the sources. Build outputs and generated translation catalogs are ignored by Git.
 - AI agents reach the Gallery Loop through the abilities in `classes/class-abilities.php`.
