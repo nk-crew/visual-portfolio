@@ -172,7 +172,10 @@ test.describe('Block ids in synced patterns', () => {
 		});
 		const part = `<!-- wp:template-part {"slug":"${slug}","theme":"${theme}"} /-->`;
 
-		await editor.setContent(part + part);
+		// The theme is optional, both name the same part.
+		await editor.setContent(
+			`${part}<!-- wp:template-part {"slug":"${slug}"} /-->`
+		);
 		await expect(editor.canvas.locator(LOOP)).toHaveCount(2);
 
 		expect(await getSettledIds(page)).toEqual([STORED, STORED]);
