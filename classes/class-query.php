@@ -509,6 +509,18 @@ class Visual_Portfolio_Query {
 
 		$options['loop_query_id'] = Visual_Portfolio_Request::sanitize_query_id( $query_id );
 
+		// Taken before the filter below, which may leave out images: a category
+		// keeps one slug however the gallery is narrowed.
+		if ( 'images' === $options['content_source'] && isset( $options['images'] ) && is_array( $options['images'] ) ) {
+			$category_slugs = self::get_category_slugs( $options['images'] );
+
+			foreach ( $options['images'] as $k => $img ) {
+				if ( isset( $img['categories'] ) && is_array( $img['categories'] ) ) {
+					$options['images'][ $k ]['category_slugs'] = array_intersect_key( $category_slugs, array_flip( $img['categories'] ) );
+				}
+			}
+		}
+
 		$options    = apply_filters( 'vpf_extend_options_before_query_args', $options, $layout_id );
 		$query_opts = array();
 		$is_images  = 'images' === $options['content_source'];
@@ -550,7 +562,7 @@ class Visual_Portfolio_Query {
 				foreach ( $options['images'] as $img ) {
 					if ( isset( $img['categories'] ) && is_array( $img['categories'] ) ) {
 						foreach ( $img['categories'] as $cat ) {
-							if ( self::create_slug( $cat ) === $category ) {
+							if ( self::category_matches( $img, $cat, $category ) ) {
 								$images[] = $img;
 								break;
 							}
@@ -1103,6 +1115,91 @@ class Visual_Portfolio_Query {
 		}
 
 		return $slug;
+	}
+
+	/**
+	 * Slugs of the categories of a gallery's images.
+	 *
+	 * `create_slug()` drops the letters it cannot write in Latin next to letters it can, so
+	 * "Food 欧洲" and "Food 亚洲" are both `food`. Names that meet in one gallery this way keep
+	 * those letters. Any other name keeps its slug, which shared links and saved filters hold.
+	 *
+	 * @param array $images - all images of the gallery.
+	 *
+	 * @return array By category name: its slug, and the shared one an old link may hold for it.
+	 */
+	private static function get_category_slugs( $images ) {
+		$slugs = array();
+		$names = array();
+
+		foreach ( $images as $img ) {
+			if ( ! isset( $img['categories'] ) || ! is_array( $img['categories'] ) ) {
+				continue;
+			}
+
+			foreach ( $img['categories'] as $cat ) {
+				if ( ! isset( $slugs[ $cat ] ) ) {
+					$slugs[ $cat ]                = array( self::create_slug( $cat ) );
+					$names[ $slugs[ $cat ][0] ][] = $cat;
+				}
+			}
+		}
+
+		if ( ! class_exists( 'Cocur\Slugify\Slugify' ) ) {
+			return $slugs;
+		}
+
+		$slugify = new Cocur\Slugify\Slugify(
+			array(
+				// An accent typed apart from its Latin letter goes, as it does in `create_slug()`.
+				'regexp'    => '/(?:[^\p{L}\p{M}\p{N}]|(?<=[a-z])\p{M})+/u',
+				'separator' => '_',
+			)
+		);
+
+		foreach ( $names as $shared_slug => $cats ) {
+			$full_slugs = array_map( array( $slugify, 'slugify' ), $cats );
+
+			if ( count( array_unique( $full_slugs ) ) < 2 ) {
+				continue;
+			}
+
+			foreach ( $cats as $i => $cat ) {
+				$slugs[ $cat ] = array( $full_slugs[ $i ] );
+
+				if ( ! in_array( (string) $shared_slug, $full_slugs, true ) ) {
+					$slugs[ $cat ][] = (string) $shared_slug;
+				}
+			}
+		}
+
+		return $slugs;
+	}
+
+	/**
+	 * Slug of a category of an image.
+	 *
+	 * @param array  $img - image of a gallery.
+	 * @param string $cat - category name.
+	 *
+	 * @return string
+	 */
+	public static function get_category_slug( $img, $cat ) {
+		return $img['category_slugs'][ $cat ][0] ?? self::create_slug( $cat );
+	}
+
+	/**
+	 * Whether a filter value stands for a category of an image. An old link to a slug that
+	 * several names shared stands for all of them.
+	 *
+	 * @param array       $img    - image of a gallery.
+	 * @param string      $cat    - category name.
+	 * @param string|bool $filter - filter value, false for none.
+	 *
+	 * @return bool
+	 */
+	public static function category_matches( $img, $cat, $filter ) {
+		return in_array( $filter, $img['category_slugs'][ $cat ] ?? array( self::create_slug( $cat ) ), true );
 	}
 
 	/**

@@ -102,7 +102,7 @@ class Visual_Portfolio_Items {
 
 				if ( isset( $img['categories'] ) && is_array( $img['categories'] ) ) {
 					foreach ( $img['categories'] as $cat ) {
-						$slug = Visual_Portfolio_Query::create_slug( $cat );
+						$slug = Visual_Portfolio_Query::get_category_slug( $img, $cat );
 
 						if ( ! in_array( $slug, $filter_values, true ) ) {
 							// add in filter.
@@ -718,7 +718,7 @@ class Visual_Portfolio_Items {
 			$counted_slugs = array();
 
 			foreach ( $img['categories'] as $cat ) {
-				$slug = Visual_Portfolio_Query::create_slug( $cat );
+				$slug = Visual_Portfolio_Query::get_category_slug( $img, $cat );
 
 				if ( isset( $counted_slugs[ $slug ] ) ) {
 					continue;
@@ -732,13 +732,15 @@ class Visual_Portfolio_Items {
 		foreach ( $query_opts['images'] as $img ) {
 			if ( isset( $img['categories'] ) && is_array( $img['categories'] ) ) {
 				foreach ( $img['categories'] as $cat ) {
-					$slug = Visual_Portfolio_Query::create_slug( $cat );
+					$slug = Visual_Portfolio_Query::get_category_slug( $img, $cat );
 					$url  = Visual_Portfolio_Request::get_pagenum_link(
 						array(
 							'vp_filter' => rawurlencode( $slug ),
 							'vp_page'   => 1,
 						)
 					);
+
+					$is_active = Visual_Portfolio_Query::category_matches( $img, $cat, $active_item );
 
 					// add in terms array.
 					$terms[ $slug ] = array(
@@ -749,12 +751,12 @@ class Visual_Portfolio_Items {
 						'taxonomy'    => 'category',
 						'id'          => 0,
 						'parent'      => 0,
-						'active'      => $active_item === $slug,
+						'active'      => $is_active,
 						'url'         => $url,
-						'class'       => 'vp-filter__item' . ( $active_item === $slug ? ' vp-filter__item-active' : '' ),
+						'class'       => 'vp-filter__item' . ( $is_active ? ' vp-filter__item-active' : '' ),
 					);
 
-					if ( $active_item === $slug ) {
+					if ( $is_active ) {
 						$there_is_active = true;
 					}
 				}
