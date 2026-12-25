@@ -90,10 +90,24 @@ const previewFrame = initPreviewFrameChild({
 	},
 });
 
+// WPBakery keeps its preview live, so the filter, sort, pagination and carousel
+// controls work there. Everything else would lead the frame off the gallery.
+const hasLiveControls =
+	new URLSearchParams(window.location.search).get('vp_preview_type') ===
+	'wpbakery';
+
+function isLiveControl(element) {
+	return hasLiveControls && !!element.closest('[class*="vp-block-loop-"]');
+}
+
 // prevent click on links.
 document.addEventListener(
 	'click',
 	(e) => {
+		if (isLiveControl(e.target)) {
+			return;
+		}
+
 		e.stopPropagation();
 		e.preventDefault();
 
@@ -106,6 +120,10 @@ document.addEventListener(
 document.addEventListener(
 	'mousedown',
 	(e) => {
+		if (isLiveControl(e.target)) {
+			return;
+		}
+
 		e.stopPropagation();
 		e.preventDefault();
 

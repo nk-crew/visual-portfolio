@@ -81,4 +81,59 @@ class BuilderGallery extends WP_UnitTestCase {
 		$choices = $rest->get_layouts()->get_data()['response'];
 		$this->assertSame( admin_url( 'post.php?post=' . $id . '&action=edit' ), $choices[0]['edit_url'] );
 	}
+
+	/**
+	 * The WPBakery frontend editor shows a Gallery Loop in the preview frame,
+	 * since the loop does not start in the markup WPBakery inserts.
+	 */
+	public function test_wpbakery_editor_previews_only_gallery_loops() {
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists', array( 'map_meta_cap' => true ) );
+		}
+
+		// WPBakery is a paid plugin, so its two helpers are stood in for.
+		if ( ! function_exists( 'vc_is_page_editable' ) ) {
+			/**
+			 * Whether the request is for the page inside the frontend editor.
+			 */
+			function vc_is_page_editable() {
+				return ! empty( $GLOBALS['vp_test_vc_editable'] );
+			}
+
+			/**
+			 * Class of the Design Options of an element.
+			 *
+			 * @param string $css - element CSS.
+			 */
+			function vc_shortcode_custom_css_class( $css ) {
+				return $css ? 'vc_custom_1' : '';
+			}
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$args   = array( 'post_type' => 'vp_lists' );
+		$loop   = self::factory()->post->create( $args + array( 'post_content' => '<!-- wp:visual-portfolio/loop {"block_id":"a"} --><div class="vp-block-loop">Loop</div><!-- /wp:visual-portfolio/loop -->' ) );
+		$legacy = self::factory()->post->create( $args );
+
+		$shortcode = '[visual_portfolio id="' . $loop . '" class="wide" vc_css=".x{}"]';
+		$this->assertStringNotContainsString( '<iframe', do_shortcode( $shortcode ) );
+
+		$GLOBALS['vp_test_vc_editable'] = true;
+		$preview                        = do_shortcode( $shortcode );
+		$classic                        = do_shortcode( '[visual_portfolio id="' . $legacy . '"]' );
+		$missing                        = do_shortcode( '[visual_portfolio]' );
+		unset( $GLOBALS['vp_test_vc_editable'] );
+
+		$processor = new WP_HTML_Tag_Processor( $preview );
+		$processor->next_tag( 'div' );
+		$this->assertTrue( $processor->has_class( 'wide' ) );
+		$this->assertTrue( $processor->has_class( 'vc_custom_1' ) );
+		$processor->next_tag( 'iframe' );
+		wp_parse_str( wp_parse_url( $processor->get_attribute( 'src' ), PHP_URL_QUERY ), $query );
+		$this->assertSame( (string) $loop, $query['vp_preview_frame_id'] );
+		$this->assertStringNotContainsString( 'vp-block-loop', $preview );
+
+		$this->assertStringNotContainsString( '<iframe', $classic );
+		$this->assertStringNotContainsString( '<iframe', $missing );
+	}
 }

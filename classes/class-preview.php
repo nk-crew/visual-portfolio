@@ -13,6 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Class Visual_Portfolio_Preview
  */
 class Visual_Portfolio_Preview {
+	/**
+	 * Page builders that load the preview of a Saved Layout by its URL.
+	 */
+	const BUILDER_TYPES = array( 'elementor', 'wpbakery' );
 
 	/**
 	 * Preview enabled.
@@ -49,7 +53,7 @@ class Visual_Portfolio_Preview {
 	 *
 	 * @return string
 	 */
-	public function get_preview_url() {
+	public static function get_preview_url() {
 		add_filter( 'pre_option_permalink_structure', '__return_empty_string' );
 
 		$preview_url = set_url_scheme(
@@ -89,7 +93,7 @@ class Visual_Portfolio_Preview {
 			return;
 		}
 
-		$preview_url = $this->get_preview_url();
+		$preview_url = self::get_preview_url();
 
 		// Localize scripts.
 		wp_localize_script(
@@ -110,7 +114,7 @@ class Visual_Portfolio_Preview {
 			return;
 		}
 
-		$preview_url = $this->get_preview_url();
+		$preview_url = self::get_preview_url();
 
 		// Localize scripts.
 		wp_localize_script(
@@ -161,8 +165,8 @@ class Visual_Portfolio_Preview {
 			$frame = isset( $_POST['vp_preview_frame'] ) ? Visual_Portfolio_Security::sanitize_boolean( $_POST['vp_preview_frame'] ) : false;
 			$id    = isset( $_POST['vp_preview_frame_id'] ) ? sanitize_text_field( wp_unslash( $_POST['vp_preview_frame_id'] ) ) : false;
 
-			// Elementor preview.
-			if ( ! $frame && ! $id && isset( $_REQUEST['vp_preview_type'] ) && 'elementor' === $_REQUEST['vp_preview_type'] ) {
+			// Elementor and WPBakery previews.
+			if ( ! $frame && ! $id && isset( $_REQUEST['vp_preview_type'] ) && in_array( $_REQUEST['vp_preview_type'], self::BUILDER_TYPES, true ) ) {
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				$frame = isset( $_REQUEST['vp_preview_frame'] ) ? Visual_Portfolio_Security::sanitize_boolean( $_REQUEST['vp_preview_frame'] ) : false;
 			}
@@ -395,9 +399,9 @@ class Visual_Portfolio_Preview {
 			}
 		}
 
-		// Elementor widget preview.
+		// Elementor widget and WPBakery element previews.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_REQUEST['vp_preview_type'] ) && 'elementor' === $_REQUEST['vp_preview_type'] && isset( $_REQUEST['vp_preview_frame_id'] ) ) {
+		if ( isset( $_REQUEST['vp_preview_type'] ) && in_array( $_REQUEST['vp_preview_type'], self::BUILDER_TYPES, true ) && isset( $_REQUEST['vp_preview_frame_id'] ) ) {
 			$options['id'] = sanitize_text_field( wp_unslash( $_REQUEST['vp_preview_frame_id'] ) );
 		}
         // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended

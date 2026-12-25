@@ -1,0 +1,22 @@
+/**
+ * WPBakery Frontend Editor Preview Styles
+ */
+.visual-portfolio-vc-preview {
+	overflow: hidden;
+
+	iframe {
+		display: block;
+		// As wide as the page, so the gallery keeps the breakpoints of the page.
+		// `vc-frontend.js` sends it the width of the element.
+		width: 100vw;
+		max-width: none;
+		min-height: 20px;
+		border: 0;
+	}
+}
+
+// A frame takes the mouse from the page, and an element dragged over it would
+// stop following the pointer.
+body:active .visual-portfolio-vc-preview iframe {
+	pointer-events: none;
+}
