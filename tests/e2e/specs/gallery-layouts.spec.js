@@ -2145,6 +2145,15 @@ test.describe('Gallery Item Template layouts', () => {
 			.poll(() => list.evaluate((element) => element.clientWidth))
 			.toBeLessThan(width);
 		await expect.poll(drive).toBeLessThanOrEqual(1);
+
+		// Asked for less motion now, the visitor still has the keys.
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await drive();
+		const before = await list.evaluate((element) => element.scrollLeft);
+		await list.press('ArrowRight');
+		await expect
+			.poll(() => list.evaluate((element) => element.scrollLeft))
+			.not.toBe(before);
 	});
 
 	test('the arrow keys step a repeating carousel one slide across its seam', async ({
