@@ -24,6 +24,18 @@ $(document).on('initEvents.vpf', (event, self) => {
 		};
 	});
 
+	// Safari brings a page back from its cache without telling the item it was
+	// left on that the pointer is gone.
+	$wnd.on(`pageshow${evp}`, ({ originalEvent }) => {
+		if (!originalEvent.persisted) {
+			return;
+		}
+
+		self.$item
+			.find('.vp-portfolio__item:not(:hover) .vp-portfolio__item-overlay')
+			.css({ transition: '', transform: '' });
+	});
+
 	self.$item.on(
 		`mouseenter${evp} mouseleave${evp}`,
 		'.vp-portfolio__item',
@@ -70,6 +82,6 @@ $(document).on('destroyEvents.vpf', (event, self) => {
 
 	const evp = `.vpf-uid-${self.uid}`;
 
-	$wnd.off(`mousemove${evp}`);
+	$wnd.off(`mousemove${evp} pageshow${evp}`);
 	self.$item.off(`mouseenter${evp} mouseleave${evp}`);
 });

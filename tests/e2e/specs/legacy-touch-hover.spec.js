@@ -211,4 +211,31 @@ test.describe('legacy gallery hover @webkit', () => {
 			}
 		});
 	}
+
+	// Safari sends no `mouseleave` to a page it keeps in its cache, which no
+	// browser of Playwright does. The events Safari sends are repeated here.
+	test('fly is back at rest on a page returned from the cache', async ({
+		page,
+		requestUtils,
+	}) => {
+		const { link } = await publish(requestUtils, 'fly');
+		await page.goto(link);
+		await expect(page.locator('.vp-portfolio__ready')).toHaveCount(1);
+		await page.mouse.move(0, 0);
+
+		const item = page.locator('.vp-portfolio__item').first();
+		const resting = await appearance(item);
+
+		await item.dispatchEvent('mouseover');
+		await settle(item);
+		expect(await appearance(item)).not.toEqual(resting);
+
+		await page.evaluate(() =>
+			window.dispatchEvent(
+				new PageTransitionEvent('pageshow', { persisted: true })
+			)
+		);
+		await settle(item);
+		expect(await appearance(item)).toEqual(resting);
+	});
 });
