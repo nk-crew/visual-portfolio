@@ -151,7 +151,7 @@ test('a Gallery Loop fits and works in the WPBakery frontend editor', async ({
 		data: {
 			title: 'WPBakery loop',
 			status: 'publish',
-			content: `<!-- wp:visual-portfolio/loop ${JSON.stringify(loop)} --><div class="wp-block-visual-portfolio-loop vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-title {"clickAction":"url"} /--><!-- /wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/loop-pagination --><!-- wp:visual-portfolio/loop-pagination-trigger /--><!-- /wp:visual-portfolio/loop-pagination --></div><!-- /wp:visual-portfolio/loop -->`,
+			content: `<!-- wp:visual-portfolio/loop ${JSON.stringify(loop)} --><div class="wp-block-visual-portfolio-loop vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-title {"clickAction":"url"} /--><!-- /wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/loop-pagination {"layout":{"type":"flex","justifyContent":"center"}} --><!-- wp:visual-portfolio/loop-pagination-trigger /--><!-- /wp:visual-portfolio/loop-pagination --></div><!-- /wp:visual-portfolio/loop -->`,
 		},
 	});
 
@@ -197,6 +197,10 @@ test('a Gallery Loop fits and works in the WPBakery frontend editor', async ({
 
 	await expect(items).toHaveCount(1);
 	await expect.poll(fits).toBe(true);
+	await expect(preview.locator('.vp-block-loop-pagination')).toHaveCSS(
+		'justify-content',
+		'center'
+	);
 
 	await preview.locator('.vp-block-loop-pagination-trigger').click();
 	await expect(items).toHaveCount(2);

@@ -10,7 +10,8 @@
 		// `vc-frontend.js` sends it the width of the element.
 		width: 100vw;
 		max-width: none;
-		min-height: 20px;
+		// Until the preview reports its height. An empty gallery reports none.
+		height: 20px;
 		border: 0;
 	}
 }
