@@ -26,7 +26,11 @@ $(document).on('initEvents.vpf', (event, self) => {
 
 	// Safari brings a page back from its cache without telling the item it was
 	// left on that the pointer is gone.
-	$wnd.on(`pageshow${evp}`, () => {
+	$wnd.on(`pageshow${evp}`, ({ originalEvent }) => {
+		if (!originalEvent.persisted) {
+			return;
+		}
+
 		self.$item
 			.find('.vp-portfolio__item:not(:hover) .vp-portfolio__item-overlay')
 			.css({ transition: '', transform: '' });
