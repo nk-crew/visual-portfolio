@@ -2198,6 +2198,8 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			'src',
 			/^https:\/\/player\.vimeo\.com\/video\/76979871\?(.+&)?h=8272103f6e(&|$)/
 		);
+		// The poster under a transparent player shows around a wide video.
+		expect(await frame.getAttribute('src')).toContain('transparent=0');
 	});
 
 	test('the lightbox holds the items a load more appended', async ({

@@ -130,6 +130,9 @@ const VPPopupAPI = {
 				show_byline: 1,
 				show_portrait: 0,
 				fullscreen: 1,
+				// The poster stays under the player and showed through its bars.
+				// A string, since `prepareParams` leaves out a zero.
+				transparent: '0',
 			},
 			paramsIndex: 5,
 			embedCallback(url, match) {
