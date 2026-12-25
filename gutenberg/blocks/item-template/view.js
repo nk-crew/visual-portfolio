@@ -1947,18 +1947,18 @@ function initCarousel(list, restore) {
 		) {
 			return;
 		}
-		// The carousel hands out no take under reduced motion, and one asked for
-		// anyway would replace the only way to release the take it still has.
-		if (!motion.matches) {
-			// Taken anew for every place, which is counted from where the carousel
-			// stands: a resize moves the start of an earlier take.
+		// Taken anew for every place, which is counted from where the carousel
+		// stands: a resize moves the start of an earlier take. Under reduced
+		// motion a new take is an empty one, and would replace the only way to
+		// release the one the carousel still has.
+		if (!driver || !motion.matches) {
 			driver = carousel.take('gallery-loop-marquee', {
 				onInterrupt: () => {
 					driver = undefined;
 				},
 			});
-			driver.setPosition(detail.position - getScrollPosition(list));
 		}
+		driver.setPosition(detail.position - getScrollPosition(list));
 		detail.position = getScrollPosition(list);
 	};
 
