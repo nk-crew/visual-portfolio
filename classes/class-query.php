@@ -1192,9 +1192,9 @@ class Visual_Portfolio_Query {
 	 * Whether a filter value stands for a category of an image. An old link to a slug that
 	 * several names shared stands for all of them.
 	 *
-	 * @param array        $img    - image of a gallery.
-	 * @param string       $cat    - category name.
-	 * @param string|false $filter - filter value.
+	 * @param array       $img    - image of a gallery.
+	 * @param string      $cat    - category name.
+	 * @param string|bool $filter - filter value, false for none.
 	 *
 	 * @return bool
 	 */
