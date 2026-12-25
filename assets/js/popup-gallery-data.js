@@ -130,17 +130,20 @@ const VPPopupAPI = {
 				show_byline: 1,
 				show_portrait: 0,
 				fullscreen: 1,
-				// The poster stays under the player and showed through its bars.
-				// A string, since `prepareParams` leaves out a zero.
-				transparent: '0',
 			},
 			paramsIndex: 5,
 			embedCallback(url, match) {
 				// An unlisted video's address carries its hash after the ID,
 				// `vimeo.com/ID/HASH`, and the player takes it as `h`.
-				const query = match[4]
-					? [`h=${match[4]}`, match[5]].filter(Boolean).join('&')
-					: match[5];
+				const query = [
+					match[4] && `h=${match[4]}`,
+					// The poster lies under the player and shows around a wide
+					// video unless the player is opaque.
+					!/\btransparent=/.test(match[5]) && 'transparent=0',
+					match[5],
+				]
+					.filter(Boolean)
+					.join('&');
 				const withHash = [...match];
 				withHash[5] = query;
 
