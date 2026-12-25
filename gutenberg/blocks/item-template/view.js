@@ -1795,7 +1795,6 @@ function initCarousel(list, restore) {
 	let touching = false;
 	let touchScroll = false;
 	let driver;
-	let driverBase;
 	let group;
 	let pages;
 	let dotTimer;
@@ -1948,15 +1947,18 @@ function initCarousel(list, restore) {
 		) {
 			return;
 		}
-		if (!driver) {
-			driverBase = getScrollPosition(list);
+		// Taken anew for every place, which is counted from where the carousel
+		// stands: a resize moves the start of an earlier take. Under reduced
+		// motion a new take is an empty one, and would replace the only way to
+		// release the one the carousel still has.
+		if (!driver || !motion.matches) {
 			driver = carousel.take('gallery-loop-marquee', {
 				onInterrupt: () => {
 					driver = undefined;
 				},
 			});
 		}
-		driver.setPosition(detail.position - driverBase);
+		driver.setPosition(detail.position - getScrollPosition(list));
 		detail.position = getScrollPosition(list);
 	};
 

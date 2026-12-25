@@ -2078,6 +2078,84 @@ test.describe('Gallery Item Template layouts', () => {
 		expect(interruptions).toEqual([0, 1, 2]);
 	});
 
+	test('a driven carousel goes where it is told after a resize', async ({
+		page,
+		requestUtils,
+	}) => {
+		// A visitor who asked for less motion has no carousel driven for them.
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await publishLoop(requestUtils, page, {
+			title: 'Layouts - driven carousel resize',
+			blockId: 'e2e-carousel-driven-resize',
+			images,
+			layout: {
+				layoutType: 'carousel',
+				layoutColumnsMode: 'manual',
+				layoutColumnCount: 2,
+				carouselRepeat: true,
+			},
+		});
+		const list = page.locator(LIST);
+		await expect(list).toHaveAttribute('data-vp-carousel-repeat', 'true', {
+			timeout: 15000,
+		});
+
+		// How far the carousel stands from the place it is sent to, on the loop.
+		const drive = () =>
+			list.evaluate((element) => {
+				const items = Array.from(
+					element.querySelectorAll(
+						'.wp-block-visual-portfolio-item-template__item'
+					)
+				);
+				const last = items.at(-1);
+				const period =
+					last.offsetLeft -
+					items[0].offsetLeft +
+					last.offsetWidth +
+					(parseFloat(window.getComputedStyle(element).columnGap) ||
+						0);
+				const place = Math.round(period / 3);
+
+				element.dispatchEvent(
+					new CustomEvent('vp-carousel-place', {
+						detail: { position: place },
+					})
+				);
+
+				const off =
+					(((element.scrollLeft - place) % period) + period) % period;
+
+				return Math.min(off, period - off);
+			});
+
+		expect(await drive()).toBeLessThanOrEqual(1);
+
+		// The browser scrolls a carousel on its own to show a focused slide.
+		await list.evaluate((element) => {
+			element.scrollBy({ left: 100, behavior: 'instant' });
+		});
+		expect(await drive()).toBeLessThanOrEqual(1);
+
+		const width = await list.evaluate((element) => element.clientWidth);
+		const { height } = page.viewportSize();
+
+		await page.setViewportSize({ width: 500, height });
+		await expect
+			.poll(() => list.evaluate((element) => element.clientWidth))
+			.toBeLessThan(width);
+		await expect.poll(drive).toBeLessThanOrEqual(1);
+
+		// Asked for less motion now, the visitor still has the keys.
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await drive();
+		const before = await list.evaluate((element) => element.scrollLeft);
+		await list.press('ArrowRight');
+		await expect
+			.poll(() => list.evaluate((element) => element.scrollLeft))
+			.not.toBe(before);
+	});
+
 	test('the arrow keys step a repeating carousel one slide across its seam', async ({
 		page,
 		requestUtils,
