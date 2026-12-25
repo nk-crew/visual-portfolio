@@ -127,3 +127,92 @@ test('refreshing a builder picker never changes the saved shortcode', async ({
 	await select.selectOption('27', { force: true });
 	await expect(select.locator('option[value="42"]')).toHaveCount(0);
 });
+
+test('a Gallery Loop fits and works in the WPBakery frontend editor', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const images = [1, 2, 3].map((id) => ({
+		imgUrl: `/wp-includes/images/blank.gif?${id}`,
+		title: `Photo ${id}`,
+		url: '/?left-the-gallery',
+	}));
+	const loop = {
+		block_id: 'e2e-wpbakery',
+		queryId: 1,
+		queryType: 'images',
+		baseQuery: { perPage: 1, maxPages: 0 },
+		imagesQuery: { images, orderBy: 'default' },
+	};
+	const layout = await requestUtils.rest({
+		path: '/wp/v2/vp_lists',
+		method: 'POST',
+		data: {
+			title: 'WPBakery loop',
+			status: 'publish',
+			content: `<!-- wp:visual-portfolio/loop ${JSON.stringify(loop)} --><div class="wp-block-visual-portfolio-loop vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-title {"clickAction":"url"} /--><!-- /wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/loop-pagination {"layout":{"type":"flex","justifyContent":"center"}} --><!-- wp:visual-portfolio/loop-pagination-trigger /--><!-- /wp:visual-portfolio/loop-pagination --></div><!-- /wp:visual-portfolio/loop -->`,
+		},
+	});
+
+	await admin.visitAdminPage('post-new.php');
+	await page.waitForFunction(
+		() => !!(window.jQuery && window.VPAdminGutenbergVariables)
+	);
+
+	// Supply WPBakery's page frame and events without installing a paid plugin.
+	await page.evaluate((id) => {
+		const { preview_url: url, nonce } = window.VPAdminGutenbergVariables;
+		const $frame = window
+			.jQuery(
+				'<iframe id="vc_inline-frame" style="position:fixed;inset:0;z-index:999999;width:1000px;height:700px;background:#fff">'
+			)
+			.appendTo(document.body);
+		const $events = window.jQuery({});
+		window.vc = {
+			$frame,
+			events: { on: (names, fn) => $events.on(names, fn) },
+		};
+		$frame[0].contentDocument.body.innerHTML = `<div class="visual-portfolio-vc-preview" style="width:400px;overflow:hidden"><iframe style="width:1000px;height:20px" src="${url}&vp_preview_frame=true&vp_preview_type=wpbakery&vp_preview_frame_id=${id}&vp_preview_nonce=${nonce}"></iframe></div>`;
+	}, layout.id);
+	await page.addScriptTag({
+		path: `${process.env.CORE ? 'core-plugin/' : ''}build/assets/admin/js/vc-frontend.js`,
+	});
+
+	const frame = page.frameLocator('#vc_inline-frame').locator('iframe');
+	const preview = frame.contentFrame();
+	const items = preview.locator(
+		'.wp-block-visual-portfolio-item-template__item'
+	);
+	const fits = async () => {
+		const [width, height] = await preview
+			.locator('#vp_preview')
+			.evaluate((gallery) => [gallery.clientWidth, gallery.offsetHeight]);
+
+		return (
+			Math.abs(width - 400) <= 1 &&
+			height === (await frame.evaluate((element) => element.clientHeight))
+		);
+	};
+
+	await expect(items).toHaveCount(1);
+	await expect.poll(fits).toBe(true);
+	await expect(preview.locator('.vp-block-loop-pagination')).toHaveCSS(
+		'justify-content',
+		'center'
+	);
+
+	await preview.locator('.vp-block-loop-pagination-trigger').click();
+	await expect(items).toHaveCount(2);
+	await expect.poll(fits).toBe(true);
+
+	await items.first().getByRole('link').click();
+	await preview.locator('.vp-block-loop-pagination-trigger').click();
+	await expect(items).toHaveCount(3);
+
+	await requestUtils.rest({
+		path: `/wp/v2/vp_lists/${layout.id}`,
+		method: 'DELETE',
+		params: { force: true },
+	});
+});

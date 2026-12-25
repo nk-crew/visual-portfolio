@@ -26,6 +26,67 @@ class Visual_Portfolio_3rd_VC {
 	public function init_hooks() {
 		add_action( 'init', array( $this, 'add_shortcode' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
+		add_action( 'vc_load_iframe_jscss', array( $this, 'enqueue_preview_style' ) );
+		add_filter( 'pre_do_shortcode_tag', array( $this, 'preview_gallery_loop' ), 10, 3 );
+	}
+
+	/**
+	 * Enqueue the preview style on the page inside the frontend editor.
+	 */
+	public function enqueue_preview_style() {
+		Visual_Portfolio_Assets::enqueue_style( 'visual-portfolio-vc-frontend', 'build/assets/admin/css/vc-frontend' );
+		wp_style_add_data( 'visual-portfolio-vc-frontend', 'rtl', 'replace' );
+	}
+
+	/**
+	 * Show a Gallery Loop in the frontend editor through the plugin preview.
+	 *
+	 * WPBakery puts the markup of every element into the page again, on load and
+	 * after each save. It runs script modules as classic scripts, and WordPress
+	 * starts interactive blocks once per page, so a loop printed there never
+	 * gets its layout or controls.
+	 *
+	 * @param false|string $output - shortcode output, false to render it.
+	 * @param string       $tag - shortcode name.
+	 * @param array|string $atts - shortcode attributes.
+	 *
+	 * @return false|string
+	 */
+	public function preview_gallery_loop( $output, $tag, $atts ) {
+		if ( 'visual_portfolio' !== $tag || ! function_exists( 'vc_is_page_editable' ) || ! vc_is_page_editable() ) {
+			return $output;
+		}
+
+		$id = (int) Visual_Portfolio_3rd_WPML::get_layout_id( $atts['id'] ?? 0 );
+
+		if ( ! Visual_Portfolio_Saved_Layouts::is_block_layout( $id ) || ! Visual_Portfolio_Saved_Layouts::is_visible( $id ) ) {
+			return $output;
+		}
+
+		$url = add_query_arg(
+			array(
+				// The edited page, for a gallery that depends on where it is.
+				'p'                   => get_the_ID(),
+				'vp_preview_frame'    => 'true',
+				'vp_preview_type'     => 'wpbakery',
+				'vp_preview_frame_id' => $id,
+				'vp_preview_nonce'    => wp_create_nonce( 'vp-ajax-nonce' ),
+			),
+			Visual_Portfolio_Preview::get_preview_url()
+		);
+
+		$class = $atts['class'] ?? '';
+
+		if ( function_exists( 'vc_shortcode_custom_css_class' ) && isset( $atts['vc_css'] ) ) {
+			$class .= ' ' . vc_shortcode_custom_css_class( $atts['vc_css'] );
+		}
+
+		return sprintf(
+			'<div class="%1$s"><div class="visual-portfolio-vc-preview"><iframe src="%2$s" title="%3$s"></iframe></div></div>',
+			esc_attr( trim( $class ) ),
+			esc_url( $url ),
+			esc_attr( get_the_title( $id ) )
+		);
 	}
 
 	/**
