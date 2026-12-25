@@ -740,6 +740,8 @@ class Visual_Portfolio_Items {
 						)
 					);
 
+					$is_active = Visual_Portfolio_Query::category_matches( $img, $cat, $active_item );
+
 					// add in terms array.
 					$terms[ $slug ] = array(
 						'filter'      => $slug,
@@ -749,12 +751,12 @@ class Visual_Portfolio_Items {
 						'taxonomy'    => 'category',
 						'id'          => 0,
 						'parent'      => 0,
-						'active'      => $active_item === $slug,
+						'active'      => $is_active,
 						'url'         => $url,
-						'class'       => 'vp-filter__item' . ( $active_item === $slug ? ' vp-filter__item-active' : '' ),
+						'class'       => 'vp-filter__item' . ( $is_active ? ' vp-filter__item-active' : '' ),
 					);
 
-					if ( $active_item === $slug ) {
+					if ( $is_active ) {
 						$there_is_active = true;
 					}
 				}

@@ -511,8 +511,6 @@ class Visual_Portfolio_Query {
 
 		// Taken before the filter below, which may leave out images: a category
 		// keeps one slug however the gallery is narrowed.
-		$category_slugs = array();
-
 		if ( 'images' === $options['content_source'] && isset( $options['images'] ) && is_array( $options['images'] ) ) {
 			$category_slugs = self::get_category_slugs( $options['images'] );
 
@@ -561,14 +559,10 @@ class Visual_Portfolio_Query {
 			if ( false !== $active_filter ) {
 				$category = $active_filter;
 
-				// A link shared while several names had this one slug still shows
-				// the images of all of them.
-				$is_known = in_array( $category, $category_slugs, true );
-
 				foreach ( $options['images'] as $img ) {
 					if ( isset( $img['categories'] ) && is_array( $img['categories'] ) ) {
 						foreach ( $img['categories'] as $cat ) {
-							if ( ( $is_known ? self::get_category_slug( $img, $cat ) : self::create_slug( $cat ) ) === $category ) {
+							if ( self::category_matches( $img, $cat, $category ) ) {
 								$images[] = $img;
 								break;
 							}
@@ -1132,7 +1126,7 @@ class Visual_Portfolio_Query {
 	 *
 	 * @param array $images - all images of the gallery.
 	 *
-	 * @return array Slugs by category name.
+	 * @return array By category name: its slug, and the shared one an old link may hold for it.
 	 */
 	private static function get_category_slugs( $images ) {
 		$slugs = array();
@@ -1145,8 +1139,8 @@ class Visual_Portfolio_Query {
 
 			foreach ( $img['categories'] as $cat ) {
 				if ( ! isset( $slugs[ $cat ] ) ) {
-					$slugs[ $cat ]             = self::create_slug( $cat );
-					$names[ $slugs[ $cat ] ][] = $cat;
+					$slugs[ $cat ]                = array( self::create_slug( $cat ) );
+					$names[ $slugs[ $cat ][0] ][] = $cat;
 				}
 			}
 		}
@@ -1163,10 +1157,18 @@ class Visual_Portfolio_Query {
 			)
 		);
 
-		foreach ( $names as $same_slug ) {
-			if ( count( $same_slug ) > 1 ) {
-				foreach ( $same_slug as $cat ) {
-					$slugs[ $cat ] = $slugify->slugify( $cat );
+		foreach ( $names as $shared_slug => $cats ) {
+			$full_slugs = array_map( array( $slugify, 'slugify' ), $cats );
+
+			if ( count( array_unique( $full_slugs ) ) < 2 ) {
+				continue;
+			}
+
+			foreach ( $cats as $i => $cat ) {
+				$slugs[ $cat ] = array( $full_slugs[ $i ] );
+
+				if ( ! in_array( (string) $shared_slug, $full_slugs, true ) ) {
+					$slugs[ $cat ][] = (string) $shared_slug;
 				}
 			}
 		}
@@ -1183,7 +1185,21 @@ class Visual_Portfolio_Query {
 	 * @return string
 	 */
 	public static function get_category_slug( $img, $cat ) {
-		return $img['category_slugs'][ $cat ] ?? self::create_slug( $cat );
+		return $img['category_slugs'][ $cat ][0] ?? self::create_slug( $cat );
+	}
+
+	/**
+	 * Whether a filter value stands for a category of an image. An old link to a slug that
+	 * several names shared stands for all of them.
+	 *
+	 * @param array        $img    - image of a gallery.
+	 * @param string       $cat    - category name.
+	 * @param string|false $filter - filter value.
+	 *
+	 * @return bool
+	 */
+	public static function category_matches( $img, $cat, $filter ) {
+		return in_array( $filter, $img['category_slugs'][ $cat ] ?? array( self::create_slug( $cat ) ), true );
 	}
 
 	/**

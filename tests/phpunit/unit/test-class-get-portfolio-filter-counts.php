@@ -154,9 +154,18 @@ class ClassGetPortfolioFilterCounts extends WP_UnitTestCase {
 		$_GET['vp_filter'] = 'food';
 		$this->assertSame( 1, $this->count_filtered_images( $atts ) );
 
-		// A link shared before the two names were told apart.
+		// A link shared before the two names were told apart shows the images of both.
 		$atts['images'] = array_slice( $atts['images'], 0, 2 );
 		$this->assertSame( 2, $this->count_filtered_images( $atts ) );
+
+		$query_opts = Visual_Portfolio_Get::get_query_params( Visual_Portfolio_Get::get_options( $atts ), true );
+		$this->assertTrue( Visual_Portfolio_Get::get_images_terms( $query_opts, 'food' )['there_is_active'] );
+
+		// One name in two cases is one term, and there is nothing to tell apart.
+		$this->assertSame(
+			array( 'food' => 2 ),
+			$this->get_counts( $this->get_images_atts( $this->get_images( array( 'Food 欧洲', 'food 欧洲' ) ) ) )
+		);
 	}
 
 	/**
