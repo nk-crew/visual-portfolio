@@ -414,6 +414,12 @@ class Visual_Portfolio_Preview {
 		// Custom styles.
 		visual_portfolio()->include_template_style( 'visual-portfolio-preview', 'preview/style', array(), VISUAL_PORTFOLIO_VERSION );
 
+		// The background of a WPBakery row, column or element shows behind its gallery.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST['vp_preview_type'] ) && 'wpbakery' === $_REQUEST['vp_preview_type'] ) {
+			wp_add_inline_style( 'visual-portfolio-preview', 'html, body { background: transparent !important; }' );
+		}
+
 		// Output template.
 		visual_portfolio()->include_template(
 			'preview/preview',
