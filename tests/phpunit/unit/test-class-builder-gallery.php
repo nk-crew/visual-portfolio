@@ -118,6 +118,10 @@ class BuilderGallery extends WP_UnitTestCase {
 		$shortcode = '[visual_portfolio id="' . $loop . '" class="wide" vc_css=".x{}"]';
 		$this->assertStringNotContainsString( '<iframe', do_shortcode( $shortcode ) );
 
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->go_to( '/?page_id=' . $page );
+		the_post();
+
 		$GLOBALS['vp_test_vc_editable'] = true;
 		$preview                        = do_shortcode( $shortcode );
 		$classic                        = do_shortcode( '[visual_portfolio id="' . $legacy . '"]' );
@@ -128,9 +132,14 @@ class BuilderGallery extends WP_UnitTestCase {
 		$processor->next_tag( 'div' );
 		$this->assertTrue( $processor->has_class( 'wide' ) );
 		$this->assertTrue( $processor->has_class( 'vc_custom_1' ) );
+
+		// Padding of the element must not count as room for the gallery.
+		$processor->next_tag( 'div' );
+		$this->assertSame( 'visual-portfolio-vc-preview', $processor->get_attribute( 'class' ) );
 		$processor->next_tag( 'iframe' );
 		wp_parse_str( wp_parse_url( $processor->get_attribute( 'src' ), PHP_URL_QUERY ), $query );
 		$this->assertSame( (string) $loop, $query['vp_preview_frame_id'] );
+		$this->assertSame( (string) $page, $query['p'] );
 		$this->assertStringNotContainsString( 'vp-block-loop', $preview );
 
 		$this->assertStringNotContainsString( '<iframe', $classic );

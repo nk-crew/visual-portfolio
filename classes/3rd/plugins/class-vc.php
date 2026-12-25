@@ -65,6 +65,8 @@ class Visual_Portfolio_3rd_VC {
 
 		$url = add_query_arg(
 			array(
+				// The edited page, for a gallery that depends on where it is.
+				'p'                   => get_the_ID(),
 				'vp_preview_frame'    => 'true',
 				'vp_preview_type'     => 'wpbakery',
 				'vp_preview_frame_id' => $id,
@@ -73,10 +75,14 @@ class Visual_Portfolio_3rd_VC {
 			Visual_Portfolio_Preview::get_preview_url()
 		);
 
-		$class = 'visual-portfolio-vc-preview ' . ( $atts['class'] ?? '' ) . ' ' . vc_shortcode_custom_css_class( $atts['vc_css'] ?? '' );
+		$class = $atts['class'] ?? '';
+
+		if ( function_exists( 'vc_shortcode_custom_css_class' ) && isset( $atts['vc_css'] ) ) {
+			$class .= ' ' . vc_shortcode_custom_css_class( $atts['vc_css'] );
+		}
 
 		return sprintf(
-			'<div class="%1$s"><iframe src="%2$s" title="%3$s"></iframe></div>',
+			'<div class="%1$s"><div class="visual-portfolio-vc-preview"><iframe src="%2$s" title="%3$s"></iframe></div></div>',
 			esc_attr( trim( $class ) ),
 			esc_url( $url ),
 			esc_attr( get_the_title( $id ) )
