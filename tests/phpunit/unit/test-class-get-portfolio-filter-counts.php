@@ -127,6 +127,63 @@ class ClassGetPortfolioFilterCounts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Names that differ only in letters without a Latin spelling are terms of their
+	 * own, and every other name keeps the slug that links and saved filters hold.
+	 *
+	 * @return void
+	 */
+	public function test_categories_that_mix_scripts_are_told_apart() {
+		$atts = $this->get_images_atts( $this->get_images( array( 'Food 欧洲', 'Food 亚洲', 'Food', 'Cars 欧洲', 'Cats', 'cats', '欧洲 美食', 'Café', "Cafe\u{0301}" ) ), 10 );
+
+		$this->assertSame(
+			array(
+				'food_欧洲' => 1,
+				'food_亚洲' => 1,
+				'food'    => 1,
+				'cars'    => 1,
+				'cats'    => 2,
+				'欧洲 美食'   => 1,
+				'cafe'    => 2,
+			),
+			$this->get_counts( $atts )
+		);
+
+		$_GET['vp_filter'] = 'food_欧洲';
+		$this->assertSame( 1, $this->count_filtered_images( $atts ) );
+
+		$_GET['vp_filter'] = 'food';
+		$this->assertSame( 1, $this->count_filtered_images( $atts ) );
+
+		// A link shared before the two names were told apart.
+		$atts['images'] = array_slice( $atts['images'], 0, 2 );
+		$this->assertSame( 2, $this->count_filtered_images( $atts ) );
+	}
+
+	/**
+	 * A category keeps its slug when an extension leaves out the images of the
+	 * other name it would be mixed up with, as the facets of Pro do.
+	 *
+	 * @return void
+	 */
+	public function test_category_slug_survives_a_narrowed_gallery() {
+		$atts   = $this->get_images_atts( $this->get_images( array( 'Food 欧洲', 'Food 亚洲' ) ) );
+		$narrow = static function ( $options ) {
+			$options['images'] = array_slice( $options['images'], 0, 1 );
+
+			return $options;
+		};
+
+		add_filter( 'vpf_extend_options_before_query_args', $narrow );
+
+		$_GET['vp_filter'] = 'food_欧洲';
+
+		$this->assertSame( array( 'food_欧洲' => 1 ), $this->get_counts( $atts ) );
+		$this->assertSame( 1, $this->count_filtered_images( $atts ) );
+
+		remove_filter( 'vpf_extend_options_before_query_args', $narrow );
+	}
+
+	/**
 	 * Create posts in categories and return the gallery attributes.
 	 *
 	 * @return array
