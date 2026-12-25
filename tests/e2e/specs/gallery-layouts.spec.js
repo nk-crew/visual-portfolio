@@ -2100,7 +2100,7 @@ test.describe('Gallery Item Template layouts', () => {
 			timeout: 15000,
 		});
 
-		// How far the carousel lands from the place it is sent to, on the loop.
+		// How far the carousel stands from the place it is sent to, on the loop.
 		const drive = () =>
 			list.evaluate((element) => {
 				const items = Array.from(
@@ -2116,18 +2116,25 @@ test.describe('Gallery Item Template layouts', () => {
 					(parseFloat(window.getComputedStyle(element).columnGap) ||
 						0);
 				const place = Math.round(period / 3);
-				const detail = { position: place };
 
 				element.dispatchEvent(
-					new CustomEvent('vp-carousel-place', { detail })
+					new CustomEvent('vp-carousel-place', {
+						detail: { position: place },
+					})
 				);
 
 				const off =
-					(((detail.position - place) % period) + period) % period;
+					(((element.scrollLeft - place) % period) + period) % period;
 
 				return Math.min(off, period - off);
 			});
 
+		expect(await drive()).toBeLessThanOrEqual(1);
+
+		// The browser scrolls a carousel on its own to show a focused slide.
+		await list.evaluate((element) => {
+			element.scrollBy({ left: 100, behavior: 'instant' });
+		});
 		expect(await drive()).toBeLessThanOrEqual(1);
 
 		const width = await list.evaluate((element) => element.clientWidth);
