@@ -135,9 +135,15 @@ const VPPopupAPI = {
 			embedCallback(url, match) {
 				// An unlisted video's address carries its hash after the ID,
 				// `vimeo.com/ID/HASH`, and the player takes it as `h`.
-				const query = match[4]
-					? [`h=${match[4]}`, match[5]].filter(Boolean).join('&')
-					: match[5];
+				const query = [
+					match[4] && `h=${match[4]}`,
+					// The poster lies under the player and shows around a wide
+					// video unless the player is opaque.
+					!/\btransparent=/.test(match[5]) && 'transparent=0',
+					match[5],
+				]
+					.filter(Boolean)
+					.join('&');
 				const withHash = [...match];
 				withHash[5] = query;
 
