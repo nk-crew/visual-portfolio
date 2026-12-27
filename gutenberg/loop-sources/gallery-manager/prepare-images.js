@@ -17,6 +17,27 @@ export function getImageKey(image) {
 }
 
 /**
+ * Every category used by at least one image.
+ *
+ * Both the suggestions of the category field and the `imagesQuery.categories`
+ * the filter block reads are this list, so it is collected once.
+ *
+ * @param {Array} images - gallery images.
+ * @return {Array} categories.
+ */
+export function getUsedCategories(images) {
+	const categories = new Set();
+
+	(images || []).forEach((image) => {
+		(image.categories || []).forEach((category) => {
+			categories.add(category);
+		});
+	});
+
+	return Array.from(categories);
+}
+
+/**
  * A text field of a media item, whichever shape the item came in.
  *
  * The media frame answers with plain strings; an upload answers with the REST
