@@ -10,16 +10,11 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import {
-	useEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from '@wordpress/element';
+import { useEffect, useState, useSyncExternalStore } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { createImport } from './import';
-import { formatBytes, Notes } from './parts';
+import { formatBytes, Notes, useStepFocus } from './parts';
 
 const MAX_THUMBS = 6;
 
@@ -145,7 +140,7 @@ function getBlockedNotes(blocked, facts) {
 					formatBytes(facts.maxUploadSize)
 				),
 			text: __(
-				'To bring them, raise the limit before importing.',
+				'Raise the limit before importing to bring everything.',
 				'visual-portfolio'
 			),
 		},
@@ -217,7 +212,8 @@ function getNames(images) {
  * @return {Array} notes; `todo` is what is left to do after the import.
  */
 function getLayoutNotes({ facts, config }, isInserting) {
-	return facts.layouts.flatMap((layout, index) => {
+	return facts.layouts.flatMap((layout) => {
+		const { index } = layout;
 		const name = quote(layout.title);
 		const isPosts = !['images', 'social-stream'].includes(layout.source);
 
@@ -384,7 +380,9 @@ function getLayoutNotes({ facts, config }, isInserting) {
 					'visual-portfolio'
 				),
 			},
-		].filter(Boolean);
+		]
+			.filter(Boolean)
+			.map((note) => ({ ...note, index }));
 	});
 }
 
@@ -476,8 +474,8 @@ export default function ImportDialog({
 }) {
 	const [transfer] = useState(() => createImport(file, finish));
 	const state = useSyncExternalStore(transfer.subscribe, transfer.getState);
-	const content = useRef();
 	const { step, config, facts, images } = state;
+	const content = useStepFocus(step);
 	const layouts = facts?.layouts || [];
 	const name =
 		1 === layouts.length
@@ -503,19 +501,6 @@ export default function ImportDialog({
 		'failed',
 		'create',
 	].includes(step);
-
-	// The button that was pressed is gone with its step.
-	useEffect(() => {
-		if (!content.current?.ownerDocument.hasFocus()) {
-			return;
-		}
-
-		const { activeElement, body } = content.current.ownerDocument;
-
-		if (activeElement === body) {
-			content.current.focus();
-		}
-	}, [step]);
 
 	const button = (label, variant, onClick) => (
 		<Button
@@ -630,7 +615,7 @@ export default function ImportDialog({
 		];
 	} else if (['upload', 'stopping', 'offline', 'create'].includes(step)) {
 		const total = uploaded.length + failed.length + left.length;
-		const finished = total - left.length;
+		const finished = uploaded.length;
 		const minutes = 'upload' === step ? getMinutesLeft(state) : 0;
 		let hint = __(
 			'Keep this page open. The gallery is created once every image is in.',
@@ -719,14 +704,20 @@ export default function ImportDialog({
 		body = (
 			<>
 				<Text>
-					{sprintf(
-						// translators: %s - quoted title of a gallery, or "3 layouts".
-						__(
-							'The other images are in the Media Library. Not created yet: %s.',
-							'visual-portfolio'
+					{[
+						uploaded.length + reused.length > 0 &&
+							__(
+								'The other images are in the Media Library.',
+								'visual-portfolio'
+							),
+						sprintf(
+							// translators: %s - quoted title of a gallery, or "3 layouts".
+							__('Not created yet: %s.', 'visual-portfolio'),
+							name
 						),
-						name
-					)}
+					]
+						.filter(Boolean)
+						.join(' ')}
 				</Text>
 				<Notes
 					items={failed.map((image) => ({
@@ -804,11 +795,14 @@ export default function ImportDialog({
 			<Text>
 				{[
 					state.message,
-					__(
-						'Its images are in the Media Library.',
-						'visual-portfolio'
-					),
-				].join(' ')}
+					uploaded.length + reused.length > 0 &&
+						__(
+							'Its images are in the Media Library.',
+							'visual-portfolio'
+						),
+				]
+					.filter(Boolean)
+					.join(' ')}
 			</Text>
 		);
 		actions = [
@@ -820,7 +814,8 @@ export default function ImportDialog({
 		const isAll = !refused.length;
 		const lost = pick(images, 'failed', 'blocked');
 		const todo = getLayoutNotes(state, isInserting).filter(
-			(note) => note.todo
+			({ todo, index }) =>
+				todo && !refused.some((layout) => layout.index === index)
 		);
 
 		title = isAll

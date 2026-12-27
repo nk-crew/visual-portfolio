@@ -521,7 +521,8 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 
 	/**
 	 * An upload a plugin compressed is still known as the file it came from,
-	 * until someone crops it.
+	 * until someone crops it or had a day to replace it. It has the texts of the
+	 * archive, not those of the photo's EXIF.
 	 */
 	public function test_a_compressed_upload_is_recognized() {
 		$id      = $this->upload( 'photo.png' );
@@ -529,7 +530,8 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 			'name'     => 'photo.png',
 			'size'     => 5000,
 			'checksum' => '0a1b2c3d',
-			'title'    => get_post( $id )->post_title,
+			'title'    => 'It\'s "mine" \\ 1',
+			'caption'  => '',
 		);
 		$request = new WP_REST_Request( 'POST', '/wp/v2/media' );
 		$find    = function () use ( $file ) {
@@ -537,12 +539,24 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 		};
 
 		$request->set_param( 'vpf_transfer', $file );
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_excerpt' => 'From EXIF',
+			)
+		);
 
 		$this->assertSame( array(), $find() );
 
 		do_action( 'rest_after_insert_attachment', get_post( $id ), $request, true );
 
 		$this->assertSame( array( $id ), $find() );
+
+		$record = get_post_meta( $id, Visual_Portfolio_Gallery_Transfer::FILE_META, true );
+
+		update_post_meta( $id, Visual_Portfolio_Gallery_Transfer::FILE_META, array( 'time' => time() - 2 * DAY_IN_SECONDS ) + $record );
+		$this->assertSame( array(), $find() );
+		update_post_meta( $id, Visual_Portfolio_Gallery_Transfer::FILE_META, $record );
 
 		$cropped = str_replace( 'photo.png', 'photo-e1700000000000.png', get_attached_file( $id ) );
 
@@ -581,7 +595,41 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 		)->get_data();
 
 		$this->assertSame( array(), $data['media'] );
-		$this->assertSame( array( wp_basename( get_attached_file( $hidden ) ) ), $data['missing'] );
+		$this->assertSame( array( '#' . $hidden ), $data['missing'] );
+	}
+
+	/**
+	 * An address with a query of its own is found whole.
+	 */
+	public function test_a_link_to_a_file_with_a_version() {
+		$image  = $this->upload( 'versioned.png' );
+		$new    = $this->upload( 'versioned-new.png' );
+		$layout = $this->create_layout(
+			array(
+				'queryType'   => 'images',
+				'imagesQuery' => array(
+					'images' => array(
+						array(
+							'id'  => $image,
+							'url' => 'https://cdn.example.com/get?id=4',
+						),
+					),
+				),
+			)
+		);
+		$file   = $this->export( array( $layout ) );
+
+		$file['media'][0]['url'] = 'https://cdn.example.com/get?id=4';
+
+		$result = $this->request(
+			'import',
+			array(
+				'file'  => $file,
+				'media' => array( $image => $new ),
+			)
+		)->get_data();
+
+		$this->assertSame( wp_get_attachment_url( $new ), $this->get_loop_attributes( get_post( $result['created'][0] )->post_content )['imagesQuery']['images'][0]['url'] );
 	}
 
 	/**

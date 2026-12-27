@@ -49,7 +49,8 @@ async function fetchFile(item, size, signal) {
 
 	const blob = await response.blob();
 
-	if (isHere && blob.size !== item.sizes[size]) {
+	// By its address a file can come optimized, or as a page that asks to log in.
+	if (url ? 'text/html' === blob.type : blob.size !== item.sizes[size]) {
 		throw new Error();
 	}
 

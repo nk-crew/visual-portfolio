@@ -157,22 +157,34 @@ export default function useArchiveImport(clientId, galleryImport) {
 			>
 				<VStack spacing={6}>
 					<Text>
-						{gallery
-							? sprintf(
-									// translators: %1$s - title of a gallery, %2$s - number of images.
-									_n(
-										'Import “%1$s” with its layout, order and captions, or take only its %2$s image.',
-										'Import “%1$s” with its layout, order and captions, or take only its %2$s images.',
-										count,
-										'visual-portfolio'
-									),
-									gallery.title,
-									count.toLocaleString()
-								)
-							: __(
-									'It was made of several Saved Layouts or of a legacy one. Import it on the Saved Layouts screen, or take only its images.',
+						{gallery &&
+							0 === count &&
+							sprintf(
+								// translators: %s - title of a gallery.
+								__(
+									'Import “%s” with its layout and settings.',
 									'visual-portfolio'
-								)}
+								),
+								gallery.title
+							)}
+						{gallery &&
+							count > 0 &&
+							sprintf(
+								// translators: %1$s - title of a gallery, %2$s - number of images.
+								_n(
+									'Import “%1$s” with its layout, order and captions, or take only its %2$s image.',
+									'Import “%1$s” with its layout, order and captions, or take only its %2$s images.',
+									count,
+									'visual-portfolio'
+								),
+								gallery.title,
+								count.toLocaleString()
+							)}
+						{!gallery &&
+							__(
+								'It was made of several Saved Layouts or of a legacy one. Import it on the Saved Layouts screen, or take only its images.',
+								'visual-portfolio'
+							)}
 					</Text>
 					<HStack justify="flex-end" wrap>
 						{count > 0 && (

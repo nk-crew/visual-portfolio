@@ -1,3 +1,4 @@
+import { useEffect, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 const MAX_NOTES = 50;
@@ -32,6 +33,31 @@ export function formatBytes(bytes) {
 				__('%s KB', 'visual-portfolio'),
 				format(Math.max(1, bytes / 1024), 0)
 			);
+}
+
+/**
+ * Keep the focus in a dialog when the button that was pressed is gone with its
+ * step.
+ *
+ * @param {string} step - step of the dialog.
+ * @return {Object} ref of an element that takes the focus.
+ */
+export function useStepFocus(step) {
+	const content = useRef();
+
+	useEffect(() => {
+		if (!content.current?.ownerDocument.hasFocus()) {
+			return;
+		}
+
+		const { activeElement, body } = content.current.ownerDocument;
+
+		if (activeElement === body) {
+			content.current.focus();
+		}
+	}, [step]);
+
+	return content;
 }
 
 /**

@@ -22,7 +22,7 @@ import {
 	packExport,
 	saveFile,
 } from './export';
-import { formatBytes, Notes } from './parts';
+import { formatBytes, Notes, useStepFocus } from './parts';
 
 /**
  * What an image weighs in the file, as far as the server knows.
@@ -149,6 +149,9 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 	};
 
 	const isPacking = null !== progress;
+	const content = useStepFocus(
+		failed.length ? 'failed' : `${isPacking}-${!!data}`
+	);
 	const cancel = (
 		<Button __next40pxDefaultSize variant="tertiary" onClick={onClose}>
 			{__('Cancel', 'visual-portfolio')}
@@ -161,10 +164,15 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 		body = (
 			<>
 				<Text>
-					{__(
-						'The site did not hand over these files. The others are ready.',
-						'visual-portfolio'
-					)}
+					{files.current.size > 0
+						? __(
+								'The site did not hand over these files. The others are ready.',
+								'visual-portfolio'
+							)
+						: __(
+								'The site did not hand over these files.',
+								'visual-portfolio'
+							)}
 				</Text>
 				<Notes
 					items={failed.map((item) => ({
@@ -377,7 +385,9 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 			shouldCloseOnEsc={!isPacking}
 			onRequestClose={onClose}
 		>
-			<VStack spacing={5}>{body}</VStack>
+			<div ref={content} tabIndex={-1} className="vpf-transfer-content">
+				<VStack spacing={5}>{body}</VStack>
+			</div>
 			<HStack justify="flex-end" wrap className="vpf-transfer-footer">
 				{actions}
 			</HStack>

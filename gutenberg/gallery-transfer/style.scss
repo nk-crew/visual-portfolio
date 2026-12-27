@@ -1,5 +1,25 @@
-.vpf-transfer-modal .components-modal__header-heading {
-	overflow-wrap: anywhere;
+// The header of WordPress holds three lines, and the name of a gallery can take
+// more. Here it takes its place in the content and grows. The padding differs
+// between versions of WordPress, and the header and the buttons count on it.
+.vpf-transfer-modal {
+	.components-modal__content {
+		padding: 0 24px 24px;
+		margin-top: 0;
+	}
+
+	.components-modal__header {
+		position: sticky;
+		width: auto;
+		height: auto;
+		min-height: 72px;
+		padding: 16px 24px;
+		margin: 0 -24px 4px;
+		background: #fff;
+	}
+
+	.components-modal__header-heading {
+		overflow-wrap: anywhere;
+	}
 }
 
 .vpf-transfer-content:focus {
@@ -73,10 +93,10 @@
 // The buttons stay in sight under a long list of notes.
 .vpf-transfer-footer {
 	position: sticky;
-	bottom: -32px;
+	bottom: -24px;
 	flex-wrap: wrap;
-	padding: 24px 0 32px;
-	margin-bottom: -32px;
+	padding: 24px 0;
+	margin-bottom: -24px;
 	// A note that is cut off fades, so it reads as one to scroll to.
 	background: linear-gradient(transparent, #fff 24px);
 }

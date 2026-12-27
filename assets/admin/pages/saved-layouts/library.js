@@ -368,6 +368,7 @@ function ImportButton({ onImport }) {
 				label={isSmall ? __('Import', 'visual-portfolio') : undefined}
 				isBusy={isBusy}
 				disabled={isBusy}
+				accessibleWhenDisabled
 				onClick={() => input.current?.click()}
 			>
 				{isSmall ? null : __('Import', 'visual-portfolio')}

@@ -341,7 +341,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 			// It does show one this user cannot read, such as an image of another author's draft.
 			if ( ! self::is_readable( $id ) ) {
-				$missing[] = wp_basename( (string) get_post_meta( $id, '_wp_attached_file', true ) );
+				$missing[] = '#' . $id;
 				continue;
 			}
 
@@ -470,13 +470,15 @@ class Visual_Portfolio_Gallery_Transfer {
 		$sizes = array();
 		$urls  = array();
 		$name  = '';
+		// A plugin that hands files over by itself has addresses of its own.
+		$is_plain = wp_basename( self::get_url_path( $url ) ) === wp_basename( (string) get_attached_file( $id ) );
 
 		foreach ( array( 'original', 'web' ) as $size ) {
 			$path = self::get_file_path( $id, $size );
 
 			if ( $path ) {
 				$sizes[ $size ] = filesize( $path );
-				$urls[ $size ]  = path_join( dirname( $url ), wp_basename( $path ) );
+				$urls[ $size ]  = $is_plain ? path_join( dirname( $url ), wp_basename( $path ) ) : $url;
 				$name           = $name ? $name : wp_basename( $path );
 			}
 		}
@@ -638,7 +640,8 @@ class Visual_Portfolio_Gallery_Transfer {
 					// A crop in the media library gives the attachment another file.
 					$record = get_post_meta( $id, self::FILE_META, true );
 
-					if ( is_array( $record ) && wp_basename( $path ) === $record['name'] ) {
+					// Later the file may have been replaced on purpose.
+					if ( is_array( $record ) && wp_basename( $path ) === $record['name'] && time() - $record['time'] < DAY_IN_SECONDS ) {
 						$recorded[ $record['file'] ][] = $id;
 					}
 				}
@@ -670,23 +673,37 @@ class Visual_Portfolio_Gallery_Transfer {
 	}
 
 	/**
-	 * Remember which file of an archive an upload was made from.
+	 * Remember which file of an archive an upload was made from, and keep the
+	 * title and the caption it had there.
 	 *
 	 * Plugins that compress uploads change the file on the disk, and the same
-	 * archive chosen again would not recognize it.
+	 * archive chosen again would not recognize it. An empty title or caption
+	 * WordPress fills in from the photo's EXIF.
 	 *
 	 * @param WP_Post         $attachment - attachment.
-	 * @param WP_REST_Request $request - request; `vpf_transfer` holds the size and the checksum.
+	 * @param WP_REST_Request $request - request; `vpf_transfer` holds the size, the checksum and the texts.
 	 * @param bool            $creating - whether the attachment is new.
 	 */
 	public function record_file( $attachment, $request, $creating ) {
-		if ( $creating && is_array( $request['vpf_transfer'] ) ) {
+		$file = $request['vpf_transfer'];
+
+		if ( $creating && is_array( $file ) ) {
 			update_post_meta(
 				$attachment->ID,
 				self::FILE_META,
 				array(
-					'file' => self::get_file_key( $request['vpf_transfer'] ),
+					'file' => self::get_file_key( $file ),
 					'name' => wp_basename( (string) get_attached_file( $attachment->ID ) ),
+					'time' => time(),
+				)
+			);
+			wp_update_post(
+				wp_slash(
+					array(
+						'ID'           => $attachment->ID,
+						'post_title'   => $file['title'] ?? '',
+						'post_excerpt' => $file['caption'] ?? '',
+					)
 				)
 			);
 		}
@@ -805,11 +822,12 @@ class Visual_Portfolio_Gallery_Transfer {
 		$map       = $has_media ? self::get_media_map( $request['media'] ) : array_fill_keys( array_keys( $listed ), 0 );
 		$layouts   = array();
 
-		foreach ( $file['layouts'] as $layout ) {
+		foreach ( $file['layouts'] as $index => $layout ) {
 			$layout = self::localize_layout( $layout, $file, $map, $request['replaceLinks'] );
 
 			if ( $layout ) {
 				$layouts[] = array(
+					'index'  => $index,
 					'title'  => $layout['title'],
 					'kind'   => $layout['kind'],
 					'status' => $layout['status'],
@@ -859,7 +877,12 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		// The answer to a request can be lost after the layouts are made, so a
 		// retry finds here which of them it has.
-		$key  = 'vpf_transfer_' . md5( get_current_user_id() . $request['importId'] );
+		$key = 'vpf_transfer_' . md5( get_current_user_id() . $request['importId'] );
+
+		if ( $request['importId'] && ! self::lock( $key ) ) {
+			return new WP_Error( 'vpf_import_running', __( 'The site is still creating the gallery. Try again in a minute.', 'visual-portfolio' ), array( 'status' => 409 ) );
+		}
+
 		$made = $request['importId'] ? (array) get_transient( $key ) : array();
 
 		foreach ( $file['layouts'] as $index => $source ) {
@@ -877,6 +900,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 			if ( is_wp_error( $id ) ) {
 				$failed[] = array(
+					'index'   => $index,
 					'title'   => $layout['title'] ?? '',
 					'message' => $id->get_error_message(),
 				);
@@ -899,6 +923,21 @@ class Visual_Portfolio_Gallery_Transfer {
 				'droppedImages' => $dropped,
 			)
 		);
+	}
+
+	/**
+	 * Wait for an earlier request that may still be at work after the browser
+	 * gave up on it. The database lets go of the lock when the request ends.
+	 *
+	 * @param string $name - name of the lock.
+	 *
+	 * @return bool
+	 */
+	private static function lock( $name ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return '0' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 20 )', $name ) );
 	}
 
 	/**
@@ -980,7 +1019,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		$map_url = static function ( $url ) use ( $urls, $site, $uploads, $is_moved, $replace_links, &$facts ) {
 			$bare = self::get_bare_url( $url );
-			$path = self::get_url_path( $bare );
+			$path = isset( $urls[ $bare ] ) ? $bare : self::get_url_path( $bare );
 
 			if ( isset( $urls[ $path ] ) ) {
 				return wp_get_attachment_url( $urls[ $path ] ) . substr( $bare, strlen( $path ) );

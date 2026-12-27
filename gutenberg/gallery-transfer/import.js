@@ -216,50 +216,40 @@ async function uploadImage(item, entry) {
 		['date', item.date],
 		['vpf_transfer[size]', entry.size],
 		['vpf_transfer[checksum]', entry.checksum],
+		['vpf_transfer[title]', item.title],
+		['vpf_transfer[caption]', item.caption],
 	]) {
 		if (undefined !== value) {
 			body.append(field, value);
 		}
 	}
 
-	const saved = await apiFetch({
+	const { id } = await apiFetch({
 		path: '/wp/v2/media',
 		method: 'POST',
 		body,
 	});
-	const { title = '', caption = '', description = '' } = item;
 
-	// WordPress fills in an empty title or caption from the photo's EXIF.
-	if (saved.title?.raw !== title || saved.caption?.raw !== caption) {
-		try {
-			await apiFetch({
-				path: `/wp/v2/media/${saved.id}`,
-				method: 'POST',
-				data: { title, caption, description },
-			});
-		} catch {
-			// The image is in; a gallery without it would lose more.
-		}
-	}
-
-	return saved.id;
+	return id;
 }
 
 /**
  * Whether two uploads at a time can end up in one file: WordPress picks a free
- * name before it saves the file, and `a.jpg` becomes `a-1.jpg` when taken.
+ * name before it saves the file, and `a.jpg` becomes `a-1.jpg` when taken. It
+ * also changes or drops signs and spaces, so only letters and digits count.
  *
  * @param {string} first  - file name.
  * @param {string} second - file name.
  * @return {boolean} result.
  */
 function isSameFile(first, second) {
-	const getBase = (name) => name.replace(/-\d+(?=\.[^.]+$)/, '');
+	const clean = (name) => name.replace(/[^\p{L}\p{N}]+/gu, '');
+	const getBase = (name) => clean(name.replace(/-\d+(?=\.[^.]+$)/, ''));
 
 	return (
-		first === second ||
-		getBase(first) === second ||
-		getBase(second) === first
+		clean(first) === clean(second) ||
+		getBase(first) === clean(second) ||
+		getBase(second) === clean(first)
 	);
 }
 
