@@ -720,11 +720,12 @@ function SourceFiltersPanel(props) {
  * The settings panel of the selected source.
  *
  * A source with no panel is one this install cannot edit yet - a Pro source
- * before Phase 7, or a source registered by a plugin that is no longer active.
- * Its attributes are never touched, so the loop keeps rendering.
+ * before Phase 7. A source nothing registers, such as one of a plugin that is no
+ * longer active, is told about by the status panel. The attributes of either are
+ * never touched, so the loop keeps them.
  *
  * @param {Object} props - component props, forwarded to the source panel.
- * @return {Element} component.
+ * @return {Element|null} component.
  */
 function SourcePanel(props) {
 	const source = useLoopSource(props.attributes.queryType);
@@ -735,10 +736,12 @@ function SourcePanel(props) {
 		return <SettingsPanel {...props} />;
 	}
 
+	if (!source) {
+		return null;
+	}
+
 	return (
-		<PanelBody
-			title={source?.title || __('Source Settings', 'visual-portfolio')}
-		>
+		<PanelBody title={source.title}>
 			<p>
 				{__(
 					'This source is set up and working. Editing it here arrives in the next update.',

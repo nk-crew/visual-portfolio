@@ -15,12 +15,20 @@ import {
 } from '@wordpress/block-editor';
 import { Spinner } from '@wordpress/components';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { memo, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	memo,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { PreviewReportContext } from '../../extensions/gallery-status/context';
 import { useIsInSyncedTemplate } from '../../extensions/saved-layout-sync/context';
 import getBlockGapValue, { getScreenBlockGaps } from '../../utils/block-gap';
 import { CONTROL_BLOCKS } from '../../utils/carousel-controls';
@@ -92,7 +100,7 @@ const SHAPED_BLOCKS = [
  *
  * @param {string}      queryType  - selected source.
  * @param {Object}      postsQuery - `postsQuery` of the loop.
- * @param {string|null} error      - message of a request that failed.
+ * @param {string|undefined} error - message of a request that failed.
  * @param {boolean}     hasNoResults - whether the loop has a No Results block.
  * @return {string} message.
  */
@@ -423,6 +431,13 @@ export default function BlockEdit({
 	);
 
 	const { items, isLoading, answeredQuery, error } = useLoopItems(query);
+	const reportPreview = useContext(PreviewReportContext);
+
+	useEffect(() => {
+		reportPreview?.({ error, isLoading });
+
+		return () => reportPreview?.(null);
+	}, [reportPreview, error, isLoading]);
 
 	// The read-only copies show the item and nothing else: a carousel control
 	// dropped in the template is drawn once, by the item being edited.
@@ -821,7 +836,7 @@ export default function BlockEdit({
 					{getEmptyMessage(
 						queryType,
 						postsQuery,
-						error,
+						error?.message,
 						hasNoResults
 					)}
 				</p>

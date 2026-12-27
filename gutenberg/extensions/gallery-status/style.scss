@@ -1,0 +1,73 @@
+.vpf-gallery-status {
+	// Alone in its box, the panel would lose the line that parts it from what
+	// comes next. It lies on the next panel's own.
+	&.components-panel__body {
+		margin-bottom: -1px;
+		border-bottom: 1px solid #e0e0e0;
+	}
+
+	&.is-warning .components-panel__icon {
+		color: #996800;
+	}
+
+	&.is-error .components-panel__icon {
+		color: #cc1818;
+	}
+
+	// The inspector writes its headings in capitals, as labels of controls.
+	h3 {
+		margin: 0 0 8px;
+		font-size: 13px;
+		font-weight: 600;
+		text-transform: none;
+	}
+
+	p {
+		margin: 0 0 12px;
+		overflow-wrap: anywhere;
+	}
+
+	p:last-child,
+	.vpf-gallery-status__list:last-child {
+		margin-bottom: 0;
+	}
+}
+
+.vpf-gallery-status__problem {
+	+ .vpf-gallery-status__problem {
+		margin-top: 24px;
+	}
+}
+
+.vpf-gallery-status__list {
+	margin: 0 0 12px;
+	list-style: none;
+
+	li {
+		display: flex;
+		gap: 12px;
+		justify-content: space-between;
+		padding: 6px 0;
+		margin: 0;
+		border-top: 1px solid #f0f0f0;
+
+		span {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+}
+
+.vpf-gallery-status__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+}
+
+.vpf-gallery-status__details textarea {
+	font-family: monospace;
+	resize: vertical;
+}

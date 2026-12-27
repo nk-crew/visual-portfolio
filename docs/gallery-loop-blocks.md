@@ -547,15 +547,42 @@ Undo brings the legacy block back.
 
 A block whose setup is not finished, or whose source the loop does not have,
 is not offered the transform. These settings have no Gallery Loop equivalent
-and are left behind: the mouse wheel, speed, dynamic dots, sticky free mode,
-pause on hover and minimum height of a slider, the horizontal order of a
+and are left behind: the mouse wheel, speed, dynamic dots, sticky free mode
+and minimum height of a slider, a justified row under 40 or over 800 pixels high, the horizontal order of a
 masonry, the scroll to the top of a paged pagination, the pagination style,
 the icon, the hover overlay and the hover zoom of the Classic skin (Pro keeps the zoom), the tint Emerge puts over
-the picture, the hover color of links, and _Stretch_. A Read More shown only for posts
+the picture, the hover color of links, and _Stretch_. A carousel with autoplay always waits
+under the pointer, also when the slider had _Pause on Mouse Over_ off. A Read More shown only for posts
 with a More tag becomes one shown on every item. Custom CSS becomes the loop's
 own custom CSS, with `selector` written as `&`; rules that name the classes of
 the legacy markup match nothing in the loop, and WordPress removes the CSS when
 a user who may not edit CSS (`unfiltered_html`) saves the post.
+
+**When something is wrong.** A selected gallery with a problem shows a panel
+first in its settings, below what WordPress itself puts there, such as _Edit
+pattern_. A gallery with nothing wrong shows none. The panel names:
+
+- _missing images_: the Media Library of this site has no image with their ids,
+  since they were deleted or the gallery came from another site. Visitors do not
+  see them. Replace each one, or remove them all from the gallery. The preview
+  keeps their place with the placeholder image, as the page does;
+- _images hidden from you_: your account may not open them, so the preview
+  leaves them out. Visitors still see them;
+- _a source that is not available_: no active plugin provides it, or it needs
+  Pro, which is not active. Its settings stay in the block;
+- _a preview that did not load_, with the code of the answer. The page does not
+  use this request;
+- _a Saved Layout that is not published_, is in the trash or is gone, for the
+  Saved Layout (Legacy) block: visitors see nothing in its place;
+- _a converted block_: the settings a legacy block or a Saved Layout had in use
+  that the loop did not take over. _Convert back_ returns the legacy block as it
+  was. The note lasts until _Keep_ is pressed or the editor is reloaded;
+  undoing an edit while the editor shows the template ends it too.
+
+_Support details…_ in the block's menu makes a text to paste into a support
+request: versions, the source, the layout, counts and what was found, with no
+titles, links, names or site address. It also says what the editor does not
+check: page caches, a CDN and the image files on the server.
 
 ## Anatomy
 
@@ -887,6 +914,9 @@ is inserted. An extension maps there the settings it added to the legacy
 block. A legacy source the loop offers through `registerLoopSource()` is
 offered the transform. The settings of a Saved Layout come from the
 `visual-portfolio/v1/get_layout` REST route.
+
+A setting the transform leaves behind also goes into `getLostSettings()` beside
+it, which the editor reads out after the conversion.
 
 ### Item meta types
 

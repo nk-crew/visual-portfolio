@@ -4,6 +4,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { select } from '@wordpress/data';
 
 import { URL_OR_POPUP } from '../../utils/click-actions';
+import { recordConversion } from './conversions';
 import { convertLegacyBlock, getLegacyQueryType } from './legacy-transform';
 
 const PER_PAGE_ALL = -1;
@@ -349,7 +350,12 @@ export default {
 			blocks: ['visual-portfolio/block'],
 			// A block whose wizard is not finished has no source yet.
 			isMatch: (attributes) => !!getLegacyQueryType(attributes),
-			transform: (attributes) => convertLegacyBlock(attributes),
+			transform: (attributes) =>
+				recordConversion(convertLegacyBlock(attributes), {
+					name: 'visual-portfolio/block',
+					attributes,
+					settings: attributes,
+				}),
 		},
 		{
 			type: 'block',
@@ -363,11 +369,16 @@ export default {
 
 				return !!options && !!getLegacyQueryType(options);
 			},
-			transform: ({ id, align, className, anchor }) =>
-				convertLegacyBlock(
-					select('visual-portfolio').getLayoutOptions(id),
-					{ align, className, anchor }
-				),
+			transform(attributes) {
+				const { id, align, className, anchor } = attributes;
+				const settings =
+					select('visual-portfolio').getLayoutOptions(id);
+
+				return recordConversion(
+					convertLegacyBlock(settings, { align, className, anchor }),
+					{ name: 'visual-portfolio/saved', attributes, settings }
+				);
+			},
 		},
 		{
 			type: 'block',
