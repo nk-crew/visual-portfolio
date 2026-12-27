@@ -448,6 +448,8 @@ class Visual_Portfolio_Gutenberg {
 				// up outside its loop.
 				'debug'                    => defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG,
 				'plugin_version'           => VISUAL_PORTFOLIO_VERSION,
+				'wp_version'               => get_bloginfo( 'version' ),
+				'block_theme'              => wp_is_block_theme(),
 				'plugin_name'              => visual_portfolio()->plugin_name,
 				'pro_plugin_name'          => esc_html( visual_portfolio()->get_pro_plugin_name() ),
 				'plugin_url'               => visual_portfolio()->plugin_url,

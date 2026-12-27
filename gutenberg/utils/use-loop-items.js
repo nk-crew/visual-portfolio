@@ -55,7 +55,7 @@ function fetchLoopItems(data) {
  * social feed finishing its first sync.
  *
  * @param {Object} query - what the endpoint needs, memoised by the caller: its identity is what triggers a request.
- * @return {Object} `{ items, foundItems, isLoading, isFirstLoad, answeredQuery, error }`. The last answer stays while the next one loads; `answeredQuery` is the query it answers, and `error` the message of a latest request that failed.
+ * @return {Object} `{ items, foundItems, isLoading, isFirstLoad, answeredQuery, error }`. The last answer stays while the next one loads; `answeredQuery` is the query it answers, and `error` the `{ message, code }` of a latest request that failed.
  */
 export function useLoopItems(query) {
 	const [answer, setAnswer] = useState(null);
@@ -132,13 +132,21 @@ export function useLoopItems(query) {
 							// longer the latest one either.
 							shown.current = number;
 							setAnswer((current) => current || { query });
-							setError(
-								reason?.message ||
+							setError({
+								message:
+									reason?.message ||
 									__(
 										'The request was refused.',
 										'visual-portfolio'
-									)
-							);
+									),
+								// A firewall may answer with a page of its own,
+								// which leaves no status to read.
+								code:
+									reason?.data?.status ||
+									reason?.code ||
+									reason?.error_code ||
+									'',
+							});
 							setIsLoading(false);
 						}
 

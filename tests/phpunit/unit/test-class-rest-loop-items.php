@@ -966,6 +966,34 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An image deleted from the library keeps its place with the placeholder,
+	 * as it does on the page.
+	 *
+	 * @return void
+	 */
+	public function test_a_deleted_image_keeps_its_place() {
+		$this->skip_without_loop_blocks();
+
+		$images  = $this->get_images( 3 );
+		$deleted = self::factory()->attachment->create_object(
+			array(
+				'file'           => 'deleted.jpg',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+
+		wp_delete_attachment( $deleted, true );
+
+		$images[1]['id'] = $deleted;
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+
+		$items = $this->get_items( $this->dispatch( $this->get_body( 'images', 10, array( 'images' => $images ) ) ) );
+
+		$this->assertSame( array( 'Image 1', 'Image 2', 'Image 3' ), wp_list_pluck( $items, 'itemTitle' ) );
+	}
+
+	/**
 	 * An unattached image stays readable, the way core answers for media.
 	 *
 	 * @return void
