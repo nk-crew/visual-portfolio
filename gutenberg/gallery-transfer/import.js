@@ -292,6 +292,7 @@ export function createImport(file, finish) {
 	// `crypto.randomUUID()` needs HTTPS.
 	const importId = `${Date.now()}-${Math.random()}`;
 	let controller = new AbortController();
+	let stopTimer;
 	let entries;
 	let state = {
 		step: 'reading',
@@ -438,11 +439,14 @@ export function createImport(file, finish) {
 		setImage(image.id, { status: 'uploading' });
 
 		try {
-			const attachment = await uploadImage(
-				image,
-				entries.get(image.id),
-				signal
-			);
+			const attachment = await Promise.race([
+				uploadImage(image, entries.get(image.id), signal),
+				// WordPress asks a site that failed to resize a photo again and
+				// again, and those requests know nothing of the signal.
+				new Promise((_, reject) => {
+					signal.addEventListener('abort', reject, { once: true });
+				}),
+			]);
 
 			setImage(image.id, { status: 'uploaded', attachment });
 		} catch (error) {
@@ -592,7 +596,8 @@ export function createImport(file, finish) {
 			set({ step: 'stopping' });
 			pump();
 			// A site that never answers must not hold the dialog.
-			setTimeout(() => {
+			clearTimeout(stopTimer);
+			stopTimer = setTimeout(() => {
 				if ('stopping' === state.step) {
 					controller.abort();
 				}
