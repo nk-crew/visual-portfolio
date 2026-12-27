@@ -36,7 +36,7 @@ import {
 	keepGallerySettings,
 } from './layout-defaults';
 import LightboxPanel from './lightbox-panel';
-import PatternSetup, { useLayouts } from './pattern-setup';
+import LayoutChooser, { useLayouts } from './pattern-setup';
 import {
 	ClickPanel,
 	getVisitorControls,
@@ -807,23 +807,31 @@ function buildLayout(layout, attributes) {
  */
 function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	const [step, setStep] = useState('source');
+	const registry = useRegistry();
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 	const { layouts } = useLayouts(clientId, attributes);
 
+	// Images a gallery comes with are of a draft, a copy or an undo.
+	const [isNew] = useState(!attributes.imagesQuery?.images?.length);
+
 	// An inserter entry names its layout; the chooser is for the others. Read
-	// once, so an undo that brings the attribute back does not apply it again.
-	const [entryLayout] = useState(attributes.startLayout);
+	// once and for new content only, so an undo that brings the attribute back
+	// does not apply it again.
+	const [entryLayout] = useState(isNew ? attributes.startLayout : undefined);
 	const startLayout = layouts.find(({ name }) => entryLayout === name);
 
-	const choose = (layout) => {
+	const choose = (layout, loopAttributes) => {
 		const made = buildLayout(layout, attributes);
 
-		setAttributes({
-			...made.attributes,
-			templateLock: 'contentOnly',
-			startLayout: undefined,
+		registry.batch(() => {
+			setAttributes({
+				...made.attributes,
+				...loopAttributes,
+				templateLock: 'contentOnly',
+				startLayout: undefined,
+			});
+			replaceInnerBlocks(clientId, made.blocks);
 		});
-		replaceInnerBlocks(clientId, made.blocks);
 	};
 
 	const chooseRef = useRef(choose);
@@ -856,6 +864,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 		<LayoutStart
 			attributes={attributes}
 			clientId={clientId}
+			isNew={isNew}
 			onChoose={choose}
 		/>
 	);
@@ -872,11 +881,10 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
  * @return {Element} component.
  */
 function ChangeLayout({ attributes, setAttributes, clientId }) {
-	const [isOpen, setIsOpen] = useState(false);
 	const registry = useRegistry();
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 
-	const choose = (layout) => {
+	const choose = (layout, loopAttributes) => {
 		const { getBlocks, getBlockRootClientId, getPatternsByBlockTypes } =
 			registry.select(blockEditorStore);
 		const name = attributes.metadata?.name;
@@ -888,49 +896,48 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 				getBlockRootClientId(clientId)
 			).some(({ title }) => name === title);
 
-		setIsOpen(false);
-		setAttributes({
-			metadata: withoutPatternName({
-				...attributes.metadata,
-				name: isLayoutName
-					? layout.blocks[0].attributes.metadata?.name
-					: name,
-			}),
-		});
-		replaceInnerBlocks(
-			clientId,
-			keepControls(
-				keepGallerySettings(
-					layout.innerBlocks,
+		registry.batch(() => {
+			setAttributes({
+				metadata: withoutPatternName({
+					...attributes.metadata,
+					name: isLayoutName
+						? layout.blocks[0].attributes.metadata?.name
+						: name,
+				}),
+				...loopAttributes,
+			});
+			replaceInnerBlocks(
+				clientId,
+				keepControls(
+					keepGallerySettings(
+						layout.innerBlocks,
+						getBlocks(clientId),
+						attributes.queryType
+					),
 					getBlocks(clientId),
-					attributes.queryType
-				),
-				getBlocks(clientId),
-				getVisitorControls(attributes.queryType)
-			)
-		);
+					getVisitorControls(attributes.queryType)
+				)
+			);
+		});
 	};
 
 	return (
-		<>
-			<BlockControls group="other">
-				<ToolbarButton onClick={() => setIsOpen(true)}>
-					{__('Change layout', 'visual-portfolio')}
-				</ToolbarButton>
-			</BlockControls>
-			{isOpen ? (
-				<PatternSetup
-					attributes={attributes}
-					clientId={clientId}
-					help={__(
-						'Items per page, pagination, filters and sort, and what a click opens stay as they are.',
-						'visual-portfolio'
-					)}
-					onChoose={choose}
-					onCancel={() => setIsOpen(false)}
-				/>
-			) : null}
-		</>
+		<LayoutChooser
+			attributes={attributes}
+			clientId={clientId}
+			help={__(
+				'Items per page, pagination, filters and sort, and what a click opens stay as they are.',
+				'visual-portfolio'
+			)}
+			onChoose={choose}
+			renderToggle={({ onClick }) => (
+				<BlockControls group="other">
+					<ToolbarButton onClick={onClick}>
+						{__('Change layout', 'visual-portfolio')}
+					</ToolbarButton>
+				</BlockControls>
+			)}
+		/>
 	);
 }
 

@@ -52,7 +52,7 @@ const ERROR_MESSAGES = {
  * The import of a loop, and what starts one.
  *
  * @param {string} clientId - loop client id.
- * @return {Object} `{ canUpload, state, importItems, importFiles, importEntries, cancel, retry, dismiss }`.
+ * @return {Object} `{ canUpload, state, isActive, importItems, importFiles, importEntries, cancel, retry, dismiss }`.
  */
 export function useGalleryImport(clientId) {
 	const registry = useRegistry();
@@ -80,6 +80,7 @@ export function useGalleryImport(clientId) {
 		() => ({
 			canUpload: !!mediaUpload,
 			state,
+			isActive: isActive(state),
 			importItems: start,
 			importFiles: (files) => start(collectFromFiles(files)),
 			importEntries: (entries) => start(collectFromEntries(entries)),

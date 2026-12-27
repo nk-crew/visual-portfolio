@@ -6,11 +6,12 @@ import {
 	Button,
 	DropdownMenu,
 	DropZone,
+	ExternalLink,
 	MenuGroup,
 	MenuItem,
 	Placeholder,
 } from '@wordpress/components';
-import { useRegistry } from '@wordpress/data';
+import { useDispatch, useRegistry } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -19,7 +20,7 @@ import { chevronDown, gallery } from '@wordpress/icons';
 /**
  * Internal dependencies
  */
-import { getProUrl } from '../../components/pro-teaser';
+import { getDemosUrl, getProUrl } from '../../components/pro-teaser';
 import AddImages from '../../loop-sources/add-images';
 import {
 	ImportProgress,
@@ -35,7 +36,7 @@ import SourcePicker from '../../loop-sources/source-picker';
 import SkeletonItems from '../item-template/skeleton-items';
 import { getTileStyles, getTilesColumns } from '../item-template/tiles';
 import useEditorLayout from '../item-template/use-editor-layout';
-import PatternSetup, {
+import LayoutChooser, {
 	LayoutList,
 	PREVIEW_MAX_ITEMS,
 	useLayouts,
@@ -185,6 +186,7 @@ export function SourceStart({
 }) {
 	const [proSource, setProSource] = useState(null);
 	const registry = useRegistry();
+	const { selectBlock } = useDispatch(blockEditorStore);
 	const sources = useSources(attributes.queryType);
 	const hasImagesSource = sources.some(({ name }) => 'images' === name);
 	const galleryImport = useGalleryImport(clientId);
@@ -379,7 +381,12 @@ export function SourceStart({
 					canDropImages ? undefined : 'vpf-loop-start__drop-guard'
 				}
 				label={__('Drop images to add them', 'visual-portfolio')}
-				onFilesDrop={canDropImages ? drop.onFilesDrop : () => {}}
+				onFilesDrop={(files) => {
+					if (canDropImages) {
+						selectBlock(clientId);
+						drop.onFilesDrop(files);
+					}
+				}}
 			/>
 			<Shapes layout={layout} />
 			{/* The editor canvas names no language, and hyphenation needs one. */}
@@ -433,18 +440,19 @@ function getImagesLine(count) {
  * @param {Object}   props            - component props.
  * @param {Object}   props.attributes - block attributes.
  * @param {string}   props.clientId   - block client id.
+ * @param {boolean}  props.isNew      - whether the content came just now.
  * @param {Function} props.onChoose   - called with the chosen layout.
  * @return {Element} component.
  */
-export function LayoutStart({ attributes, clientId, onChoose }) {
-	const [isAllOpen, setIsAllOpen] = useState(false);
+export function LayoutStart({ attributes, clientId, isNew, onChoose }) {
 	const { layouts, context } = useLayouts(clientId, attributes);
 	const count = attributes.imagesQuery?.images?.length || 0;
 	const galleryImport = useGalleryImport(clientId);
+	const importProgress = <ImportProgress galleryImport={galleryImport} />;
 
 	return (
 		<div className="vpf-loop-layouts">
-			<ImportProgress galleryImport={galleryImport} />
+			{importProgress}
 			<div className="vpf-loop-layouts__head">
 				<div>
 					<h2>{__('Choose a layout', 'visual-portfolio')}</h2>
@@ -457,13 +465,23 @@ export function LayoutStart({ attributes, clientId, onChoose }) {
 								)}
 					</p>
 				</div>
-				<Button
-					variant="tertiary"
-					onClick={() => setIsAllOpen(true)}
-					__next40pxDefaultSize
-				>
-					{__('All layouts', 'visual-portfolio')}
-				</Button>
+				<LayoutChooser
+					attributes={attributes}
+					clientId={clientId}
+					isNew={isNew}
+					isImporting={galleryImport.isActive}
+					importProgress={importProgress}
+					onChoose={onChoose}
+					renderToggle={({ label, onClick }) => (
+						<Button
+							variant="tertiary"
+							onClick={onClick}
+							__next40pxDefaultSize
+						>
+							{label}
+						</Button>
+					)}
+				/>
 			</div>
 
 			<LayoutList
@@ -472,17 +490,24 @@ export function LayoutStart({ attributes, clientId, onChoose }) {
 				onChoose={onChoose}
 			/>
 
-			{isAllOpen ? (
-				<PatternSetup
-					attributes={attributes}
-					clientId={clientId}
-					onChoose={(layout) => {
-						setIsAllOpen(false);
-						onChoose(layout);
-					}}
-					onCancel={() => setIsAllOpen(false)}
-				/>
-			) : null}
+			{isProPlugin ? null : (
+				<p className="vpf-loop-layouts__pro">
+					<span className="vpf-loop-start__badge">
+						{__('Pro', 'visual-portfolio')}
+					</span>{' '}
+					{sprintf(
+						// translators: %s: Pro plugin name.
+						__(
+							'Finished gallery designs with your own content come with %s.',
+							'visual-portfolio'
+						),
+						window.VPGutenbergVariables.pro_plugin_name
+					)}{' '}
+					<ExternalLink href={getDemosUrl('loop_layouts_demos')}>
+						{__('See the demos', 'visual-portfolio')}
+					</ExternalLink>
+				</p>
+			)}
 		</div>
 	);
 }

@@ -20,6 +20,7 @@
 		"vp/postsQuery",
 		"vp/imagesQuery",
 		"vp/sourceQuery",
+		"vp/previewQuery",
 		"vp/blockId"
 	],
 	"attributes": {
