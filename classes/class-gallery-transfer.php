@@ -56,11 +56,17 @@ class Visual_Portfolio_Gallery_Transfer {
 	const META_IDS         = array( 'vp_posts_ids', 'vp_posts_excluded_ids', 'vp_posts_taxonomies', 'vp_posts_authors', 'vp_taxonomy_terms', 'vp_taxonomy_parent' );
 
 	/**
+	 * Attachment meta with the archived file it was made from.
+	 */
+	const FILE_META = '_vpf_transfer_file';
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
 		// REST.
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_action( 'rest_after_insert_attachment', array( $this, 'record_file' ), 10, 3 );
 	}
 
 	/**
@@ -78,6 +84,7 @@ class Visual_Portfolio_Gallery_Transfer {
 				'type'    => 'boolean',
 				'default' => false,
 			),
+			'importId'     => array( 'type' => 'string' ),
 		);
 
 		register_rest_route(
@@ -139,9 +146,14 @@ class Visual_Portfolio_Gallery_Transfer {
 						'items'    => array(
 							'type'       => 'object',
 							'properties' => array(
-								'name'     => array( 'type' => 'string' ),
-								'size'     => array( 'type' => 'integer' ),
-								'checksum' => array( 'type' => 'string' ),
+								'name'        => array( 'type' => 'string' ),
+								'size'        => array( 'type' => 'integer' ),
+								'checksum'    => array( 'type' => 'string' ),
+								'title'       => array( 'type' => 'string' ),
+								'alt'         => array( 'type' => 'string' ),
+								'caption'     => array( 'type' => 'string' ),
+								'description' => array( 'type' => 'string' ),
+								'date'        => array( 'type' => 'string' ),
 							),
 						),
 					),
@@ -224,14 +236,18 @@ class Visual_Portfolio_Gallery_Transfer {
 	}
 
 	/**
-	 * Whether the user works with galleries and can read the attachment.
+	 * Whether the server may hand over the file by itself.
+	 *
+	 * A file read from the disk passes by the rules of the web server, which
+	 * keep the paid downloads of a shop closed, for one. Everyone but an
+	 * administrator gets the files by their addresses, as a browser does.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
 	 * @return bool
 	 */
 	public function can_read_file( $request ) {
-		return ( $this->can_upload() || $this->can_import() ) && self::is_readable( (int) $request['id'] );
+		return current_user_can( 'manage_options' ) && self::is_readable( (int) $request['id'] );
 	}
 
 	/**
@@ -269,10 +285,13 @@ class Visual_Portfolio_Gallery_Transfer {
 			return rest_ensure_response( Visual_Portfolio_Saved_Layouts_REST::get_export_file( $layouts ) );
 		}
 
-		$ids   = array();
-		$extra = array();
+		$ids      = array();
+		$extra    = array();
+		$is_dated = false;
 
 		foreach ( $layouts as $index => $layout ) {
+			$is_dated = $is_dated || 'date' === ( $layout['meta']['vp_images_order_by'] ?? '' );
+
 			$layout['status']    = $request['ids'] ? get_post_status( $request['ids'][ $index ] ) : 'publish';
 			$layout['protected'] = false;
 
@@ -286,7 +305,9 @@ class Visual_Portfolio_Gallery_Transfer {
 
 					return $images;
 				},
-				function ( $attrs ) use ( &$layout ) {
+				function ( $attrs ) use ( &$layout, &$is_dated ) {
+					$is_dated = $is_dated || 'date' === ( $attrs['imagesQuery']['orderBy'] ?? '' );
+
 					// Whoever gets the file must not get the password.
 					if ( ! empty( $attrs['sourceQuery']['protection']['passwordText'] ) ) {
 						$layout['protected'] = $layout['protected'] || ! empty( $attrs['sourceQuery']['protection']['password'] );
@@ -314,11 +335,22 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		foreach ( $all as $id ) {
 			// The gallery already shows nothing for an attachment that is gone.
+			if ( 'attachment' !== get_post_type( $id ) ) {
+				continue;
+			}
+
+			// It does show one this user cannot read, such as an image of another author's draft.
 			if ( ! self::is_readable( $id ) ) {
+				$missing[] = wp_basename( (string) get_post_meta( $id, '_wp_attached_file', true ) );
 				continue;
 			}
 
 			$item = self::describe_media( $id ) + array( 'isExtra' => ! in_array( $id, $ids, true ) );
+
+			// The new site keeps the date of an upload only where a gallery is sorted by it.
+			if ( $is_dated ) {
+				$item['date'] = mysql_to_rfc3339( get_post( $id )->post_date );
+			}
 
 			if ( $item['sizes'] || ( $item['url'] && ! self::is_local_url( $item['url'] ) ) ) {
 				$media[] = $item;
@@ -358,6 +390,17 @@ class Visual_Portfolio_Gallery_Transfer {
 	 */
 	private static function get_bare_url( $url ) {
 		return (string) preg_replace( '#^(https?:)?//(www\.)?#i', '', $url );
+	}
+
+	/**
+	 * An address without its query and fragment.
+	 *
+	 * @param string $url - address.
+	 *
+	 * @return string
+	 */
+	private static function get_url_path( $url ) {
+		return substr( $url, 0, strcspn( $url, '?#' ) );
 	}
 
 	/**
@@ -407,7 +450,7 @@ class Visual_Portfolio_Gallery_Transfer {
 			$url = $image[ $field ] ?? '';
 
 			if ( is_string( $url ) && self::is_local_url( $url ) && ( $image['imgUrl'] ?? '' ) !== $url ) {
-				$ids[] = attachment_url_to_postid( $url );
+				$ids[] = attachment_url_to_postid( self::get_url_path( $url ) );
 			}
 		}
 
@@ -419,11 +462,13 @@ class Visual_Portfolio_Gallery_Transfer {
 	 *
 	 * @param int $id - attachment id.
 	 *
-	 * @return array `sizes` holds the bytes of each copy on this server's disk.
+	 * @return array `sizes` holds the bytes of each copy on this server's disk, `urls` their addresses where `get_file()` does not serve this user.
 	 */
 	private static function describe_media( $id ) {
 		$post  = get_post( $id );
+		$url   = (string) wp_get_attachment_url( $id );
 		$sizes = array();
+		$urls  = array();
 		$name  = '';
 
 		foreach ( array( 'original', 'web' ) as $size ) {
@@ -431,6 +476,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 			if ( $path ) {
 				$sizes[ $size ] = filesize( $path );
+				$urls[ $size ]  = path_join( dirname( $url ), wp_basename( $path ) );
 				$name           = $name ? $name : wp_basename( $path );
 			}
 		}
@@ -439,12 +485,13 @@ class Visual_Portfolio_Gallery_Transfer {
 			'id'          => $id,
 			'name'        => $name ? $name : wp_basename( (string) get_post_meta( $id, '_wp_attached_file', true ) ),
 			'type'        => $post->post_mime_type,
-			'url'         => (string) wp_get_attachment_url( $id ),
+			'url'         => $url,
 			'title'       => $post->post_title,
 			'alt'         => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
 			'caption'     => $post->post_excerpt,
 			'description' => $post->post_content,
 			'sizes'       => $sizes,
+			'urls'        => current_user_can( 'manage_options' ) ? array() : $urls,
 		);
 	}
 
@@ -557,7 +604,8 @@ class Visual_Portfolio_Gallery_Transfer {
 	 * Attachments of this site whose content is that of a file.
 	 *
 	 * Names narrow the library down, since a checksum of every file on the
-	 * disk would take minutes, and the size and the CRC-32 decide.
+	 * disk would take minutes, and the size and the CRC-32 decide. The same
+	 * photo with another caption is not a match: the gallery would show it.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
@@ -577,7 +625,8 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		// The photos of one shoot share a name but for its number, so each file
 		// of theirs is measured once, not once per photo.
-		$paths = array();
+		$paths    = array();
+		$recorded = array();
 
 		foreach ( $known as $key => $ids ) {
 			foreach ( $ids as $id ) {
@@ -585,6 +634,13 @@ class Visual_Portfolio_Gallery_Transfer {
 
 				if ( $path ) {
 					$paths[ $key ][ filesize( $path ) ][ $id ] = $path;
+
+					// A crop in the media library gives the attachment another file.
+					$record = get_post_meta( $id, self::FILE_META, true );
+
+					if ( is_array( $record ) && wp_basename( $path ) === $record['name'] ) {
+						$recorded[ $record['file'] ][] = $id;
+					}
 				}
 			}
 		}
@@ -598,13 +654,80 @@ class Visual_Portfolio_Gallery_Transfer {
 			foreach ( $paths[ $key ][ (int) ( $file['size'] ?? 0 ) ] ?? array() as $id => $path ) {
 				$checksums[ $path ] ??= hash_file( 'crc32b', $path );
 
-				if ( ( $file['checksum'] ?? '' ) === $checksums[ $path ] ) {
+				if ( ( $file['checksum'] ?? '' ) === $checksums[ $path ] && self::has_texts( $id, $file ) ) {
+					$found[ $index ][] = $id;
+				}
+			}
+
+			foreach ( $recorded[ self::get_file_key( $file ) ] ?? array() as $id ) {
+				if ( ! in_array( $id, $found[ $index ], true ) && self::has_texts( $id, $file ) ) {
 					$found[ $index ][] = $id;
 				}
 			}
 		}
 
 		return rest_ensure_response( array( 'matches' => $found ) );
+	}
+
+	/**
+	 * Remember which file of an archive an upload was made from.
+	 *
+	 * Plugins that compress uploads change the file on the disk, and the same
+	 * archive chosen again would not recognize it.
+	 *
+	 * @param WP_Post         $attachment - attachment.
+	 * @param WP_REST_Request $request - request; `vpf_transfer` holds the size and the checksum.
+	 * @param bool            $creating - whether the attachment is new.
+	 */
+	public function record_file( $attachment, $request, $creating ) {
+		if ( $creating && is_array( $request['vpf_transfer'] ) ) {
+			update_post_meta(
+				$attachment->ID,
+				self::FILE_META,
+				array(
+					'file' => self::get_file_key( $request['vpf_transfer'] ),
+					'name' => wp_basename( (string) get_attached_file( $attachment->ID ) ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * An archived file by its content.
+	 *
+	 * @param array $file - `size` and `checksum`.
+	 *
+	 * @return string
+	 */
+	private static function get_file_key( $file ) {
+		return (int) ( $file['size'] ?? 0 ) . '-' . sanitize_key( $file['checksum'] ?? '' );
+	}
+
+	/**
+	 * Whether an attachment carries the texts, and the date if there is one, a
+	 * gallery may show of the archived image or sort it by.
+	 *
+	 * @param int   $id - attachment id.
+	 * @param array $file - image of the archive.
+	 *
+	 * @return bool
+	 */
+	private static function has_texts( $id, $file ) {
+		$post = get_post( $id );
+
+		foreach ( array(
+			'title'       => 'post_title',
+			'caption'     => 'post_excerpt',
+			'description' => 'post_content',
+		) as $key => $field ) {
+			// An upload keeps them the way this user's rights allow.
+			if ( wp_unslash( sanitize_post_field( $field, wp_slash( $file[ $key ] ?? '' ), 0, 'db' ) ) !== $post->$field ) {
+				return false;
+			}
+		}
+
+		return sanitize_text_field( $file['alt'] ?? '' ) === (string) get_post_meta( $id, '_wp_attachment_image_alt', true )
+			&& ( empty( $file['date'] ) || mysql_to_rfc3339( $post->post_date ) === $file['date'] );
 	}
 
 	/**
@@ -679,7 +802,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		$has_media = is_array( $request['media'] );
 		$listed    = self::get_listed_media( $file );
-		$map       = $has_media ? self::get_media_map( $request['media'] ) : array_combine( array_keys( $listed ), array_keys( $listed ) );
+		$map       = $has_media ? self::get_media_map( $request['media'] ) : array_fill_keys( array_keys( $listed ), 0 );
 		$layouts   = array();
 
 		foreach ( $file['layouts'] as $layout ) {
@@ -718,7 +841,7 @@ class Visual_Portfolio_Gallery_Transfer {
 	/**
 	 * Create the Saved Layouts of an archive whose files are uploaded.
 	 *
-	 * @param WP_REST_Request $request - request; `media` holds the new attachment id by the archive's.
+	 * @param WP_REST_Request $request - request; `media` holds the new attachment id by the archive's, `importId` is the same for each retry.
 	 *
 	 * @return WP_REST_Response|WP_Error
 	 */
@@ -734,9 +857,21 @@ class Visual_Portfolio_Gallery_Transfer {
 		$failed  = array();
 		$dropped = 0;
 
-		foreach ( $file['layouts'] as $source ) {
+		// The answer to a request can be lost after the layouts are made, so a
+		// retry finds here which of them it has.
+		$key  = 'vpf_transfer_' . md5( get_current_user_id() . $request['importId'] );
+		$made = $request['importId'] ? (array) get_transient( $key ) : array();
+
+		foreach ( $file['layouts'] as $index => $source ) {
 			$layout = self::localize_layout( $source, $file, $map, $request['replaceLinks'] );
-			$id     = $layout
+
+			if ( $layout && ! empty( $made[ $index ] ) && get_post( $made[ $index ] ) ) {
+				$created[] = $made[ $index ];
+				$dropped  += $layout['facts']['dropped'];
+				continue;
+			}
+
+			$id = $layout
 				? Visual_Portfolio_Saved_Layouts_REST::create_layout( $layout['title'], $layout['status'], $layout['content'], $layout['meta'] )
 				: new WP_Error( 'vpf_import_empty', __( 'The file has no data for this layout.', 'visual-portfolio' ) );
 
@@ -750,6 +885,11 @@ class Visual_Portfolio_Gallery_Transfer {
 
 			$created[] = $id;
 			$dropped  += $layout['facts']['dropped'];
+
+			if ( $request['importId'] ) {
+				$made[ $index ] = $id;
+				set_transient( $key, $made, HOUR_IN_SECONDS );
+			}
 		}
 
 		return rest_ensure_response(
@@ -781,7 +921,7 @@ class Visual_Portfolio_Gallery_Transfer {
 	}
 
 	/**
-	 * New attachments by the ids of an archive, without those that are none.
+	 * New attachments by the ids of an archive, without those the user cannot read.
 	 *
 	 * @param array $media - ids by ids.
 	 *
@@ -795,7 +935,7 @@ class Visual_Portfolio_Gallery_Transfer {
 		return array_filter(
 			$media,
 			static function ( $id ) {
-				return 'attachment' === get_post_type( $id );
+				return self::is_readable( $id );
 			}
 		);
 	}
@@ -825,6 +965,7 @@ class Visual_Portfolio_Gallery_Transfer {
 			'external'  => 0,
 			'links'     => 0,
 			'cleared'   => false,
+			'custom'    => false,
 			'pro'       => false,
 			'remote'    => false,
 			'protected' => ! empty( $layout['protected'] ),
@@ -839,9 +980,10 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		$map_url = static function ( $url ) use ( $urls, $site, $uploads, $is_moved, $replace_links, &$facts ) {
 			$bare = self::get_bare_url( $url );
+			$path = self::get_url_path( $bare );
 
-			if ( isset( $urls[ $bare ] ) ) {
-				return (string) wp_get_attachment_url( $urls[ $bare ] );
+			if ( isset( $urls[ $path ] ) ) {
+				return wp_get_attachment_url( $urls[ $path ] ) . substr( $bare, strlen( $path ) );
 			}
 
 			if ( ! $is_moved || ! self::is_url_under( $url, $site ) || self::is_url_under( $url, $uploads ) ) {
@@ -859,7 +1001,7 @@ class Visual_Portfolio_Gallery_Transfer {
 				'title'   => sanitize_text_field( $layout['title'] ?? '' ),
 				'kind'    => 'legacy' === ( $layout['kind'] ?? '' ) ? 'legacy' : 'blocks',
 				// A layout does not go public before its author publishes it or sets its password.
-				'status'  => 'publish' === $status && ! $facts['protected'] ? 'publish' : ( 'private' === $status ? 'private' : 'draft' ),
+				'status'  => in_array( $status, array( 'publish', 'private' ), true ) && ! $facts['protected'] ? $status : 'draft',
 				'content' => is_string( $layout['content'] ?? null ) ? $layout['content'] : '',
 				'meta'    => is_array( $layout['meta'] ?? null ) ? $layout['meta'] : array(),
 			),
@@ -890,6 +1032,8 @@ class Visual_Portfolio_Gallery_Transfer {
 					return $attrs;
 				}
 
+				$facts['custom'] = 'posts' === $facts['source'] && 'custom_query' === ( $attrs['postsQuery']['source'] ?? '' );
+
 				foreach ( array(
 					'postsQuery'  => self::POSTS_QUERY_IDS,
 					'sourceQuery' => self::SOURCE_QUERY_IDS,
@@ -908,6 +1052,7 @@ class Visual_Portfolio_Gallery_Transfer {
 
 		if ( 'legacy' === $result['kind'] ) {
 			$facts['source'] = $result['meta']['vp_content_source'] ?? 'images';
+			$facts['custom'] = $is_moved && 'post-based' === $facts['source'] && 'custom_query' === ( $result['meta']['vp_posts_source'] ?? '' );
 
 			foreach ( $is_moved ? self::META_IDS : array() as $key ) {
 				if ( ! empty( $result['meta'][ $key ] ) ) {
@@ -974,9 +1119,9 @@ class Visual_Portfolio_Gallery_Transfer {
 
 				$image[ $field ] = $new;
 			} elseif ( is_numeric( $image[ $field ] ) ) {
-				$new = $map[ (int) $image[ $field ] ] ?? 0;
+				$new = $map[ (int) $image[ $field ] ] ?? null;
 
-				if ( $new ) {
+				if ( null !== $new ) {
 					$image[ $field ] = is_string( $image[ $field ] ) ? (string) $new : $new;
 				} else {
 					unset( $image[ $field ] );

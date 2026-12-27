@@ -1692,13 +1692,13 @@ of the server bounds its size, and each image is uploaded through `wp/v2/media`.
 `classes/class-gallery-transfer.php` does the rest, also under
 `visual-portfolio/v1`:
 
-| Route                                      | Does                                                                                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `POST gallery-transfer/export`             | Describes layouts by `ids`, or a `gallery` of the editor, with the files they need; with `images: false`, the settings file above |
-| `GET gallery-transfer/file/<id>?size=`     | The `original` file of an attachment, or a `web` copy of at most 2560px                                                           |
-| `POST gallery-transfer/matches`            | Attachments of this site that hold the same files, by name, size and CRC-32                                                       |
-| `POST gallery-transfer/prepare`            | What an import would make, and which files this site refuses; changes nothing                                                     |
-| `POST gallery-transfer/import`             | Creates the layouts, given the new attachment of each archived image                                                              |
+| Route                                  | Does                                                                                                                              |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `POST gallery-transfer/export`         | Describes layouts by `ids`, or a `gallery` of the editor, with the files they need; with `images: false`, the settings file above |
+| `GET gallery-transfer/file/<id>?size=` | For administrators, the `original` file of an attachment, or a `web` copy of at most 2560px; others get files by their addresses  |
+| `POST gallery-transfer/matches`        | Attachments of this site that hold the same files with the same texts, by name, size and CRC-32                                   |
+| `POST gallery-transfer/prepare`        | What an import would make, and which files this site refuses; changes nothing                                                     |
+| `POST gallery-transfer/import`         | Creates the layouts, given the new attachment of each archived image; a retry with the same `importId` makes none twice           |
 
 `config.json` has the type of the settings file and version 2. Its `media` lists
 the images in the order of the gallery, then the files only their settings use
@@ -1714,6 +1714,11 @@ chosen again goes on from there. Passwords are not written to the archive: a
 protected layout arrives as a draft, and so does a draft. On another site the
 posts, terms and authors a gallery of posts was limited to are cleared. Images
 added by URL stay where they are.
+
+The file route reads from the disk, past the web server's rules, which keep the
+paid downloads of a shop closed. That is why only administrators may use it. An
+upload remembers the archived file it came from in the attachment meta
+`_vpf_transfer_file`, since plugins that compress uploads change the file.
 
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who

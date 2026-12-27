@@ -353,6 +353,9 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 
 		$file = $this->export( array( $protected, $draft, $legacy ) );
 
+		// Its password is gone, so it waits for a new one like a public layout.
+		$file['layouts'][0]['status'] = 'private';
+
 		$this->assertStringNotContainsString( 'open-sesame', wp_json_encode( $file ) );
 		$this->assertSame( array( true, false, true ), wp_list_pluck( $file['layouts'], 'protected' ) );
 
@@ -443,6 +446,10 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 							'id'  => $image,
 							'url' => 'https://old.example.company/',
 						),
+						array(
+							'id'  => $image,
+							'url' => wp_get_attachment_url( $image ) . '?download=1#view',
+						),
 					),
 				),
 			)
@@ -462,40 +469,179 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 		};
 
 		$this->assertSame( 1, $this->request( 'prepare', array( 'file' => $file ) )->get_data()['layouts'][0]['links'] );
-		$this->assertSame( array( 'https://old.example.com/about/?a=1#team', wp_get_attachment_url( $new ), 'https://old.example.company/' ), $get_url( false ) );
-		$this->assertSame( array( home_url( '/about/?a=1#team' ), wp_get_attachment_url( $new ), 'https://old.example.company/' ), $get_url( true ) );
+		$this->assertSame( array( 'https://old.example.com/about/?a=1#team', wp_get_attachment_url( $new ), 'https://old.example.company/', wp_get_attachment_url( $new ) . '?download=1#view' ), $get_url( false ) );
+		$this->assertSame( array( home_url( '/about/?a=1#team' ), wp_get_attachment_url( $new ), 'https://old.example.company/', wp_get_attachment_url( $new ) . '?download=1#view' ), $get_url( true ) );
 	}
 
 	/**
 	 * A file matches an attachment of the same content whatever number
-	 * WordPress added to its name, and no other one.
+	 * WordPress added to its name, and no other one, nor one whose caption or
+	 * date the gallery would then show.
 	 */
 	public function test_matches_compare_the_content() {
 		$first  = $this->upload( 'IMG_0001.png' );
 		$second = $this->upload( 'IMG_0001.png', 'other' );
 		$path   = get_attached_file( $first );
-		$file   = static function ( $name, $path ) {
+		$file   = static function ( $name, $path, $id ) {
 			return array(
 				'name'     => $name,
 				'size'     => filesize( $path ),
 				'checksum' => hash_file( 'crc32b', $path ),
+				'title'    => get_post( $id )->post_title,
+				'caption'  => get_post( $id )->post_excerpt,
 			);
 		};
 
+		wp_update_post(
+			array(
+				'ID'           => $first,
+				'post_excerpt' => 'North & <em>shore</em>',
+				'post_date'    => '2020-02-03 04:05:06',
+			)
+		);
+
 		$this->assertSame(
-			array( array( $first ), array( $second ), array(), array() ),
+			array( array( $first ), array( $second ), array(), array(), array(), array( $first ), array() ),
 			$this->request(
 				'matches',
 				array(
 					'files' => array(
-						$file( 'IMG_0001.png', $path ),
-						$file( 'IMG_0001.png', get_attached_file( $second ) ),
-						$file( 'IMG_0002.png', $path ),
-						array_merge( $file( 'IMG_0001.png', $path ), array( 'checksum' => '00000000' ) ),
+						$file( 'IMG_0001.png', $path, $first ),
+						$file( 'IMG_0001.png', get_attached_file( $second ), $second ),
+						$file( 'IMG_0002.png', $path, $first ),
+						array_merge( $file( 'IMG_0001.png', $path, $first ), array( 'checksum' => '00000000' ) ),
+						array_merge( $file( 'IMG_0001.png', $path, $first ), array( 'caption' => 'South shore' ) ),
+						array_merge( $file( 'IMG_0001.png', $path, $first ), array( 'date' => '2020-02-03T04:05:06' ) ),
+						array_merge( $file( 'IMG_0001.png', $path, $first ), array( 'date' => '2021-02-03T04:05:06' ) ),
 					),
 				)
 			)->get_data()['matches']
 		);
+	}
+
+	/**
+	 * An upload a plugin compressed is still known as the file it came from,
+	 * until someone crops it.
+	 */
+	public function test_a_compressed_upload_is_recognized() {
+		$id      = $this->upload( 'photo.png' );
+		$file    = array(
+			'name'     => 'photo.png',
+			'size'     => 5000,
+			'checksum' => '0a1b2c3d',
+			'title'    => get_post( $id )->post_title,
+		);
+		$request = new WP_REST_Request( 'POST', '/wp/v2/media' );
+		$find    = function () use ( $file ) {
+			return $this->request( 'matches', array( 'files' => array( $file ) ) )->get_data()['matches'][0];
+		};
+
+		$request->set_param( 'vpf_transfer', $file );
+
+		$this->assertSame( array(), $find() );
+
+		do_action( 'rest_after_insert_attachment', get_post( $id ), $request, true );
+
+		$this->assertSame( array( $id ), $find() );
+
+		$cropped = str_replace( 'photo.png', 'photo-e1700000000000.png', get_attached_file( $id ) );
+
+		copy( get_attached_file( $id ), $cropped );
+		update_attached_file( $id, $cropped );
+
+		$this->assertSame( array(), $find() );
+	}
+
+	/**
+	 * An image of the gallery the user cannot read is named, not dropped in silence.
+	 */
+	public function test_export_names_images_closed_to_the_user() {
+		$hidden = $this->upload( 'hidden.png' );
+
+		wp_update_post(
+			array(
+				'ID'          => $hidden,
+				'post_parent' => self::factory()->post->create( array( 'post_status' => 'private' ) ),
+			)
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+
+		$data = $this->request(
+			'export',
+			array(
+				'gallery' => array(
+					'content' => $this->loop(
+						array(
+							'queryType'   => 'images',
+							'imagesQuery' => array( 'images' => array( array( 'id' => $hidden ) ) ),
+						)
+					),
+				),
+			)
+		)->get_data();
+
+		$this->assertSame( array(), $data['media'] );
+		$this->assertSame( array( wp_basename( get_attached_file( $hidden ) ) ), $data['missing'] );
+	}
+
+	/**
+	 * A gallery sorted by the date of its images brings the dates.
+	 */
+	public function test_dates_travel_where_they_sort() {
+		$image = $this->upload( 'dated.png' );
+
+		wp_update_post(
+			array(
+				'ID'        => $image,
+				'post_date' => '2020-02-03 04:05:06',
+			)
+		);
+
+		$get_date = function ( $order ) use ( $image ) {
+			$layout = $this->create_layout(
+				array(
+					'queryType'   => 'images',
+					'imagesQuery' => array(
+						'images'  => array( array( 'id' => $image ) ),
+						'orderBy' => $order,
+					),
+				)
+			);
+
+			return $this->export( array( $layout ) )['media'][0]['date'] ?? null;
+		};
+
+		$this->assertSame( '2020-02-03T04:05:06', $get_date( 'date' ) );
+		$this->assertNull( $get_date( 'default' ) );
+	}
+
+	/**
+	 * A retry after a lost answer finds the layouts the first request made.
+	 */
+	public function test_a_retry_makes_no_second_layout() {
+		$file   = $this->export( array( $this->create_layout( array( 'queryType' => 'images' ) ), $this->create_layout( array( 'queryType' => 'posts' ) ) ) );
+		$import = function ( $id ) use ( $file ) {
+			return $this->request(
+				'import',
+				array(
+					'file'     => $file,
+					'importId' => $id,
+				)
+			)->get_data()['created'];
+		};
+		$first  = $import( 'a' );
+
+		$this->assertCount( 2, $first );
+		$this->assertSame( $first, $import( 'a' ) );
+
+		// What is gone since then is made again, the rest is not.
+		wp_delete_post( $first[1], true );
+
+		$again = $import( 'a' );
+
+		$this->assertSame( $first[0], $again[0] );
+		$this->assertNotSame( $first[1], $again[1] );
+		$this->assertSame( array(), array_intersect( $again, $import( 'b' ) ) );
 	}
 
 	/**
@@ -613,7 +759,24 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 		$file     = array(
 			'type'    => 'visual-portfolio/saved-layouts',
 			'version' => 2,
-			'layouts' => array(),
+			'layouts' => array(
+				array(
+					'kind'    => 'blocks',
+					'content' => $this->loop(
+						array(
+							'queryType'   => 'images',
+							'imagesQuery' => array(
+								'images' => array(
+									array(
+										'id'     => 1,
+										'imgUrl' => 'x',
+									),
+								),
+							),
+						)
+					),
+				),
+			),
 		);
 		$statuses = function ( $role ) use ( $image, $hidden, $layout, $file ) {
 			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
@@ -621,6 +784,17 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 			$can_read = static function ( $id ) {
 				return ( new Visual_Portfolio_Gallery_Transfer() )->can_read_file( array( 'id' => $id ) );
 			};
+
+			$shown = $this->request(
+				'prepare',
+				array(
+					'file'  => $file,
+					'media' => array( 1 => $hidden ),
+				)
+			);
+
+			// The address of a file they cannot read.
+			$this->assertSame( 'administrator' === $role, str_contains( wp_json_encode( $shown->get_data(), JSON_UNESCAPED_SLASHES ), 'hidden' ) );
 
 			return array(
 				'layout'  => $this->request( 'export', array( 'ids' => array( $layout ) ) )->get_status(),
@@ -652,7 +826,7 @@ class ClassGalleryTransfer extends WP_UnitTestCase {
 				'matches' => 200,
 				'prepare' => 200,
 				'import'  => 403,
-				'file'    => true,
+				'file'    => false,
 				'hidden'  => false,
 			),
 			$statuses( 'author' )

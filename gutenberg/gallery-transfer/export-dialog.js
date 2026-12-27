@@ -56,7 +56,7 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 	const files = useRef(new Map());
 	const controller = useRef();
 	const media = data?.media || [];
-	const isZip = media.length > 0 && 'zip' === kind;
+	const isZip = 'zip' === kind;
 	const name =
 		1 === titles.length
 			? sprintf(
@@ -119,7 +119,7 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 	const pack = async () => {
 		setError('');
 
-		if (!isZip) {
+		if (!isZip || !media.length) {
 			save();
 			return;
 		}
@@ -228,45 +228,44 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 	} else {
 		body = (
 			<>
-				{media.length > 0 ? (
-					<RadioControl
-						label={__('What to export', 'visual-portfolio')}
-						selected={kind}
-						options={[
-							{
-								value: 'zip',
-								label: __(
-									'Settings and images (ZIP)',
-									'visual-portfolio'
-								),
-								description: __(
-									'For any site with this plugin.',
-									'visual-portfolio'
-								),
-							},
-							{
-								value: 'json',
-								label: __(
-									'Settings only (JSON)',
-									'visual-portfolio'
-								),
-								description: __(
-									'For a site that already has these images.',
-									'visual-portfolio'
-								),
-							},
-						]}
-						onChange={setKind}
-					/>
-				) : (
+				<RadioControl
+					label={__('What to export', 'visual-portfolio')}
+					selected={kind}
+					options={[
+						{
+							value: 'zip',
+							label: __(
+								'Settings and images (ZIP)',
+								'visual-portfolio'
+							),
+							description: __(
+								'For any site with this plugin.',
+								'visual-portfolio'
+							),
+						},
+						{
+							value: 'json',
+							label: __(
+								'Settings only (JSON)',
+								'visual-portfolio'
+							),
+							description: __(
+								'For a site that already has these images.',
+								'visual-portfolio'
+							),
+						},
+					]}
+					onChange={setKind}
+				/>
+				{isZip && !media.length && (
 					<Text>
 						{__(
-							'There are no images of the Media Library in it, so the file carries its settings only.',
+							'There are no images of the Media Library in it, so the file carries its settings.',
 							'visual-portfolio'
 						)}
 					</Text>
 				)}
-				{isZip && (
+				{isZip && media.length > 0 && (
 					<ToggleGroupControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
@@ -307,14 +306,21 @@ export default function ExportDialog({ source, titles, onDone, onClose }) {
 								title: sprintf(
 									// translators: %d - number of images.
 									_n(
-										'%d image file is missing on this site and is left out',
-										'%d image files are missing on this site and are left out',
+										'%d image is left out',
+										'%d images are left out',
 										data.missing.length,
 										'visual-portfolio'
 									),
 									data.missing.length
 								),
-								text: data.missing.join(', '),
+								text: sprintf(
+									// translators: %s - file names.
+									__(
+										'Missing on this site, or closed to your account: %s.',
+										'visual-portfolio'
+									),
+									data.missing.join(', ')
+								),
 							},
 						]}
 					/>

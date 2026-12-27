@@ -23,8 +23,9 @@ export function fetchExport(source, images) {
 }
 
 /**
- * The file of an image. One the server keeps on another host has no `sizes`
- * and is taken from there.
+ * The file of an image. Only an administrator gets it from the server's disk;
+ * for others `urls` has its address, and the web server decides. One kept on
+ * another host has no `sizes` and is taken from there.
  *
  * @param {Object}      item   - image of the description.
  * @param {string}      size   - `original` or `web`.
@@ -33,13 +34,14 @@ export function fetchExport(source, images) {
  */
 async function fetchFile(item, size, signal) {
 	const isHere = undefined !== item.sizes[size];
-	const response = isHere
-		? await apiFetch({
+	const url = isHere ? item.urls[size] : item.url;
+	const response = url
+		? await window.fetch(url, { signal })
+		: await apiFetch({
 				path: addQueryArgs(`${ROUTE}/file/${item.id}`, { size }),
 				parse: false,
 				signal,
-			})
-		: await window.fetch(item.url, { signal });
+			});
 
 	if (!response.ok) {
 		throw new Error(response.statusText);
@@ -102,7 +104,7 @@ export async function downloadImages(media, size, files, signal, onProgress) {
 export async function packExport({ missing, ...data }, files) {
 	const packed = data.media.filter(({ id }) => files.has(id));
 	const digits = Math.max(3, `${packed.length}`.length);
-	const media = packed.map(({ sizes, ...item }, index) => ({
+	const media = packed.map(({ sizes, urls, ...item }, index) => ({
 		...item,
 		path: `images/${`${index + 1}`.padStart(digits, '0')}-${item.name}`,
 		size: files.get(item.id).blob.size,

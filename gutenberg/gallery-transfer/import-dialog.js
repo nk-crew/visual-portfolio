@@ -279,19 +279,40 @@ function getLayoutNotes({ facts, config }, isInserting) {
 					__('%s will show content of this site', 'visual-portfolio'),
 					name
 				),
-				text: layout.cleared
-					? __(
-							'Posts are not part of the file, and the posts, categories and authors it was limited to are cleared.',
+				text: [
+					layout.cleared
+						? __(
+								'Posts are not part of the file, and the posts, categories and authors it was limited to are cleared.',
+								'visual-portfolio'
+							)
+						: __(
+								'Posts are not part of the file.',
+								'visual-portfolio'
+							),
+					layout.custom &&
+						__(
+							'Its custom query is kept, with any ids of the original site.',
 							'visual-portfolio'
-						)
-					: __('Posts are not part of the file.', 'visual-portfolio'),
+						),
+				]
+					.filter(Boolean)
+					.join(' '),
 				todo:
-					layout.cleared &&
-					sprintf(
-						// translators: %s - quoted title of a gallery.
-						__('Choose what %s shows.', 'visual-portfolio'),
-						name
-					),
+					(layout.custom &&
+						sprintf(
+							// translators: %s - quoted title of a gallery.
+							__(
+								'Check the custom query of %s.',
+								'visual-portfolio'
+							),
+							name
+						)) ||
+					(layout.cleared &&
+						sprintf(
+							// translators: %s - quoted title of a gallery.
+							__('Choose what %s shows.', 'visual-portfolio'),
+							name
+						)),
 			},
 			'social-stream' === layout.source && {
 				key: `social-${index}`,
@@ -359,7 +380,7 @@ function getLayoutNotes({ facts, config }, isInserting) {
 					name
 				),
 				text: __(
-					'Not found on the original site when the file was made.',
+					'The export on the original site could not take them.',
 					'visual-portfolio'
 				),
 			},
@@ -475,7 +496,13 @@ export default function ImportDialog({
 	const failed = pick(images, 'failed');
 	const left = pick(images, 'waiting', 'uploading');
 	const reused = pick(images, 'reused');
-	const isLocked = ['upload', 'offline', 'failed', 'create'].includes(step);
+	const isLocked = [
+		'upload',
+		'stopping',
+		'offline',
+		'failed',
+		'create',
+	].includes(step);
 
 	// The button that was pressed is gone with its step.
 	useEffect(() => {
@@ -601,10 +628,26 @@ export default function ImportDialog({
 			button(__('Cancel', 'visual-portfolio'), 'tertiary', onClose),
 			button(__('Import', 'visual-portfolio'), 'primary', transfer.run),
 		];
-	} else if (['upload', 'offline', 'create'].includes(step)) {
+	} else if (['upload', 'stopping', 'offline', 'create'].includes(step)) {
 		const total = uploaded.length + failed.length + left.length;
 		const finished = total - left.length;
 		const minutes = 'upload' === step ? getMinutesLeft(state) : 0;
+		let hint = __(
+			'Keep this page open. The gallery is created once every image is in.',
+			'visual-portfolio'
+		);
+
+		if ('offline' === step) {
+			hint = __(
+				'The connection was lost. Uploaded images are kept.',
+				'visual-portfolio'
+			);
+		} else if ('stopping' === step) {
+			hint = __(
+				'Stopping once the images on their way are in.',
+				'visual-portfolio'
+			);
+		}
 
 		title = sprintf(
 			// translators: %s - quoted title of a gallery, or "3 layouts".
@@ -616,7 +659,9 @@ export default function ImportDialog({
 				<ProgressBar
 					className="vpf-transfer-bar"
 					value={
-						'create' === step ? undefined : (finished / total) * 100
+						'create' === step || !total
+							? undefined
+							: (finished / total) * 100
 					}
 				/>
 				<Text>
@@ -644,20 +689,10 @@ export default function ImportDialog({
 								.filter(Boolean)
 								.join(' · ')}
 				</Text>
-				<Text variant="muted">
-					{'offline' === step
-						? __(
-								'The connection was lost. Uploaded images are kept.',
-								'visual-portfolio'
-							)
-						: __(
-								'Keep this page open. The gallery is created once every image is in.',
-								'visual-portfolio'
-							)}
-				</Text>
+				<Text variant="muted">{hint}</Text>
 			</>
 		);
-		actions = 'create' === step ? [] : [stop];
+		actions = ['create', 'stopping'].includes(step) ? [] : [stop];
 
 		if ('offline' === step) {
 			actions.push(

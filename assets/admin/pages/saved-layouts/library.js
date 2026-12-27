@@ -427,13 +427,10 @@ function ImportButton({ onImport }) {
 				<ImportDialog
 					key={archives.length}
 					file={archives[0]}
-					finish={async (...args) => {
-						const result = await createLayouts(...args);
-
-						onImport();
-
-						return result;
-					}}
+					// The layouts can be made though the answer was lost.
+					finish={(...args) =>
+						createLayouts(...args).finally(onImport)
+					}
 					onClose={() => setArchives(archives.slice(1))}
 				/>
 			)}

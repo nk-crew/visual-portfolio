@@ -94,24 +94,25 @@ export function prepareImport(config, media, replaceLinks = false) {
  * @param {Object}  config       - the file's description.
  * @param {Object}  media        - uploaded attachments by image id.
  * @param {boolean} replaceLinks - whether links to the old site lead to this one.
+ * @param {string}  importId     - the same for each retry, which makes a layout once.
  * @return {Promise<Object>} `{ created, failed, droppedImages }`.
  */
-export function createLayouts(config, media, replaceLinks) {
+export function createLayouts(config, media, replaceLinks, importId) {
 	return apiFetch({
 		path: `${ROUTE}/import`,
 		method: 'POST',
-		data: { file: config, media, replaceLinks },
+		data: { file: config, media, replaceLinks, importId },
 	});
 }
 
 /**
- * Attachments of this site that hold the same files.
+ * Attachments of this site that hold the same files with the same texts.
  *
  * Each is given to one image only: a gallery tells its images apart by their
  * attachments.
  *
  * @param {Array} images - all images of the archive.
- * @param {Array} items  - those to find, `{ id, name, size, checksum }`.
+ * @param {Array} items  - those to find.
  * @return {Promise<Map>} attachment ids by image id.
  */
 async function findUploaded(images, items) {
@@ -142,11 +143,27 @@ async function findUploaded(images, items) {
 			path: `${ROUTE}/matches`,
 			method: 'POST',
 			data: {
-				files: batch.map(({ name, size, checksum }) => ({
-					name,
-					size,
-					checksum,
-				})),
+				files: batch.map(
+					({
+						name,
+						size,
+						checksum,
+						title,
+						alt,
+						caption,
+						description,
+						date,
+					}) => ({
+						name,
+						size,
+						checksum,
+						title,
+						alt,
+						caption,
+						description,
+						date,
+					})
+				),
 			},
 		});
 
@@ -196,19 +213,54 @@ async function uploadImage(item, entry) {
 		['alt_text', item.alt],
 		['caption', item.caption],
 		['description', item.description],
+		['date', item.date],
+		['vpf_transfer[size]', entry.size],
+		['vpf_transfer[checksum]', entry.checksum],
 	]) {
-		if (value) {
+		if (undefined !== value) {
 			body.append(field, value);
 		}
 	}
 
-	const { id } = await apiFetch({
+	const saved = await apiFetch({
 		path: '/wp/v2/media',
 		method: 'POST',
 		body,
 	});
+	const { title = '', caption = '', description = '' } = item;
 
-	return id;
+	// WordPress fills in an empty title or caption from the photo's EXIF.
+	if (saved.title?.raw !== title || saved.caption?.raw !== caption) {
+		try {
+			await apiFetch({
+				path: `/wp/v2/media/${saved.id}`,
+				method: 'POST',
+				data: { title, caption, description },
+			});
+		} catch {
+			// The image is in; a gallery without it would lose more.
+		}
+	}
+
+	return saved.id;
+}
+
+/**
+ * Whether two uploads at a time can end up in one file: WordPress picks a free
+ * name before it saves the file, and `a.jpg` becomes `a-1.jpg` when taken.
+ *
+ * @param {string} first  - file name.
+ * @param {string} second - file name.
+ * @return {boolean} result.
+ */
+function isSameFile(first, second) {
+	const getBase = (name) => name.replace(/-\d+(?=\.[^.]+$)/, '');
+
+	return (
+		first === second ||
+		getBase(first) === second ||
+		getBase(second) === first
+	);
 }
 
 function isOffline(error) {
@@ -228,7 +280,9 @@ function onBeforeUnload(event) {
  * shows half of one. `state.step` goes from `reading` to `check`, or to
  * `refused` with a `reason`; `run()` takes it to `upload`, which may pause at
  * `offline`, `stopped` or `failed`, then to `create`, which may end at
- * `unfinished`, and at last to `done`.
+ * `unfinished`, and at last to `done`. `stopping` waits for the uploads under
+ * way: the site saves those files anyway, and the same archive chosen again
+ * must find them.
  *
  * An image is `waiting`, `uploading`, `uploaded`, `reused` when the media
  * library has it already, `blocked` when this site cannot take it, or
@@ -236,11 +290,14 @@ function onBeforeUnload(event) {
  *
  * @param {File}     file   - archive.
  * @param {Function} finish - makes the gallery, given the description, the
- *                          attachments by image id and `replaceLinks`.
+ *                          attachments by image id, `replaceLinks` and an id
+ *                          that stays the same when it is called again.
  * @return {Object} `{ getState, subscribe, getFile, run, stop, retry, skipFailed, setReplaceLinks }`.
  */
 export function createImport(file, finish) {
 	const listeners = new Set();
+	// `crypto.randomUUID()` needs HTTPS.
+	const importId = `${Date.now()}-${Math.random()}`;
 	let entries;
 	let state = {
 		step: 'reading',
@@ -251,11 +308,12 @@ export function createImport(file, finish) {
 	};
 
 	const set = (change) => {
-		const wasBusy = ['upload', 'create'].includes(state.step);
+		const busy = ['upload', 'stopping', 'create'];
+		const wasBusy = busy.includes(state.step);
 
 		state = { ...state, ...change };
 
-		const isBusy = ['upload', 'create'].includes(state.step);
+		const isBusy = busy.includes(state.step);
 
 		if (wasBusy !== isBusy) {
 			window[isBusy ? 'addEventListener' : 'removeEventListener'](
@@ -370,7 +428,8 @@ export function createImport(file, finish) {
 						.filter(({ attachment }) => attachment)
 						.map(({ id, attachment }) => [id, attachment])
 				),
-				state.replaceLinks
+				state.replaceLinks,
+				importId
 			);
 
 			set({ step: 'done', result });
@@ -419,15 +478,18 @@ export function createImport(file, finish) {
 	};
 
 	const pump = () => {
+		const running = state.images.filter(
+			({ status }) => 'uploading' === status
+		);
+
+		if ('stopping' === state.step && !running.length) {
+			set({ step: 'stopped' });
+		}
+
 		if ('upload' !== state.step) {
 			return;
 		}
 
-		const running = state.images.filter(
-			({ status }) => 'uploading' === status
-		);
-		// WordPress picks a free file name before it saves the file, so two
-		// uploads of one name at a time can end up in one file.
 		const names = running.map(({ name }) => name.toLowerCase());
 		const next = [];
 
@@ -438,7 +500,9 @@ export function createImport(file, finish) {
 
 			if (
 				'waiting' === image.status &&
-				!names.includes(image.name.toLowerCase())
+				!names.some((name) =>
+					isSameFile(name, image.name.toLowerCase())
+				)
 			) {
 				names.push(image.name.toLowerCase());
 				next.push(image);
@@ -509,7 +573,10 @@ export function createImport(file, finish) {
 		},
 		setReplaceLinks: (replaceLinks) => set({ replaceLinks }),
 		run,
-		stop: () => set({ step: 'stopped' }),
+		stop: () => {
+			set({ step: 'stopping' });
+			pump();
+		},
 		retry: () => {
 			if ('unfinished' === state.step) {
 				create();
