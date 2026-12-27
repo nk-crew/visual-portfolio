@@ -66,7 +66,7 @@ class ClassRestGalleryFileMatches extends WP_UnitTestCase {
 	 * Ask the route which of the files the gallery holds.
 	 *
 	 * @param array $ids   - attachment ids of the gallery.
-	 * @param array $files - `{ name, size }` of each file.
+	 * @param array $files - `{ name, size, checksum }` of each file.
 	 * @return WP_REST_Response
 	 */
 	private function match( $ids, $files ) {
@@ -194,6 +194,37 @@ class ClassRestGalleryFileMatches extends WP_UnitTestCase {
 		wp_delete_attachment( $second, true );
 
 		$this->assertSame( array( 0 ), $response->get_data()['response']['matches'] );
+	}
+
+	/**
+	 * Of two photos with one name and size, the checksum tells which is held.
+	 *
+	 * @return void
+	 */
+	public function test_a_checksum_tells_apart_photos_of_one_name_and_size() {
+		$folder = dirname( __DIR__, 2 ) . '/fixtures/bulk-import/same-names';
+		$files  = array();
+
+		foreach ( array( 'A', 'B' ) as $name ) {
+			$files[] = array(
+				'name'     => '001.png',
+				'size'     => filesize( "$folder/$name/001.png" ),
+				'checksum' => hash_file( 'crc32b', "$folder/$name/001.png" ),
+			);
+		}
+
+		$this->assertSame( $files[0]['size'], $files[1]['size'] );
+
+		$first  = self::factory()->attachment->create_upload_object( "$folder/A/001.png" );
+		$one    = $this->match( array( $first ), $files );
+		$second = self::factory()->attachment->create_upload_object( "$folder/B/001.png" );
+		$both   = $this->match( array( $first, $second ), $files );
+
+		wp_delete_attachment( $first, true );
+		wp_delete_attachment( $second, true );
+
+		$this->assertSame( array( 0 ), $one->get_data()['response']['matches'] );
+		$this->assertSame( array( 0, 1 ), $both->get_data()['response']['matches'] );
 	}
 
 	/**

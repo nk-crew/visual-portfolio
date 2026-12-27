@@ -1102,7 +1102,12 @@ the file's data the editor uploads, or `run()`, resolving to an attachment as
 `/wp/v2/media` answers one, for a file the source puts in the library itself.
 `POST /visual-portfolio/v1/gallery_file_matches` with `{ ids, files }` answers
 the indexes of `files` (`{ name, size }`) the attachments `ids` were uploaded
-from; the queue asks it before every import.
+from; the queue asks it before every import. A file sent with a `checksum` too,
+the CRC-32 of its content in eight hex digits, matches only the same content.
+The queue reads and compares the content of the files whose name and size match,
+so two photos called `001.jpg` are both imported. `getFile()` is called again for
+the upload and for each retry. An item with `run()` and no
+`getFile()` gives it nothing to read, and is told apart by name and size alone.
 
 Per-image fields in the gallery manager are added through the
 `VP.LoopImageSettings` slot. The formats its Format list offers come from the

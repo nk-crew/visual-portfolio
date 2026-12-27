@@ -1,3 +1,5 @@
+import { formatChecksum } from './checksum';
+
 /**
  * Neither WordPress nor the browser lists the files of an archive, but the
  * browser inflates them (`DecompressionStream`), so only the directory is read
@@ -245,6 +247,7 @@ async function readDirectory(file, end) {
 				: decodeName(nameBytes)
 			).replaceAll('\\', '/'),
 			method: view.getUint16(at + 10, true),
+			checksum: formatChecksum(view.getUint32(at + 16, true)),
 			compressedSize: view.getUint32(at + 20, true),
 			size: view.getUint32(at + 24, true),
 			offset: view.getUint32(at + 42, true),
@@ -277,7 +280,11 @@ async function readDirectory(file, end) {
 	}
 
 	return entries.map((entry) => {
-		const result = { path: entry.path, size: entry.size };
+		const result = {
+			path: entry.path,
+			size: entry.size,
+			checksum: entry.checksum,
+		};
 
 		if (entry.isEncrypted) {
 			result.error = 'encrypted';
@@ -307,8 +314,8 @@ async function tryReadDirectory(file, end) {
  * The files of an archive.
  *
  * @param {File} file - the archive.
- * @return {Promise<Array>} `{ path, size, getFile, error }` per file; `error`
- *                          is set on an entry that cannot be unpacked here.
+ * @return {Promise<Array>} `{ path, size, checksum, getFile, error }` per file;
+ *                          `error` is set on an entry that cannot be unpacked here.
  */
 export async function readZip(file) {
 	// Keep the ZIP64 locator in view even with a maximum-length comment.

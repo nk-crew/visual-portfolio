@@ -34,7 +34,7 @@ function getName(path) {
  * Import items of a list of files, the archives among them unpacked.
  *
  * @param {Array} files - `{ file, path }` pairs.
- * @return {Promise<Array>} items `{ name, size, path, type, getFile, error }`.
+ * @return {Promise<Array>} items `{ name, size, path, type, checksum, getFile, error }`.
  */
 async function toItems(files) {
 	const items = [];

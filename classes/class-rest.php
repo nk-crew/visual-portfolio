@@ -147,8 +147,9 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 						'items'   => array(
 							'type'       => 'object',
 							'properties' => array(
-								'name' => array( 'type' => 'string' ),
-								'size' => array( 'type' => 'integer' ),
+								'name'     => array( 'type' => 'string' ),
+								'size'     => array( 'type' => 'integer' ),
+								'checksum' => array( 'type' => 'string' ),
 							),
 						),
 						'default' => array(),
@@ -866,15 +867,21 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 * those of the file the attachment was uploaded as, the original one
 	 * before WordPress scaled or rotated it. The `-1` WordPress adds to a name
 	 * already taken in the uploads folder is not part of it: cameras number
-	 * every shoot from IMG_0001 again.
+	 * every shoot from IMG_0001 again. For the same reason two photos can share
+	 * a name and a size, so a file sent with a `checksum`, the CRC-32 of its
+	 * content, matches only an attachment of that content.
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 * @return WP_REST_Response `matches`: indexes into `files`.
 	 */
 	public function get_gallery_file_matches( $request ) {
-		$known = array();
+		$known     = array();
+		$checksums = array();
+		$ids       = array_unique( array_map( 'absint', $request->get_param( 'ids' ) ) );
 
-		foreach ( array_unique( array_map( 'absint', $request->get_param( 'ids' ) ) ) as $id ) {
+		_prime_post_caches( $ids, false );
+
+		foreach ( $ids as $id ) {
 			if ( 'attachment' !== get_post_type( $id ) || ! current_user_can( 'read_post', $id ) ) {
 				continue;
 			}
@@ -889,8 +896,8 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 				$name = $this->get_file_key( wp_basename( $path ) );
 				$size = filesize( $path );
 
-				$known[ $name . '|' . $size ] = true;
-				$known[ preg_replace( '/-\d+(\.[^.]+)$/', '$1', $name ) . '|' . $size ] = true;
+				$known[ $name . '|' . $size ][] = $path;
+				$known[ preg_replace( '/-\d+(\.[^.]+)$/', '$1', $name ) . '|' . $size ][] = $path;
 			}
 		}
 
@@ -899,8 +906,15 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		foreach ( $request->get_param( 'files' ) as $index => $file ) {
 			$key = $this->get_file_key( sanitize_file_name( (string) ( $file['name'] ?? '' ) ) ) . '|' . absint( $file['size'] ?? 0 );
 
-			if ( isset( $known[ $key ] ) ) {
-				$matches[] = $index;
+			foreach ( $known[ $key ] ?? array() as $path ) {
+				if ( isset( $file['checksum'] ) ) {
+					$checksums[ $path ] ??= hash_file( 'crc32b', $path );
+				}
+
+				if ( ! isset( $file['checksum'] ) || $checksums[ $path ] === $file['checksum'] ) {
+					$matches[] = $index;
+					break;
+				}
 			}
 		}
 
