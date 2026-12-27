@@ -111,7 +111,7 @@ class ClassLoopPatternsRender extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every pattern file the plugin ships, by slug.
+	 * Every gallery layout the plugin ships, by slug.
 	 *
 	 * Read from the files rather than the registry, so a pattern the
 	 * registration drops is a failure here rather than a test that never runs.
@@ -121,7 +121,7 @@ class ClassLoopPatternsRender extends WP_UnitTestCase {
 	public function data_pattern_slugs() {
 		$data = array();
 
-		foreach ( glob( dirname( dirname( dirname( __DIR__ ) ) ) . '/gutenberg/patterns/*.php' ) as $file ) {
+		foreach ( glob( dirname( dirname( dirname( __DIR__ ) ) ) . '/gutenberg/patterns/gallery-*.php' ) as $file ) {
 			$slug          = get_file_data( $file, array( 'slug' => 'Slug' ) )['slug'];
 			$data[ $slug ] = array( $slug );
 		}

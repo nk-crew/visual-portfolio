@@ -1437,6 +1437,10 @@ class Visual_Portfolio_Abilities {
 				'description' => __( 'Term ids a `posts` source is limited to.', 'visual-portfolio' ),
 				'items'       => array( 'type' => 'integer' ),
 			),
+			'related'   => array(
+				'type'        => 'boolean',
+				'description' => __( 'Whether a `posts` source shows only the posts that share a category with the post the gallery is on. With none, the gallery is hidden.', 'visual-portfolio' ),
+			),
 			'order_by'  => array(
 				'type' => 'string',
 				'enum' => array( 'post_date', 'title', 'id', 'comment_count', 'modified', 'menu_order', 'post__in', 'rand' ),

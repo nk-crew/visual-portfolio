@@ -146,8 +146,9 @@ function readBlocks(page) {
 		return {
 			names: [...names].sort(),
 			invalid,
-			loops: blocks.filter(({ name }) => 'visual-portfolio/loop' === name)
-				.length,
+			loops: window.wp.data
+				.select('core/block-editor')
+				.getBlocksByName('visual-portfolio/loop').length,
 		};
 	});
 }
@@ -207,9 +208,7 @@ async function saveAndReopen(page, editor, loops) {
 		(count) =>
 			window.wp?.data
 				?.select('core/block-editor')
-				?.getBlocks()
-				.filter(({ name }) => 'visual-portfolio/loop' === name)
-				.length === count,
+				?.getBlocksByName('visual-portfolio/loop').length === count,
 		loops
 	);
 }
@@ -271,12 +270,18 @@ test.describe('Gallery Loop block validity', () => {
 			});
 		}, patterns);
 
+		// A project page holds several loops, its template none.
+		const loops =
+			patterns
+				.map(({ content }) => content)
+				.join('')
+				.split('<!-- wp:visual-portfolio/loop {').length - 1;
 		const inserted = await readBlocks(page);
 
-		expect(inserted.loops).toBe(patterns.length);
+		expect(inserted.loops).toBe(loops);
 		expect(inserted.invalid).toEqual([]);
 
-		await saveAndReopen(page, editor, patterns.length);
+		await saveAndReopen(page, editor, loops);
 
 		expect((await readBlocks(page)).invalid).toEqual([]);
 		expect(validationMessages).toEqual([]);

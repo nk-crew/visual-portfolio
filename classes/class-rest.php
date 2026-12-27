@@ -181,6 +181,24 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	}
 
 	/**
+	 * The post a gallery is previewed on, for `Visual_Portfolio_Query::set_preview_post()`.
+	 *
+	 * @param array $params - request parameters.
+	 *
+	 * @return array|false
+	 */
+	private static function get_preview_post( $params ) {
+		$post_id = absint( $params['relatedTo']['id'] ?? 0 );
+
+		return $post_id && current_user_can( 'edit_post', $post_id )
+			? array(
+				'id'    => $post_id,
+				'terms' => (array) ( $params['relatedTo']['terms'] ?? array() ),
+			)
+			: false;
+	}
+
+	/**
 	 * Calculate max pages based on modern query attributes.
 	 *
 	 * @param array $params Full query data in the modern format.
@@ -192,11 +210,13 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$restrict_statuses = array( 'Visual_Portfolio_Custom_Query_Guard', 'restrict_args' );
 
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
+		Visual_Portfolio_Query::set_preview_post( self::get_preview_post( $params ) );
 
 		$max_pages = Visual_Portfolio_Query::calculate_max_pages(
 			Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true )
 		);
 
+		Visual_Portfolio_Query::set_preview_post( null );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
 		return $max_pages;
@@ -296,6 +316,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		}
 
 		$post_id    = absint( $request->get_param( 'post_id' ) );
+		$preview    = self::get_preview_post( $params );
 		$extensions = isset( $params['extensions'] ) && is_array( $params['extensions'] ) ? $params['extensions'] : array();
 
 		// Converted the way the block context is when the page renders, so the
@@ -341,6 +362,8 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
+		Visual_Portfolio_Query::set_preview_post( $preview );
+
 		$terms = Visual_Portfolio_Filter_Terms::get( $options, null, $post_id > 0 ? $post_id : null );
 
 		/**
@@ -356,6 +379,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$terms = apply_filters( 'vpf_rest_filter_terms', $terms, $extensions, $options );
 		$terms = is_array( $terms ) ? $terms : array();
 
+		Visual_Portfolio_Query::set_preview_post( null );
 		remove_action( 'pre_get_posts', $restrict_to_readable );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
@@ -480,6 +504,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		// Read before the conversion: the query id is not a query option, it only
 		// names the parameters this loop reads its state from.
 		$query_id = Visual_Portfolio_Request::sanitize_query_id( $params['queryId'] ?? null );
+		$preview  = self::get_preview_post( $params );
 
 		$params         = Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true );
 		$content_source = $params['content_source'] ?? false;
@@ -542,7 +567,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			$request_state[ $name ] = $request->get_param( $name );
 		}
 
-		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, get_current_user_id() ) ) );
+		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, $preview, get_current_user_id() ) ) );
 
 		// A refresh asks because the items changed on the server while the
 		// options stayed the same, so the cached answer is the one it replaces.
@@ -567,7 +592,11 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
+		Visual_Portfolio_Query::set_preview_post( $preview );
+
 		$result = Visual_Portfolio_Items::get_loop_items( $options, $query_id );
+
+		Visual_Portfolio_Query::set_preview_post( null );
 
 		remove_action( 'pre_get_posts', $restrict_to_readable );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );

@@ -3,9 +3,14 @@
  */
 import apiFetch from '@wordpress/api-fetch';
 import { useInstanceId } from '@wordpress/compose';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { addAction, removeAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import { useRelatedTo } from './use-related-to';
 
 const pendingLoopItems = new Map();
 
@@ -63,6 +68,8 @@ export function useLoopItems(query) {
 	const shown = useRef(0);
 	const changedAt = useRef(null);
 	const instanceId = useInstanceId(useLoopItems);
+	const relatedTo = useRelatedTo(query.queryType, query.postsQuery);
+	const data = useMemo(() => ({ ...query, relatedTo }), [query, relatedTo]);
 
 	useEffect(() => {
 		isMounted.current = true;
@@ -102,7 +109,7 @@ export function useLoopItems(query) {
 				const isLatest = () =>
 					number === sent.current && null === changedAt.current;
 
-				fetchLoopItems(fresh ? { ...query, fresh: true } : query)
+				fetchLoopItems(fresh ? { ...data, fresh: true } : data)
 					.then((response) => {
 						if (!isMounted.current || number < shown.current) {
 							return;
@@ -146,7 +153,7 @@ export function useLoopItems(query) {
 		);
 
 		return () => clearTimeout(timeout);
-	}, [query, refreshes]);
+	}, [query, data, refreshes]);
 
 	return {
 		items: answer?.items || [],

@@ -38,6 +38,7 @@ class ClassLoopQuerySettings extends WP_UnitTestCase {
 			'taxonomiesRelation' => 'and',
 			'avoidDuplicates'    => true,
 			'excludeCurrent'     => true,
+			'relatedToCurrent'   => true,
 			'keyword'            => 'sample',
 			'sticky'             => 'only',
 			'authors'            => array( 14 ),
