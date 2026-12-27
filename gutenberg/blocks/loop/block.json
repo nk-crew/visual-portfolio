@@ -50,6 +50,7 @@
 				"taxonomiesRelation": "or",
 				"avoidDuplicates": false,
 				"excludeCurrent": false,
+				"relatedToCurrent": false,
 				"keyword": "",
 				"sticky": "",
 				"authors": [],

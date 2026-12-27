@@ -227,7 +227,7 @@ Every entry, the Gallery Loop's own included, sets `align` to `wide`. The
 attribute has no default in `block.json`, so a loop without it keeps the width of
 the content.
 
-Fourteen patterns ship. Eight are one per shape rather than one per skin: Grid
+Fourteen gallery layouts ship as patterns. Eight are one per shape rather than one per skin: Grid
 Classic, Grid Overlay, Masonry Clean, Masonry Captions, Tiles Mosaic, Justified
 Photo Wall, Carousel Showcase and Posts Cards. Six more take a shape and add one
 thing the blocks can do: Grid Rounded, Masonry Reveal, Filtered Portfolio Grid,
@@ -290,6 +290,31 @@ paragraphs and other blocks stay where they were. The transform is not offered
 for a post type a loop cannot list, such as attachments or a type that is not
 public. Parents, the tag name and the query namespace have no counterpart.
 
+**Project pages.** A new project opens with four starter patterns: Story and
+Gallery, Text Beside Images, Case Study and Photo Series. Their files are
+`gutenberg/patterns/project-*.php`, with `Block Types: core/post-content` and
+`Post Types: portfolio`, so WordPress offers them for projects alone, in block
+and classic themes. A pattern holds the content of the page. The title and the
+featured image come from the template of the theme. A gallery in a pattern has
+its layout already and a `startLayout`, which keeps it at the _Add images_ step.
+Once it has images it shows all of them, and `startLayout` is gone.
+
+A block theme also gets a _Project_ template, `project-template.php`, with the
+title, the categories and the featured image, and without the date, the author
+and comments. Which projects use it depends on the site:
+
+| Site                                                               | Template registered                          | Result                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Starts with the plugin and has no projects                         | `visual-portfolio//single-portfolio`         | Every project uses it, unless the theme or the user has a `single-portfolio` template  |
+| Had the plugin or projects before, or has a `single-portfolio.php` | `visual-portfolio//visual-portfolio-project` | Nothing changes. The template can be chosen for one project, in its _Template_ setting |
+| Classic theme                                                      | None                                         | The page stays the theme's                                                             |
+
+`Visual_Portfolio_Project_Pages::set_up_new_site()` decides on the first run of
+the plugin on a site, before `vpf_db_version` is saved, and keeps the answer in
+the `visual_portfolio_project_template` option. To use the template for every
+project of an older site, add a template for a single project in the Site Editor
+and pick _Project Page_ there.
+
 **Translations.** `wpml-config.xml` tells WPML which text the blocks store. The
 list covers the title, description, alt text, author and categories of each
 image of an images loop, the text of a filter item, the sort labels, the search
@@ -331,6 +356,17 @@ supports post formats, while the theme declares one beside `standard`. Sticky
 posts is offered where posts are queried: the Posts source, or a post types set
 that includes them. A source or a set without posts clears it.
 None of these reaches a manual selection or a custom query.
+
+_Related to the current post_ (`relatedToCurrent`, option
+`posts_related_to_current`) keeps the posts that share a category with the one
+being viewed, and leaves that one out. A category is a term of any hierarchical
+taxonomy, `portfolio_category` for a project, and a parent category does not
+stand for its children. It applies to a post type and a post types set. With
+nothing related, or away from a single post, the whole gallery is left out of
+the page with its heading, unless it holds a No Results block. The editor sends
+the post and its unsaved categories with the preview (`relatedTo`). In a
+template there is no post, so the preview shows any posts. The _Related Projects_
+pattern is such a gallery.
 
 _Avoid duplicates_ hides what the page has already shown — another gallery, or
 the list of a listing page. _Exclude the current post_ hides the post being
@@ -511,15 +547,42 @@ Undo brings the legacy block back.
 
 A block whose setup is not finished, or whose source the loop does not have,
 is not offered the transform. These settings have no Gallery Loop equivalent
-and are left behind: the mouse wheel, speed, dynamic dots, sticky free mode,
-pause on hover and minimum height of a slider, the horizontal order of a
+and are left behind: the mouse wheel, speed, dynamic dots, sticky free mode
+and minimum height of a slider, a justified row under 40 or over 800 pixels high, the horizontal order of a
 masonry, the scroll to the top of a paged pagination, the pagination style,
 the icon, the hover overlay and the hover zoom of the Classic skin (Pro keeps the zoom), the tint Emerge puts over
-the picture, the hover color of links, and _Stretch_. A Read More shown only for posts
+the picture, the hover color of links, and _Stretch_. A carousel with autoplay always waits
+under the pointer, also when the slider had _Pause on Mouse Over_ off. A Read More shown only for posts
 with a More tag becomes one shown on every item. Custom CSS becomes the loop's
 own custom CSS, with `selector` written as `&`; rules that name the classes of
 the legacy markup match nothing in the loop, and WordPress removes the CSS when
 a user who may not edit CSS (`unfiltered_html`) saves the post.
+
+**When something is wrong.** A selected gallery with a problem shows a panel
+first in its settings, below what WordPress itself puts there, such as _Edit
+pattern_. A gallery with nothing wrong shows none. The panel names:
+
+- _missing images_: the Media Library of this site has no image with their ids,
+  since they were deleted or the gallery came from another site. Visitors do not
+  see them. Replace each one, or remove them all from the gallery. The preview
+  keeps their place with the placeholder image, as the page does;
+- _images hidden from you_: your account may not open them, so the preview
+  leaves them out. Visitors still see them;
+- _a source that is not available_: no active plugin provides it, or it needs
+  Pro, which is not active. Its settings stay in the block;
+- _a preview that did not load_, with the code of the answer. The page does not
+  use this request;
+- _a Saved Layout that is not published_, is in the trash or is gone, for the
+  Saved Layout (Legacy) block: visitors see nothing in its place;
+- _a converted block_: the settings a legacy block or a Saved Layout had in use
+  that the loop did not take over. _Convert back_ returns the legacy block as it
+  was. The note lasts until _Keep_ is pressed or the editor is reloaded;
+  undoing an edit while the editor shows the template ends it too.
+
+_Support details…_ in the block's menu makes a text to paste into a support
+request: versions, the source, the layout, counts and what was found, with no
+titles, links, names or site address. It also says what the editor does not
+check: page caches, a CDN and the image files on the server.
 
 ## Anatomy
 
@@ -858,8 +921,10 @@ the button and whatever the button opens. Its props:
 - `buildBlocks( layout )` answers the inner blocks `onChoose` would insert, with the
   click action, pagination, filters and sort the gallery keeps, for a preview of them.
 - `useLayouts( clientId, attributes )` is a hook to call once the window is open,
-  since it parses every pattern. It answers `{ layouts, context }`; previews
+  since it parses every pattern. It answers `{ layouts, context, relatedTo }`; previews
   drawn inside a `BlockContextProvider` with `context` show the gallery's own items.
+  `relatedTo`, `{ id, terms }`, is the post a gallery of related posts is previewed
+  on; `Visual_Portfolio_Query::set_preview_post()` takes it on the server.
 - `help` is a line on what choosing does, for a gallery that has a layout.
 - `isNew` is true when the loop got its content just now, and false for a draft
   opened again, a copy or an undo. `isImporting` and `importProgress` tell how the
@@ -874,6 +939,9 @@ is inserted. An extension maps there the settings it added to the legacy
 block. A legacy source the loop offers through `registerLoopSource()` is
 offered the transform. The settings of a Saved Layout come from the
 `visual-portfolio/v1/get_layout` REST route.
+
+A setting the transform leaves behind also goes into `getLostSettings()` beside
+it, which the editor reads out after the conversion.
 
 ### Item meta types
 
@@ -1199,7 +1267,7 @@ own, and a gallery created at the start of the post moves the positions.
 
 The abilities speak a vocabulary of their own rather than block attributes:
 `layout` is a pattern slug, `source` is `{ type, ... }` (`images` with
-attachment ids, `posts` with a post type, ids, terms and an order), `settings`
+attachment ids, `posts` with a post type, ids, terms, `related` and an order), `settings`
 are `columns`, `per_page` and `lightbox`. A new loop starts the way the
 editor's setup starts it (`gutenberg/blocks/loop/layout-defaults.js`), with a
 fresh `block_id` and the lowest `queryId` free in the post. Writes go through

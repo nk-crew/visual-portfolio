@@ -158,6 +158,26 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			)
 		);
 
+		// What a gallery points at that the site cannot show.
+		register_rest_route(
+			$namespace,
+			'/check_gallery/',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'check_gallery' ),
+				'permission_callback' => array( $this, 'check_gallery_permission' ),
+				'args'                => array(
+					'images' => array(
+						'type'    => 'array',
+						'items'   => array( 'type' => 'integer' ),
+						'default' => array(),
+					),
+					'source' => array( 'type' => 'string' ),
+					'layout' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+
 		// Get max pages.
 		$max_pages_route = array(
 			'methods'             => array( WP_REST_Server::READABLE, WP_REST_Server::CREATABLE ),
@@ -181,6 +201,24 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	}
 
 	/**
+	 * The post a gallery is previewed on, for `Visual_Portfolio_Query::set_preview_post()`.
+	 *
+	 * @param array $params - request parameters.
+	 *
+	 * @return array|false
+	 */
+	private static function get_preview_post( $params ) {
+		$post_id = absint( $params['relatedTo']['id'] ?? 0 );
+
+		return $post_id && current_user_can( 'edit_post', $post_id )
+			? array(
+				'id'    => $post_id,
+				'terms' => (array) ( $params['relatedTo']['terms'] ?? array() ),
+			)
+			: false;
+	}
+
+	/**
 	 * Calculate max pages based on modern query attributes.
 	 *
 	 * @param array $params Full query data in the modern format.
@@ -192,11 +230,13 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$restrict_statuses = array( 'Visual_Portfolio_Custom_Query_Guard', 'restrict_args' );
 
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
+		Visual_Portfolio_Query::set_preview_post( self::get_preview_post( $params ) );
 
 		$max_pages = Visual_Portfolio_Query::calculate_max_pages(
 			Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true )
 		);
 
+		Visual_Portfolio_Query::set_preview_post( null );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
 		return $max_pages;
@@ -296,6 +336,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		}
 
 		$post_id    = absint( $request->get_param( 'post_id' ) );
+		$preview    = self::get_preview_post( $params );
 		$extensions = isset( $params['extensions'] ) && is_array( $params['extensions'] ) ? $params['extensions'] : array();
 
 		// Converted the way the block context is when the page renders, so the
@@ -341,6 +382,8 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
+		Visual_Portfolio_Query::set_preview_post( $preview );
+
 		$terms = Visual_Portfolio_Filter_Terms::get( $options, null, $post_id > 0 ? $post_id : null );
 
 		/**
@@ -356,6 +399,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		$terms = apply_filters( 'vpf_rest_filter_terms', $terms, $extensions, $options );
 		$terms = is_array( $terms ) ? $terms : array();
 
+		Visual_Portfolio_Query::set_preview_post( null );
 		remove_action( 'pre_get_posts', $restrict_to_readable );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 
@@ -401,7 +445,8 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 	 *
 	 * `read_post` on an attachment follows its parent, so an image of a private
 	 * post is refused while an unattached one is allowed - the same answer core
-	 * gives for `/wp/v2/media`.
+	 * gives for `/wp/v2/media`. A deleted image has nothing left to read, and
+	 * the page keeps its place, so the preview does too.
 	 *
 	 * @param array $item - resolved gallery item.
 	 *
@@ -411,12 +456,90 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		foreach ( array( 'post_id', 'image_id' ) as $key ) {
 			$id = isset( $item[ $key ] ) ? (int) $item[ $key ] : 0;
 
-			if ( $id && ! current_user_can( 'read_post', $id ) ) {
+			if ( $id && get_post( $id ) && ! current_user_can( 'read_post', $id ) ) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether an id names no attachment of this site.
+	 *
+	 * @param int|string $image_id - attachment id, or the remote id of a Pro social image.
+	 *
+	 * @return bool
+	 */
+	private function is_missing_attachment( $image_id ) {
+		return $image_id && is_numeric( $image_id ) && 'attachment' !== get_post_type( (int) $image_id );
+	}
+
+	/**
+	 * Check gallery permission.
+	 *
+	 * @return true|WP_Error
+	 */
+	public function check_gallery_permission() {
+		if ( Visual_Portfolio_Security::current_user_can_edit_content() ) {
+			return true;
+		}
+
+		return $this->error( 'not_allowed', esc_html__( 'Sorry, you are not allowed to check galleries.', 'visual-portfolio' ), true );
+	}
+
+	/**
+	 * Check what a gallery points at: its images, its source, its Saved Layout.
+	 *
+	 * Answers only what this site knows for certain. Files on the server, a CDN
+	 * and page caches are not looked at.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 * @return WP_REST_Response `missing` and `hidden`: ids of images that are not in the Media Library, and that the user may not read. `source`: whether anything provides the source. `layout`: its status, title and edit link.
+	 */
+	public function check_gallery( $request ) {
+		$response = array(
+			'missing' => array(),
+			'hidden'  => array(),
+			'source'  => null,
+			'layout'  => null,
+		);
+		$images   = wp_parse_id_list( $request['images'] );
+
+		_prime_post_caches( $images, false, false );
+
+		foreach ( $images as $id ) {
+			if ( $this->is_missing_attachment( $id ) ) {
+				$response['missing'][] = $id;
+			} elseif ( ! current_user_can( 'read_post', $id ) ) {
+				$response['hidden'][] = $id;
+			}
+		}
+
+		if ( $request['source'] ) {
+			$params   = Visual_Portfolio_Convert_Attributes::modern_to_legacy( array( 'queryType' => $request['source'] ), true );
+			$source   = $params['content_source'] ?? '';
+			$controls = Visual_Portfolio_Controls::get_registered_array();
+
+			// The options name the sources of Pro without Pro too, to advertise them.
+			$is_option = isset( $controls['content_source']['options'][ $source ] ) && ! in_array( $source, array( 'taxonomies', 'social-stream' ), true );
+
+			$response['source'] = $is_option || isset( $this->get_loop_source_configs( $params )[ $source ] );
+		}
+
+		if ( $request['layout'] ) {
+			$id       = (int) Visual_Portfolio_3rd_WPML::get_layout_id( $request['layout'] );
+			$exists   = 'vp_lists' === get_post_type( $id );
+			$can_edit = $exists && current_user_can( 'edit_post', $id );
+
+			$response['layout'] = array(
+				'status'  => $exists ? get_post_status( $id ) : 'missing',
+				'title'   => $exists && current_user_can( 'read_post', $id ) ? html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) : '',
+				'editUrl' => $can_edit ? (string) get_edit_post_link( $id, 'raw' ) : '',
+			);
+		}
+
+		return $this->success( $response );
 	}
 
 	/**
@@ -480,6 +603,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		// Read before the conversion: the query id is not a query option, it only
 		// names the parameters this loop reads its state from.
 		$query_id = Visual_Portfolio_Request::sanitize_query_id( $params['queryId'] ?? null );
+		$preview  = self::get_preview_post( $params );
 
 		$params         = Visual_Portfolio_Convert_Attributes::modern_to_legacy( $params, true );
 		$content_source = $params['content_source'] ?? false;
@@ -542,7 +666,7 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			$request_state[ $name ] = $request->get_param( $name );
 		}
 
-		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, get_current_user_id() ) ) );
+		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, $preview, get_current_user_id() ) ) );
 
 		// A refresh asks because the items changed on the server while the
 		// options stayed the same, so the cached answer is the one it replaces.
@@ -567,7 +691,11 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 		add_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
 		add_action( 'pre_get_posts', $restrict_to_readable );
 
+		Visual_Portfolio_Query::set_preview_post( $preview );
+
 		$result = Visual_Portfolio_Items::get_loop_items( $options, $query_id );
+
+		Visual_Portfolio_Query::set_preview_post( null );
 
 		remove_action( 'pre_get_posts', $restrict_to_readable );
 		remove_filter( 'vpf_extend_query_args', $restrict_statuses, PHP_INT_MAX );
@@ -601,11 +729,12 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 					Visual_Portfolio_Block_Item_Template::get_item_post_context( $item, $result['options'] )
 				);
 
-				// An item without a picture shows the placeholder image of the
-				// settings on the page, so the preview shows it too.
+				// An item without a picture, or with a deleted one, shows the
+				// placeholder image of the settings on the page, so the preview
+				// shows it too.
 				$image_id = $item['image_id'] ?? '';
 
-				if ( ! $image_id && empty( $item_data['itemImgUrl'] ) ) {
+				if ( ( ! $image_id || $this->is_missing_attachment( $image_id ) ) && empty( $item_data['itemImgUrl'] ) ) {
 					$image_id = $item_data['itemNoImgId'] ?? '';
 				}
 

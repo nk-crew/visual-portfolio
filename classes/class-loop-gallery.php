@@ -64,7 +64,7 @@ class Visual_Portfolio_Loop_Gallery {
 			),
 			'posts'  => array(
 				'label'        => __( 'Posts', 'visual-portfolio' ),
-				'description'  => __( 'Posts of one post type, shown by their featured image. Takes `post_type`, `ids` for a manual selection, `terms` (term ids), `order_by` and `order`.', 'visual-portfolio' ),
+				'description'  => __( 'Posts of one post type, shown by their featured image. Takes `post_type`, `ids` for a manual selection, `terms` (term ids), `related` for posts that share a category with the one being viewed, `order_by` and `order`.', 'visual-portfolio' ),
 				'available'    => true,
 				'requires_pro' => false,
 			),
@@ -271,6 +271,7 @@ class Visual_Portfolio_Loop_Gallery {
 			// Ids left from a manual selection do nothing once a post type is picked.
 			$source['ids']      = 'ids' === $selector ? array_map( 'intval', $posts_query['ids'] ?? array() ) : array();
 			$source['terms']    = array_map( 'intval', $posts_query['taxonomies'] ?? array() );
+			$source['related']  = ! empty( $posts_query['relatedToCurrent'] );
 			$source['order_by'] = $posts_query['orderBy'] ?? 'post_date';
 			$source['order']    = $posts_query['order'] ?? 'desc';
 		} else {
@@ -393,6 +394,17 @@ class Visual_Portfolio_Loop_Gallery {
 
 		if ( empty( $loop['attrs']['queryId'] ) || in_array( (int) $loop['attrs']['queryId'], $earlier_query_ids, true ) ) {
 			$loop['attrs']['queryId'] = self::get_free_query_id( $blocks );
+		}
+
+		// A gallery of a ready page waits for its images, and shows them all
+		// once it has some, as in the editor.
+		if ( isset( $loop['attrs']['startLayout'] ) ) {
+			if ( 'images' !== ( $input['source']['type'] ?? 'images' ) ) {
+				unset( $loop['attrs']['startLayout'] );
+			} elseif ( ! empty( $input['source']['images'] ) || ! empty( $input['add_images'] ) ) {
+				unset( $loop['attrs']['startLayout'] );
+				$loop['attrs']['baseQuery']['perPage'] = -1;
+			}
 		}
 
 		// The rest of the call changes the loop as it is once synced or detached.
@@ -710,6 +722,10 @@ class Visual_Portfolio_Loop_Gallery {
 
 		if ( isset( $source['terms'] ) ) {
 			$posts_query['taxonomies'] = array_values( array_map( 'intval', $source['terms'] ) );
+		}
+
+		if ( isset( $source['related'] ) ) {
+			$posts_query['relatedToCurrent'] = (bool) $source['related'];
 		}
 
 		if ( isset( $source['order_by'] ) ) {

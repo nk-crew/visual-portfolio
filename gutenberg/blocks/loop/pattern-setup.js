@@ -15,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { useRelatedTo } from '../../utils/use-related-to';
 import { getLayoutAttributes } from './layout-defaults';
 
 const BLOCK_NAME = 'visual-portfolio/loop';
@@ -100,7 +101,7 @@ function findLoop(blocks) {
  *
  * @param {string} clientId   - loop client id.
  * @param {Object} attributes - loop attributes.
- * @return {Object} `{ layouts, context }`.
+ * @return {Object} `{ layouts, context, relatedTo }`, the last being the post a gallery of related posts is previewed on.
  */
 export function useLayouts(clientId, attributes) {
 	const patterns = useSelect(
@@ -117,6 +118,7 @@ export function useLayouts(clientId, attributes) {
 	);
 
 	const { queryType, postsQuery, imagesQuery, sourceQuery } = attributes;
+	const relatedTo = useRelatedTo(queryType, postsQuery);
 
 	// A gallery that has its blocks keeps its count on a new layout.
 	const hasBlocks = useSelect(
@@ -181,7 +183,7 @@ export function useLayouts(clientId, attributes) {
 			.sort((a, b) => rank(a) - rank(b));
 	}, [patterns, queryType]);
 
-	return { layouts, context };
+	return { layouts, context, relatedTo };
 }
 
 /**

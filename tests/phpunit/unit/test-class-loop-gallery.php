@@ -498,6 +498,30 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The gallery of a ready project page shows every image it is filled with,
+	 * not the number its preview draws.
+	 */
+	public function test_images_fill_the_gallery_of_a_project_page() {
+		$pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( 'visual-portfolio/project-story' );
+		$blocks  = parse_blocks( $pattern['content'] );
+		$loop    = Visual_Portfolio_Loop_Gallery::find_loops( $blocks )[0]['block'];
+		$added   = Visual_Portfolio_Loop_Gallery::update( $loop, array( 'add_images' => $this->images_source( 2 )['images'] ), $blocks );
+
+		$this->assertSame( -1, $added['attrs']['baseQuery']['perPage'] );
+		$this->assertArrayNotHasKey( 'startLayout', $added['attrs'] );
+
+		$input = array(
+			'source'   => $this->images_source( 2 ),
+			'settings' => array( 'per_page' => 3 ),
+		);
+
+		$this->assertSame( 3, Visual_Portfolio_Loop_Gallery::update( $loop, $input, $blocks )['attrs']['baseQuery']['perPage'] );
+
+		// Without images it still waits for them.
+		$this->assertArrayHasKey( 'startLayout', Visual_Portfolio_Loop_Gallery::update( $loop, array( 'add_images' => array() ), $blocks )['attrs'] );
+	}
+
+	/**
 	 * An explicit order turns off the sort a gallery had, which would
 	 * reorder the images again on the page.
 	 */

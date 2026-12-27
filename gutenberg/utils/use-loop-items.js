@@ -7,9 +7,14 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { addAction, removeAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
+/**
+ * Internal dependencies
+ */
+import { useRelatedTo } from './use-related-to';
+
 const pendingLoopItems = new Map();
 
-// The latest answers by query, for a loop drawn again: a layout list closed
+// The latest answers by request, for a loop drawn again: a layout list closed
 // and opened shows its previews at once rather than as shapes.
 const knownAnswers = new Map();
 const KNOWN_ANSWERS_MAX = 10;
@@ -41,8 +46,8 @@ function fetchLoopItems(data) {
 	return request;
 }
 
-function rememberAnswer(query, answer) {
-	const key = JSON.stringify(query);
+function rememberAnswer(data, answer) {
+	const key = JSON.stringify(data);
 
 	knownAnswers.delete(key);
 	knownAnswers.set(key, answer);
@@ -113,11 +118,13 @@ export function useLoopQuery(context) {
  * social feed finishing its first sync.
  *
  * @param {Object} query - what the endpoint needs, memoised by the caller: its identity is what triggers a request.
- * @return {Object} `{ items, foundItems, isLoading, isFirstLoad, answeredQuery, error }`. The last answer stays while the next one loads; `answeredQuery` is the query it answers, and `error` the message of a latest request that failed.
+ * @return {Object} `{ items, foundItems, isLoading, isFirstLoad, answeredQuery, error }`. The last answer stays while the next one loads; `answeredQuery` is the query it answers, and `error` the `{ message, code }` of a latest request that failed.
  */
 export function useLoopItems(query) {
+	const relatedTo = useRelatedTo(query.queryType, query.postsQuery);
+	const data = useMemo(() => ({ ...query, relatedTo }), [query, relatedTo]);
 	const [answer, setAnswer] = useState(() => {
-		const known = knownAnswers.get(JSON.stringify(query));
+		const known = knownAnswers.get(JSON.stringify(data));
 
 		return known ? { ...known, query } : null;
 	});
@@ -129,7 +136,7 @@ export function useLoopItems(query) {
 	const sent = useRef(0);
 	const shown = useRef(0);
 	const changedAt = useRef(null);
-	const answeredQuery = useRef(answer?.query);
+	const answeredData = useRef(answer ? data : null);
 	const instanceId = useInstanceId(useLoopItems);
 
 	useEffect(() => {
@@ -154,7 +161,7 @@ export function useLoopItems(query) {
 		const fresh = refreshes !== answeredRefreshes.current;
 
 		// A known answer is asked again too, but there is nothing to wait for.
-		if (fresh || answeredQuery.current !== query) {
+		if (fresh || answeredData.current !== data) {
 			setIsLoading(true);
 		}
 
@@ -174,14 +181,14 @@ export function useLoopItems(query) {
 				const isLatest = () =>
 					number === sent.current && null === changedAt.current;
 
-				fetchLoopItems(fresh ? { ...query, fresh: true } : query)
+				fetchLoopItems(fresh ? { ...data, fresh: true } : data)
 					.then((response) => {
 						if (!isMounted.current || number < shown.current) {
 							return;
 						}
 
 						shown.current = number;
-						answeredQuery.current = query;
+						answeredData.current = data;
 						setError(null);
 						setAnswer({
 							...(response?.success ? response.response : {}),
@@ -189,7 +196,7 @@ export function useLoopItems(query) {
 						});
 
 						if (response?.success) {
-							rememberAnswer(query, response.response);
+							rememberAnswer(data, response.response);
 						}
 
 						if (isLatest()) {
@@ -202,13 +209,21 @@ export function useLoopItems(query) {
 							// longer the latest one either.
 							shown.current = number;
 							setAnswer((current) => current || { query });
-							setError(
-								reason?.message ||
+							setError({
+								message:
+									reason?.message ||
 									__(
 										'The request was refused.',
 										'visual-portfolio'
-									)
-							);
+									),
+								// A firewall may answer with a page of its own,
+								// which leaves no status to read.
+								code:
+									reason?.data?.status ||
+									reason?.code ||
+									reason?.error_code ||
+									'',
+							});
 							setIsLoading(false);
 						}
 
@@ -223,7 +238,7 @@ export function useLoopItems(query) {
 		);
 
 		return () => clearTimeout(timeout);
-	}, [query, refreshes]);
+	}, [query, data, refreshes]);
 
 	return {
 		items: answer?.items || [],

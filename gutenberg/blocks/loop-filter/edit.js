@@ -32,6 +32,7 @@ import {
 	getResetAllValues,
 	useToolsPanelDropdownMenuProps,
 } from '../../utils/tools-panel';
+import { useRelatedTo } from '../../utils/use-related-to';
 
 const ITEM_BLOCK = 'visual-portfolio/loop-filter-item';
 
@@ -274,6 +275,8 @@ export default function BlockEdit({
 		[]
 	);
 
+	const relatedTo = useRelatedTo(queryType, postsQuery);
+
 	// What decides which terms there are: a manual selection, a custom query
 	// or an exclusion as much as the source. The order and the paging do not,
 	// and a sync after them would put the term names back over edited labels.
@@ -288,6 +291,7 @@ export default function BlockEdit({
 	const queryKey = JSON.stringify({
 		queryType,
 		termsQuery,
+		relatedTo,
 		// Of an image, only its categories are terms.
 		imageCategories: (imagesQuery?.images || []).map(
 			(image) => image.categories || []
@@ -345,6 +349,7 @@ export default function BlockEdit({
 				sourceQuery,
 				extensions,
 				post_id: postId,
+				relatedTo,
 				block_id: clientId,
 			},
 		})

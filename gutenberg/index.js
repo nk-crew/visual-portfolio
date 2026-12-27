@@ -36,7 +36,10 @@ import './extensions/block-id';
 import './extensions/classic-icon-with-overlay';
 import './extensions/items-count-all';
 import './extensions/link-rel';
+import './extensions/project-prompts';
 import './extensions/saved-layout-sync';
+// After the sync, so it wraps it and comes first in the settings.
+import './extensions/gallery-status';
 import './extensions/saved-layout-editor';
 import './extensions/stretch-for-saved-only';
 import './store';

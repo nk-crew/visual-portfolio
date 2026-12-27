@@ -1,6 +1,7 @@
 import { createBlock, getBlockType } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
+import { __, sprintf } from '@wordpress/i18n';
 
 import { LOOP_SOURCES_STORE } from '../../store/loop-sources';
 import { URL_OR_POPUP } from '../../utils/click-actions';
@@ -910,4 +911,114 @@ export function convertLegacyBlock(attributes, wrapper = {}) {
 	 * @param {Object}       legacy - every attribute of the legacy block, defaults resolved.
 	 */
 	return applyFilters('vpf.loopLegacyTransform', loop, legacy);
+}
+
+/**
+ * Whether a block tree holds a block of a name.
+ *
+ * @param {Array}  blocks - blocks.
+ * @param {string} name   - block name.
+ * @return {boolean} whether it does.
+ */
+function hasBlock(blocks, name) {
+	return blocks.some(
+		(block) => name === block.name || hasBlock(block.innerBlocks, name)
+	);
+}
+
+/**
+ * Settings in use on a legacy block that the loop made from it leaves behind.
+ *
+ * Only what the user set and the page showed: a setting that is off, or that
+ * belongs to another layout, is not a loss.
+ *
+ * @param {Object} attributes - attributes of the legacy block or the settings of a Saved Layout.
+ * @param {Array}  blocks     - the blocks it was converted into.
+ * @return {Array} names of the settings.
+ */
+export function getLostSettings(attributes, blocks) {
+	const legacy = getLegacyAttributes(attributes);
+	const skin = getSkinOptions(legacy);
+	const isSlider = 'slider' === legacy.layout;
+	const isPaged =
+		(legacy.layout_elements?.bottom?.elements || []).includes(
+			'pagination'
+		) && legacy.pagination;
+
+	return [
+		[isOn(legacy.stretch), __('Stretch', 'visual-portfolio')],
+		[
+			isSlider && isOn(legacy.slider_mousewheel),
+			__('Mousewheel Control', 'visual-portfolio'),
+		],
+		[
+			isSlider && 0.3 !== parseFloat(legacy.slider_speed),
+			__('Slider speed', 'visual-portfolio'),
+		],
+		[
+			isSlider &&
+				isOn(legacy.slider_bullets) &&
+				isOn(legacy.slider_bullets_dynamic),
+			__('Dynamic Bullets', 'visual-portfolio'),
+		],
+		[
+			isSlider &&
+				isOn(legacy.slider_free_mode) &&
+				isOn(legacy.slider_free_mode_sticky),
+			__('Sticky free mode', 'visual-portfolio'),
+		],
+		[
+			isSlider && !!legacy.slider_items_min_height,
+			__('Minimum height of the slider', 'visual-portfolio'),
+		],
+		[
+			'justified' === legacy.layout &&
+				(parseFloat(legacy.justified_row_height) <
+					JUSTIFIED_ROW_HEIGHT[0] ||
+					parseFloat(legacy.justified_row_height) >
+						JUSTIFIED_ROW_HEIGHT[1]),
+			sprintf(
+				// translators: %1$d and %2$d: the lowest and the highest row a gallery can have, in pixels.
+				__('Row height under %1$d or over %2$d px', 'visual-portfolio'),
+				...JUSTIFIED_ROW_HEIGHT
+			),
+		],
+		[
+			'masonry' === legacy.layout &&
+				isOn(legacy.masonry_horizontal_order),
+			__('Horizontal order of the masonry', 'visual-portfolio'),
+		],
+		[
+			'paged' === isPaged && isOn(legacy.pagination_paged__scroll_top),
+			__('Scroll to top after a page change', 'visual-portfolio'),
+		],
+		[
+			!!isPaged && 'minimal' !== legacy.pagination_style,
+			__('Pagination style', 'visual-portfolio'),
+		],
+		[isOn(skin.show_icon), __('Item icon', 'visual-portfolio')],
+		[
+			!['false', false].includes(skin.show_overlay) &&
+				('emerge' === legacy.items_style ||
+					('default' === legacy.items_style &&
+						!hasBlock(blocks, 'visual-portfolio/item-cover'))),
+			__('Overlay over the image', 'visual-portfolio'),
+		],
+		[
+			!!skin.caption_links_hover_color,
+			__('Hover color of links', 'visual-portfolio'),
+		],
+		[
+			'more_tag' === skin.show_read_more,
+			__('Read More only on posts with a More tag', 'visual-portfolio'),
+		],
+		[
+			/\.vp-(portfolio|filter|sort|pagination)/.test(
+				getCustomCss(legacy.custom_css).css || ''
+			),
+			__('Custom CSS for the legacy markup', 'visual-portfolio'),
+		],
+	]
+		.filter(([isLost]) => isLost)
+		.map(([, label]) => label);
 }
