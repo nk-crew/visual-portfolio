@@ -1,0 +1,663 @@
+import {
+	DndContext,
+	DragOverlay,
+	MouseSensor,
+	TouchSensor,
+	useDraggable,
+	useSensor,
+	useSensors,
+} from '@dnd-kit/core';
+import { speak } from '@wordpress/a11y';
+import { Icon } from '@wordpress/components';
+import {
+	createPortal,
+	memo,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
+import { check } from '@wordpress/icons';
+import classnames from 'classnames/dedupe';
+
+import { getImageKey } from '../prepare-images';
+import PreviewMedia from '../preview-media';
+
+const TILE = '.vpf-gallery-organizer__tile';
+
+// How close to the edge of the list the pointer scrolls it, in pixels.
+const SCROLL_EDGE = 56;
+
+// `@dnd-kit` speaks of its own drags in English, and the window says where the
+// images went by itself.
+const SILENT = {
+	onDragStart: () => undefined,
+	onDragOver: () => undefined,
+	onDragEnd: () => undefined,
+	onDragCancel: () => undefined,
+};
+
+function getScroller(grid) {
+	return grid.closest('.vpf-gallery-organizer__scroll');
+}
+
+function getTile(grid, index) {
+	return grid.querySelector(`[data-index="${index}"]`);
+}
+
+function getColumns(grid) {
+	return window.getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+}
+
+function getGap(grid) {
+	return parseFloat(window.getComputedStyle(grid).columnGap) || 0;
+}
+
+/**
+ * The tile nearest to a point, and the half of it the point is in.
+ *
+ * The tiles are all one size, so a few hundred of them need no measuring.
+ *
+ * @param {Element} grid - the grid.
+ * @param {number}  x    - viewport coordinate.
+ * @param {number}  y    - viewport coordinate.
+ * @return {{index: number, side: string}} place.
+ */
+function getPlaceAt(grid, x, y) {
+	const total = grid.querySelectorAll(TILE).length;
+	const first = getTile(grid, 0).getBoundingClientRect();
+	const gap = getGap(grid);
+	const columns = getColumns(grid);
+	const fromStart = isRTL() ? first.right - x : x - first.left;
+	const column = Math.min(
+		columns - 1,
+		Math.max(0, Math.floor((fromStart + gap / 2) / (first.width + gap)))
+	);
+	const row = Math.max(
+		0,
+		Math.floor((y - first.top + gap / 2) / (first.height + gap))
+	);
+	const index = row * columns + column;
+
+	if (index >= total) {
+		return { index: total - 1, side: 'after' };
+	}
+
+	const inTile = fromStart - column * (first.width + gap);
+
+	return { index, side: inTile < first.width / 2 ? 'before' : 'after' };
+}
+
+// Under the pointer the dragged images would hide the line that shows the place.
+function moveBesidePointer({ activatorEvent, activeNodeRect, transform }) {
+	if (!activatorEvent || !activeNodeRect) {
+		return transform;
+	}
+
+	const point = activatorEvent.touches?.[0] || activatorEvent;
+
+	return {
+		...transform,
+		x: transform.x + point.clientX - activeNodeRect.left + 16,
+		y: transform.y + point.clientY - activeNodeRect.top + 16,
+	};
+}
+
+export function getImageLabel(image, position) {
+	return (
+		image.title ||
+		sprintf(
+			// translators: %d: position of the image in the gallery.
+			__('Image %d', 'visual-portfolio'),
+			position
+		)
+	);
+}
+
+/**
+ * Memoised: selecting one image re-renders one tile, not the whole gallery.
+ */
+const Tile = memo(function Tile({
+	image,
+	url,
+	index,
+	position,
+	total,
+	isSelected,
+	isCurrent,
+	onClick,
+	onCheckPointerDown,
+}) {
+	const { setNodeRef, listeners } = useDraggable({ id: getImageKey(image) });
+
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys of its options.
+		<div
+			ref={setNodeRef}
+			className="vpf-gallery-organizer__tile"
+			role="option"
+			aria-selected={isSelected}
+			aria-posinset={index + 1}
+			aria-setsize={total}
+			aria-label={[
+				getImageLabel(image, position),
+				...(image.categories || []),
+			].join(', ')}
+			tabIndex={isCurrent ? 0 : -1}
+			data-index={index}
+			onClick={(event) => onClick(event, index)}
+			{...listeners}
+		>
+			{url ? (
+				<PreviewMedia url={url} loading="lazy" />
+			) : (
+				<span className="vpf-gallery-manager__preview-empty" />
+			)}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut, the option itself is the control. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
+			<span
+				className="vpf-gallery-organizer__check"
+				onPointerDown={(event) => onCheckPointerDown(event, index)}
+				onMouseDown={(event) => event.stopPropagation()}
+				onTouchStart={(event) => event.stopPropagation()}
+				onClick={(event) => event.stopPropagation()}
+			>
+				<span>
+					{isSelected ? <Icon icon={check} size={20} /> : null}
+				</span>
+			</span>
+		</div>
+	);
+});
+
+/**
+ * Images to select and to move as a group.
+ *
+ * One Tab stop. The arrows walk the images, Space selects, Shift extends. While
+ * a place is being chosen, the same keys and a click choose it.
+ *
+ * @param {Object}   props             - component props.
+ * @param {Array}    props.images      - gallery images.
+ * @param {Object}   props.previewUrls - image key to thumbnail URL.
+ * @param {Object}   props.selection   - from `useSelection()`.
+ * @param {boolean}  props.isPlacing   - whether a place for the selected images is being chosen.
+ * @param {Object}   props.reveal      - `{ key, hasFocus }` of the image to scroll to.
+ * @param {Function} props.onMove      - called with the keys to move and the key they go before.
+ * @param {Function} props.onDragging  - called with whether images are being dragged.
+ * @return {Element} component.
+ */
+export default function ImageGrid({
+	images,
+	previewUrls,
+	selection,
+	isPlacing,
+	reveal,
+	onMove,
+	onDragging,
+}) {
+	const { visible, selected, select, replace, anchor } = selection;
+	const gridRef = useRef();
+	const [currentKey, setCurrentKey] = useState(null);
+	const [place, setPlace] = useState(null);
+	const [draggedKey, setDraggedKey] = useState(null);
+	const [line, setLine] = useState(null);
+
+	const visibleRef = useRef(visible);
+	visibleRef.current = visible;
+
+	const positions = useMemo(
+		() =>
+			new Map(
+				images.map((image, index) => [getImageKey(image), index + 1])
+			),
+		[images]
+	);
+
+	const currentIndex = Math.max(
+		0,
+		visible.findIndex((image) => getImageKey(image) === currentKey)
+	);
+
+	const sensors = useSensors(
+		useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+		// Held first, or the images could not be scrolled with a finger.
+		useSensor(TouchSensor, {
+			activationConstraint: { delay: 300, tolerance: 8 },
+		})
+	);
+
+	const focusTile = useCallback((index) => {
+		const tile = getTile(gridRef.current, index);
+
+		tile?.focus({ preventScroll: true });
+		tile?.scrollIntoView({ block: 'nearest' });
+	}, []);
+
+	// The image a place is before, null for the end of the gallery.
+	const getBeforeKey = ({ index, side }) => {
+		const next = 'before' === side ? index : index + 1;
+
+		if (next < visible.length) {
+			return getImageKey(visible[next]);
+		}
+
+		// After the last image on screen, which a filter can leave in the
+		// middle of the gallery.
+		const after =
+			images[positions.get(getImageKey(visible[visible.length - 1]))];
+
+		return after ? getImageKey(after) : null;
+	};
+
+	// Choosing starts from the first image on screen. Before the paint, or a key
+	// pressed right away would find no place to move.
+	useLayoutEffect(() => {
+		if (!isPlacing) {
+			setPlace(null);
+			return;
+		}
+
+		const grid = gridRef.current;
+		const { top } = getScroller(grid).getBoundingClientRect();
+		const index = Math.max(
+			0,
+			[...grid.querySelectorAll(TILE)].findIndex(
+				(tile) => tile.getBoundingClientRect().top >= top
+			)
+		);
+
+		setPlace({ index, side: 'before' });
+		focusTile(index);
+	}, [isPlacing, focusTile]);
+
+	useLayoutEffect(() => {
+		const tile = place && getTile(gridRef.current, place.index);
+
+		if (!tile) {
+			setLine(null);
+			return;
+		}
+
+		const gap = getGap(gridRef.current);
+		const isOnRight = ('after' === place.side) !== isRTL();
+
+		setLine({
+			top: tile.offsetTop,
+			height: tile.offsetHeight,
+			left:
+				tile.offsetLeft +
+				(isOnRight ? tile.offsetWidth + gap / 2 : -gap / 2),
+		});
+	}, [place]);
+
+	useEffect(() => {
+		if (!reveal) {
+			return;
+		}
+
+		const tile = getTile(
+			gridRef.current,
+			visibleRef.current.findIndex(
+				(image) => getImageKey(image) === reveal.key
+			)
+		);
+
+		tile?.scrollIntoView({ block: 'center' });
+		setCurrentKey(reveal.key);
+
+		if (reveal.hasFocus) {
+			tile?.focus({ preventScroll: true });
+		}
+	}, [reveal]);
+
+	const selectTo = (index) => {
+		const from = visible.findIndex(
+			(image) => getImageKey(image) === anchor.current?.key
+		);
+
+		if (-1 === from) {
+			return false;
+		}
+
+		select(
+			visible
+				.slice(Math.min(from, index), Math.max(from, index) + 1)
+				.map(getImageKey),
+			anchor.current.isOn
+		);
+
+		return true;
+	};
+
+	const toggle = (index) => {
+		const key = getImageKey(visible[index]);
+		const isOn = !selected.has(key);
+
+		anchor.current = { key, isOn };
+		select([key], isOn);
+	};
+
+	// Dragging over the check marks selects every image on the way.
+	const startSweep = (event, index) => {
+		if (event.button || isPlacing) {
+			return;
+		}
+
+		event.preventDefault();
+		event.stopPropagation();
+		getTile(gridRef.current, index).focus({ preventScroll: true });
+		setCurrentKey(getImageKey(visible[index]));
+
+		if (event.shiftKey && selectTo(index)) {
+			return;
+		}
+
+		const scroller = getScroller(gridRef.current);
+		const point = { x: event.clientX, y: event.clientY };
+		let frame;
+
+		toggle(index);
+
+		const { isOn } = anchor.current;
+
+		const sweep = () => {
+			const { index: to } = getPlaceAt(gridRef.current, point.x, point.y);
+			const next = new Set(selected);
+
+			visibleRef.current
+				.slice(Math.min(index, to), Math.max(index, to) + 1)
+				.map(getImageKey)
+				.forEach((key) => {
+					if (isOn) {
+						next.add(key);
+					} else {
+						next.delete(key);
+					}
+				});
+			replace(next);
+		};
+		const scroll = () => {
+			const { top, bottom } = scroller.getBoundingClientRect();
+			const beyond =
+				Math.max(0, point.y - bottom + SCROLL_EDGE) +
+				Math.min(0, point.y - top - SCROLL_EDGE);
+
+			if (beyond) {
+				scroller.scrollTop += beyond / 4;
+				sweep();
+			}
+
+			frame = window.requestAnimationFrame(scroll);
+		};
+		const move = (moveEvent) => {
+			point.x = moveEvent.clientX;
+			point.y = moveEvent.clientY;
+			sweep();
+
+			// Only a pointer that moved scrolls: the first image can be at the
+			// edge already.
+			frame = frame || window.requestAnimationFrame(scroll);
+		};
+		const end = () => {
+			window.cancelAnimationFrame(frame);
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', end);
+			window.removeEventListener('pointercancel', end);
+		};
+
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', end);
+		window.addEventListener('pointercancel', end);
+	};
+
+	const click = (event, index) => {
+		setCurrentKey(getImageKey(visible[index]));
+
+		if (isPlacing) {
+			onMove(
+				selected,
+				getBeforeKey(
+					getPlaceAt(gridRef.current, event.clientX, event.clientY)
+				)
+			);
+		} else if (!event.shiftKey || !selectTo(index)) {
+			toggle(index);
+		}
+	};
+
+	// The tiles are memoised, so what they call stays the same function.
+	const handlers = useRef({});
+	handlers.current = { click, startSweep };
+
+	const onTileClick = useCallback(
+		(event, index) => handlers.current.click(event, index),
+		[]
+	);
+	const onCheckPointerDown = useCallback(
+		(event, index) => handlers.current.startSweep(event, index),
+		[]
+	);
+
+	const movePlace = (step) => {
+		const total = visible.length;
+		const from = place.index + ('after' === place.side ? 1 : 0);
+		const next = Math.min(total, Math.max(0, from + step));
+
+		if (next === total) {
+			setPlace({ index: total - 1, side: 'after' });
+			focusTile(total - 1);
+			speak(__('At the end', 'visual-portfolio'));
+			return;
+		}
+
+		const position = positions.get(getImageKey(visible[next]));
+
+		setPlace({ index: next, side: 'before' });
+		focusTile(next);
+		speak(
+			sprintf(
+				// translators: %1$s: image title, %2$d: position of the image in the gallery.
+				__('Before %1$s, position %2$d', 'visual-portfolio'),
+				getImageLabel(visible[next], position),
+				position
+			)
+		);
+	};
+
+	const onKeyDown = (event) => {
+		const { key, shiftKey } = event;
+		const columns = getColumns(gridRef.current);
+		const next = isRTL() ? -1 : 1;
+		const step = {
+			ArrowRight: next,
+			ArrowLeft: -next,
+			ArrowDown: columns,
+			ArrowUp: -columns,
+			PageDown: columns * 4,
+			PageUp: columns * -4,
+			Home: -Infinity,
+			End: Infinity,
+		}[key];
+		const isModified = event.metaKey || event.ctrlKey;
+
+		if (isPlacing && step) {
+			movePlace(step);
+		} else if (isPlacing && ('Enter' === key || ' ' === key)) {
+			onMove(selected, getBeforeKey(place));
+		} else if (isPlacing) {
+			return;
+		} else if (step) {
+			const index = Math.min(
+				visible.length - 1,
+				Math.max(0, currentIndex + step)
+			);
+
+			if (shiftKey) {
+				anchor.current = anchor.current || {
+					key: getImageKey(visible[currentIndex]),
+					isOn: true,
+				};
+				selectTo(index);
+			}
+
+			setCurrentKey(getImageKey(visible[index]));
+			focusTile(index);
+		} else if (' ' === key) {
+			if (!shiftKey || !selectTo(currentIndex)) {
+				toggle(currentIndex);
+			}
+		} else if (isModified && 'a' === key.toLowerCase()) {
+			select(visible.map(getImageKey), true);
+		} else {
+			return;
+		}
+
+		event.preventDefault();
+		event.stopPropagation();
+	};
+
+	// `@dnd-kit` reports how far the pointer went, not which image it is over
+	// once the list scrolled under it.
+	useEffect(() => {
+		if (null === draggedKey) {
+			return undefined;
+		}
+
+		let point;
+		const follow = () => {
+			if (point) {
+				setPlace(getPlaceAt(gridRef.current, point.x, point.y));
+			}
+		};
+		const move = (event) => {
+			const { clientX, clientY } = event.touches?.[0] || event;
+
+			point = { x: clientX, y: clientY };
+			follow();
+		};
+
+		window.addEventListener('mousemove', move);
+		window.addEventListener('touchmove', move);
+		document.addEventListener('scroll', follow, true);
+
+		return () => {
+			window.removeEventListener('mousemove', move);
+			window.removeEventListener('touchmove', move);
+			document.removeEventListener('scroll', follow, true);
+		};
+	}, [draggedKey]);
+
+	// Dragging a selected image takes the whole selection along.
+	const draggedKeys = selected.has(draggedKey)
+		? selected
+		: new Set([draggedKey]);
+	const draggedImages = visible.filter((image) =>
+		draggedKeys.has(getImageKey(image))
+	);
+
+	const endDrag = () => {
+		setDraggedKey(null);
+		setPlace(null);
+		onDragging(false);
+	};
+
+	return (
+		<DndContext
+			sensors={sensors}
+			accessibility={{ container: document.body, announcements: SILENT }}
+			onDragStart={({ active }) => {
+				setDraggedKey(active.id);
+				onDragging(true);
+			}}
+			onDragCancel={endDrag}
+			onDragEnd={() => {
+				if (place) {
+					onMove(draggedKeys, getBeforeKey(place));
+				}
+				endDrag();
+			}}
+		>
+			<div
+				ref={gridRef}
+				role="listbox"
+				aria-multiselectable="true"
+				aria-label={__('Gallery images', 'visual-portfolio')}
+				className={classnames('vpf-gallery-organizer__grid', {
+					'is-placing': isPlacing,
+					'is-dragging': null !== draggedKey,
+				})}
+				onKeyDown={onKeyDown}
+				onMouseMove={
+					isPlacing
+						? ({ clientX, clientY }) =>
+								setPlace(
+									getPlaceAt(
+										gridRef.current,
+										clientX,
+										clientY
+									)
+								)
+						: undefined
+				}
+			>
+				{visible.map((image, index) => {
+					const key = getImageKey(image);
+
+					return (
+						<Tile
+							key={key}
+							image={image}
+							url={previewUrls[key]}
+							index={index}
+							position={positions.get(key)}
+							total={visible.length}
+							isSelected={selected.has(key)}
+							isCurrent={index === currentIndex}
+							onClick={onTileClick}
+							onCheckPointerDown={onCheckPointerDown}
+						/>
+					);
+				})}
+				{line ? (
+					<span
+						className="vpf-gallery-organizer__line"
+						style={line}
+					/>
+				) : null}
+			</div>
+			{visible.length ? null : (
+				<p className="vpf-gallery-organizer__empty">
+					{__('No images here.', 'visual-portfolio')}
+				</p>
+			)}
+
+			{/* In the body, as the window clips what leaves it. */}
+			{createPortal(
+				<DragOverlay
+					dropAnimation={null}
+					// Over the window, which is on the layer of core's modals.
+					zIndex={1000001}
+					modifiers={[moveBesidePointer]}
+				>
+					{null !== draggedKey ? (
+						<div className="vpf-gallery-organizer-drag">
+							{draggedImages.slice(0, 3).map((image) => (
+								<PreviewMedia
+									key={getImageKey(image)}
+									url={previewUrls[getImageKey(image)]}
+								/>
+							))}
+							{draggedImages.length > 1 ? (
+								<span>{draggedImages.length}</span>
+							) : null}
+						</div>
+					) : null}
+				</DragOverlay>,
+				document.body
+			)}
+		</DndContext>
+	);
+}

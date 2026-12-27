@@ -1,3 +1,10 @@
+.vpf-gallery-manager__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
 .vpf-gallery-manager__grid {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
@@ -125,7 +132,6 @@
 	gap: 10px;
 }
 
-.vpf-gallery-manager__count,
 .vpf-gallery-manager__hint {
 	display: block;
 	margin: 0 0 16px;

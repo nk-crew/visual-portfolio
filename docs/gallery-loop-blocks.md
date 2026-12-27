@@ -1109,6 +1109,19 @@ so two photos called `001.jpg` are both imported. `getFile()` is called again fo
 the upload and for each retry. An item with `run()` and no
 `getFile()` gives it nothing to read, and is told apart by name and size alone.
 
+**Organize images.** _Organize_ above the images of the Media source opens a
+window for changes to many images at a time, once the gallery has two. It selects
+with a click, Shift, a sweep over the check marks or the keyboard, and shows all
+images, the selected ones, the ones with no category or one category. A selected
+image stays on screen under any filter, so no action changes an image out of
+sight. The selection gets and loses a category without touching the others an
+image has, moves together in gallery order, by dragging or to a place chosen on
+the grid, and leaves the gallery with the attachments kept. Every change writes
+`imagesQuery.images` and `imagesQuery.categories` at once and is one step of the
+editor's undo. Undo in the window stops at the state it was opened in. The images
+are read from the block at the moment of the change, so uploads of an import that
+land meanwhile stay.
+
 Per-image fields in the gallery manager are added through the
 `VP.LoopImageSettings` slot. The formats its Format list offers come from the
 `vpf.loopImageFormats` filter (`{ label, value }`): the fields of a format are a

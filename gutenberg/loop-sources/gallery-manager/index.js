@@ -15,7 +15,14 @@ import {
 	sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
 import { MediaPlaceholder } from '@wordpress/block-editor';
-import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
+import { Button } from '@wordpress/components';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { link, plus } from '@wordpress/icons';
 
@@ -28,9 +35,11 @@ import {
 } from '../gallery-import';
 import GalleryImage from './gallery-image';
 import ImageSettingsModal from './image-settings-modal';
+import GalleryOrganizer from './organizer';
 import {
 	ALLOWED_MEDIA_TYPES,
 	getImageKey,
+	getUsedCategories,
 	mergeSelection,
 } from './prepare-images';
 
@@ -95,27 +104,6 @@ function useAccessibility(ids) {
 	}, []);
 }
 
-/**
- * Every category used by at least one image.
- *
- * Both the suggestions of the category field and the `imagesQuery.categories`
- * the filter block reads are this list, so it is collected once.
- *
- * @param {Array} images - gallery images.
- * @return {Array} categories.
- */
-export function getUsedCategories(images) {
-	const categories = new Set();
-
-	(images || []).forEach((image) => {
-		(image.categories || []).forEach((category) => {
-			categories.add(category);
-		});
-	});
-
-	return Array.from(categories);
-}
-
 function isFile(item) {
 	return 'function' === typeof item?.arrayBuffer;
 }
@@ -131,6 +119,7 @@ function isFile(item) {
  */
 export default function GalleryManager({ images, onChange, clientId }) {
 	const [editingIndex, setEditingIndex] = useState(null);
+	const [isOrganizing, setIsOrganizing] = useState(false);
 
 	// The callbacks below are handed to memoised tiles, so they have to survive
 	// a re-render - which they only can by reading the gallery when they run.
@@ -233,10 +222,41 @@ export default function GalleryManager({ images, onChange, clientId }) {
 		/>
 	);
 
+	// Removing every image in the window also removes the button that opened it,
+	// which is where the focus would return.
+	const rootRef = useRef();
+	const wasOrganizing = useRef(false);
+
+	useEffect(() => {
+		const { activeElement } = document;
+
+		if (
+			wasOrganizing.current &&
+			!isOrganizing &&
+			(!activeElement || activeElement === document.body)
+		) {
+			rootRef.current.querySelector('button')?.focus();
+		}
+
+		wasOrganizing.current = isOrganizing;
+	}, [isOrganizing]);
+
+	// Keyed, as removing every image in the window must not close it: its Undo
+	// is the way back.
+	const organizer = isOrganizing ? (
+		<GalleryOrganizer
+			key="organizer"
+			clientId={clientId}
+			previewUrls={previewUrls}
+			onClose={() => setIsOrganizing(false)}
+		/>
+	) : null;
+
 	if (!images.length) {
 		return (
 			<>
 				<div
+					ref={rootRef}
 					className="vpf-gallery-manager__empty"
 					onDropCapture={drop.onDropCapture}
 				>
@@ -266,6 +286,7 @@ export default function GalleryManager({ images, onChange, clientId }) {
 					) : null}
 				</div>
 				<ImportProgress galleryImport={galleryImport} />
+				{organizer}
 			</>
 		);
 	}
@@ -273,63 +294,76 @@ export default function GalleryManager({ images, onChange, clientId }) {
 	const editing = null === editingIndex ? null : images[editingIndex] || null;
 
 	return (
-		<div className="vpf-gallery-manager">
-			<DndContext
-				sensors={sensors}
-				collisionDetection={closestCenter}
-				accessibility={accessibility}
-				onDragEnd={onDragEnd}
-			>
-				<SortableContext items={ids} strategy={rectSortingStrategy}>
-					<div className="vpf-gallery-manager__grid">
-						{images.map((image, index) => (
-							<GalleryImage
-								key={getImageKey(image)}
-								image={image}
-								index={index}
-								previewUrl={previewUrls[getImageKey(image)]}
-								onEdit={setEditingIndex}
-								onRemove={removeImage}
-							/>
-						))}
+		<>
+			<div className="vpf-gallery-manager" ref={rootRef}>
+				<div className="vpf-gallery-manager__head">
+					<span className="vpf-gallery-manager__count">
+						{sprintf(
+							// translators: %d: number of images in the gallery.
+							_n(
+								'%d image',
+								'%d images',
+								images.length,
+								'visual-portfolio'
+							),
+							images.length
+						)}
+					</span>
+					{images.length > 1 ? (
+						<Button
+							variant="link"
+							onClick={() => setIsOrganizing(true)}
+						>
+							{__('Organize', 'visual-portfolio')}
+						</Button>
+					) : null}
+				</div>
 
-						<div className="vpf-gallery-manager__actions">
-							{addImages}
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					accessibility={accessibility}
+					onDragEnd={onDragEnd}
+				>
+					<SortableContext items={ids} strategy={rectSortingStrategy}>
+						<div className="vpf-gallery-manager__grid">
+							{images.map((image, index) => (
+								<GalleryImage
+									key={getImageKey(image)}
+									image={image}
+									index={index}
+									previewUrl={previewUrls[getImageKey(image)]}
+									onEdit={setEditingIndex}
+									onRemove={removeImage}
+								/>
+							))}
+
+							<div className="vpf-gallery-manager__actions">
+								{addImages}
+							</div>
 						</div>
-					</div>
-				</SortableContext>
-			</DndContext>
+					</SortableContext>
+				</DndContext>
 
-			<ImportProgress galleryImport={galleryImport} />
+				<ImportProgress galleryImport={galleryImport} />
 
-			<span className="vpf-gallery-manager__count">
-				{sprintf(
-					// translators: %d: number of images in the gallery.
-					_n(
-						'%d image',
-						'%d images',
-						images.length,
-						'visual-portfolio'
-					),
-					images.length
-				)}
-			</span>
-
-			{editing ? (
-				<ImageSettingsModal
-					image={editing}
-					index={editingIndex}
-					total={images.length}
-					previewUrl={previewUrls[getImageKey(editing)]}
-					categorySuggestions={categorySuggestions}
-					allowedTypes={ALLOWED_MEDIA_TYPES}
-					clientId={clientId}
-					onChange={(values) => updateImage(editingIndex, values)}
-					onNavigate={setEditingIndex}
-					onRemove={() => removeImage(editingIndex)}
-					onClose={() => setEditingIndex(null)}
-				/>
-			) : null}
-		</div>
+				{editing ? (
+					<ImageSettingsModal
+						image={editing}
+						index={editingIndex}
+						total={images.length}
+						previewUrl={previewUrls[getImageKey(editing)]}
+						categorySuggestions={categorySuggestions}
+						allowedTypes={ALLOWED_MEDIA_TYPES}
+						clientId={clientId}
+						onChange={(values) => updateImage(editingIndex, values)}
+						onNavigate={setEditingIndex}
+						onRemove={() => removeImage(editingIndex)}
+						onClose={() => setEditingIndex(null)}
+					/>
+				) : null}
+			</div>
+			{organizer}
+		</>
 	);
 }
