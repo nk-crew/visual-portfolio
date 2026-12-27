@@ -37,20 +37,26 @@ async function expectGallery(editor, titles) {
 }
 
 /**
- * Pick the fixture folder through the menu of the ways to add images.
+ * Pick a fixture through the menu of the ways to add images.
  *
  * @param {Object} page      - Playwright page.
  * @param {Object} container - editor canvas or sidebar.
+ * @param {string} way       - menu item.
+ * @param {string} fixture   - folder or file of the bulk import fixtures.
  */
-async function pickShootFolder(page, container) {
+async function pickFixture(page, container, way, fixture) {
 	await container
 		.getByRole('button', { name: 'More ways to add images' })
 		.click();
 
 	const chooser = page.waitForEvent('filechooser');
 
-	await page.getByRole('menuitem', { name: 'Upload folder' }).click();
-	await (await chooser).setFiles(getFixturePath('bulk-import/shoot'));
+	await page.getByRole('menuitem', { name: way }).click();
+	await (await chooser).setFiles(getFixturePath(`bulk-import/${fixture}`));
+}
+
+function pickShootFolder(page, container) {
+	return pickFixture(page, container, 'Upload folder', 'shoot');
 }
 
 /**
@@ -284,6 +290,46 @@ test.describe('Gallery Loop bulk import', () => {
 			'0 files added. 5 duplicates skipped. 1 unsupported file skipped.'
 		);
 		expect(await getGalleryTitles(editor)).toEqual(SHOOT_TITLES);
+	});
+
+	test('different photos of one name and size are all imported, and once', async ({
+		editor,
+		page,
+	}) => {
+		// `A` and `B` hold different photos, `C` a copy of the one in `A`.
+		await pickFixture(page, editor.canvas, 'Upload folder', 'same-names');
+		await expectGallery(editor, ['001', '001']);
+		await expect(
+			editor.canvas.locator('.vpf-gallery-import[role="status"]')
+		).toContainText('2 files added. 1 duplicate skipped.');
+
+		await editor.canvas
+			.getByRole('option', { name: 'Masonry Clean', exact: true })
+			.click();
+		await editor.selectBlocks(
+			editor.canvas.locator('[data-type="visual-portfolio/loop"]')
+		);
+
+		const status = page.locator('.vpf-gallery-import[role="status"]');
+		const actions = page.locator('.vpf-gallery-manager__actions');
+
+		await status.getByRole('button', { name: 'Dismiss' }).click();
+		await pickFixture(page, actions, 'Upload folder', 'same-names');
+		await expect(status).toContainText(
+			'0 files added. 3 duplicates skipped.'
+		);
+
+		await status.getByRole('button', { name: 'Dismiss' }).click();
+		await pickFixture(
+			page,
+			actions,
+			'Upload files or ZIP',
+			'same-names.zip'
+		);
+		await expect(status).toContainText(
+			'0 files added. 3 duplicates skipped.'
+		);
+		expect(await getGalleryTitles(editor)).toEqual(['001', '001']);
 	});
 
 	test('an emptied gallery takes a folder from its sidebar', async ({
