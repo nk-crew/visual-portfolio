@@ -234,6 +234,8 @@
 	.components-snackbar__dismiss-button {
 		position: sticky;
 		top: 0;
+		// The scrolling content would clip a ring drawn outside the button.
+		outline-offset: -2px;
 	}
 }
 
