@@ -1674,6 +1674,11 @@ and URL, usage, shortcode, and edit link. It also uses these routes of
 | `GET saved-layouts/export?ids[]=`   | The export file, `{ "type": "visual-portfolio/saved-layouts", "version": 1, "layouts": [ … ], "attachments": { "<id>": "<file name>" } }` |
 | `POST saved-layouts/import`         | Creates layouts from an export file, dropping images the site does not have, or has under another file name when the file lists names     |
 
+An import that cannot create a layout goes on with the others. Its response lists
+the new ids in `created`, the title and the reason of each layout it could not
+create in `failed`, and counts the images left out of the created ones in
+`droppedImages`.
+
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who
 can edit the layout), with the theme's styles and the gallery's scripts, at

@@ -222,6 +222,19 @@
 	width: max-content;
 	max-width: calc(100vw - 32px);
 	transform: translateX(-50%);
+
+	// An import lists each layout it could not create on a line of its own.
+	.components-snackbar-explicit-dismiss .components-snackbar__content {
+		max-height: 40vh;
+		overflow: auto;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+
+	.components-snackbar__dismiss-button {
+		position: sticky;
+		top: 0;
+	}
 }
 
 // The library is a white card on the page's gray canvas; the card sets the

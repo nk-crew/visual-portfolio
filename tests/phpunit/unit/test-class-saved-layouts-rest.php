@@ -318,6 +318,47 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A layout WordPress refuses is reported with the reason, the others are
+	 * still created, and only their missing images are counted.
+	 */
+	public function test_import_reports_layouts_it_could_not_create() {
+		$refuse = static function ( $is_empty, $post ) {
+			return $is_empty || 0 === strpos( $post['post_title'], 'Refused' );
+		};
+		$layout = function ( $title ) {
+			return array(
+				'title'   => $title,
+				'content' => $this->layout_content( 999998 ),
+			);
+		};
+		$import = function ( $layouts ) {
+			$file = array(
+				'type'    => 'visual-portfolio/saved-layouts',
+				'version' => 1,
+				'layouts' => $layouts,
+			);
+
+			return $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
+		};
+
+		add_filter( 'wp_insert_post_empty_content', $refuse, 10, 2 );
+		$partial = $import( array( $layout( 'Refused one' ), $layout( 'Created' ), 'not a layout' ) );
+		$none    = $import( array( $layout( 'Refused one' ), $layout( 'Refused two' ) ) );
+		remove_filter( 'wp_insert_post_empty_content', $refuse, 10 );
+
+		$this->assertCount( 1, $partial['created'] );
+		$this->assertSame( 'Created', get_post( $partial['created'][0] )->post_title );
+		$this->assertSame( 2, $partial['droppedImages'] );
+		$this->assertSame( array( 'Refused one', '' ), wp_list_pluck( $partial['failed'], 'title' ) );
+		$this->assertSame( 'Content, title, and excerpt are empty.', $partial['failed'][0]['message'] );
+		$this->assertNotEmpty( $partial['failed'][1]['message'] );
+
+		$this->assertSame( array(), $none['created'] );
+		$this->assertSame( 0, $none['droppedImages'] );
+		$this->assertSame( array( 'Refused one', 'Refused two' ), wp_list_pluck( $none['failed'], 'title' ) );
+	}
+
+	/**
 	 * A file of another kind is refused.
 	 */
 	public function test_import_refuses_other_files() {
