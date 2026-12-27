@@ -5,6 +5,8 @@
 	.components-modal__content {
 		padding: 0 24px 24px;
 		margin-top: 0;
+		// Page Down stops short of the header and the buttons.
+		scroll-padding: 72px 0 64px;
 	}
 
 	.components-modal__header {

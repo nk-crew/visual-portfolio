@@ -154,6 +154,10 @@ export default function AddImages({
 						{...mainProps}
 						accept={ACCEPTED_FILES}
 						multiple
+						// The browser says nothing when the same file is chosen again.
+						onClick={(event) => {
+							event.currentTarget.value = '';
+						}}
 						onChange={(event) =>
 							importFiles(event.currentTarget.files)
 						}
