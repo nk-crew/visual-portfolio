@@ -1,8 +1,7 @@
 import { speak } from '@wordpress/a11y';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { store as coreStore } from '@wordpress/core-data';
-import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useState } from '@wordpress/element';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { getUsedCategories } from '../prepare-images';
@@ -10,17 +9,18 @@ import { getUsedCategories } from '../prepare-images';
 function isSame(before, after) {
 	return (
 		before.length === after.length &&
-		before.every((item, index) => item === after[index])
+		before.every((image, index) => image === after[index])
 	);
 }
 
 /**
- * Changes to the gallery, each of them one step of the editor's undo, and the
- * way back through them.
+ * Changes to the gallery since the window opened, and the way back through them.
  *
- * Undo and Redo are the editor's own. They are offered only for what happened
- * since the window opened, or they would take back edits that are out of sight
- * behind it, the block itself among them.
+ * The window has a history of its own. The editor's undo is one for the whole
+ * page: it would take back edits out of sight behind the window, such as images
+ * imported into another gallery, and it makes the blocks anew where the page is
+ * shown inside its template, which closes the window. For the editor, every
+ * change here is a step to undo later, an undo in the window included.
  *
  * An import adds its images in batches, and an undo between two of them would
  * lose one. So both wait for the end of it.
@@ -30,7 +30,6 @@ function isSame(before, after) {
  * @return {Object} `{ imagesQuery, changeImages, change, canUndo, canRedo, undo, redo }`.
  */
 export function useGalleryChanges(clientId, isImporting) {
-	const registry = useRegistry();
 	const imagesQuery = useSelect(
 		(select) =>
 			select(blockEditorStore).getBlockAttributes(clientId)?.imagesQuery,
@@ -41,56 +40,72 @@ export function useGalleryChanges(clientId, isImporting) {
 		__unstableMarkLastChangeAsPersistent: closeStep,
 		updateBlockAttributes,
 	} = useDispatch(blockEditorStore);
-	const { undo, redo } = useDispatch(coreStore);
-	const hasRedo = useSelect((select) => select(coreStore).hasRedo(), []);
-	const [steps, setSteps] = useState({ done: 0, undone: 0 });
+	const [{ past, future }, setHistory] = useState({ past: [], future: [] });
 
-	// Counted the way the editor makes them, as an import adds images to this
-	// gallery or another one meanwhile, and its undo takes the steps in order.
-	// What an undo or a redo brings back is not persistent.
-	useEffect(() => {
-		const { getBlocks, isLastBlockChangePersistent } =
-			registry.select(blockEditorStore);
-		// The blocks of the page do not hold those of a synced pattern.
-		const getState = () => [
-			getBlocks(),
-			getBlockAttributes(clientId)?.imagesQuery,
-		];
-		let known = getState();
+	// The state the history has reached, and whether the window made it.
+	const present = useRef({ query: imagesQuery, isOwn: true });
 
-		return registry.subscribe(() => {
-			const state = getState();
+	const getQuery = useCallback(
+		() => getBlockAttributes(clientId).imagesQuery,
+		[clientId, getBlockAttributes]
+	);
 
-			if (!isSame(state, known) && isLastBlockChangePersistent()) {
-				setSteps(({ done }) => ({ done: done + 1, undone: 0 }));
-			}
+	const record = useCallback((query, isOwn) => {
+		const last = present.current;
 
-			known = state;
-		}, blockEditorStore);
-	}, [clientId, getBlockAttributes, registry]);
+		present.current = { query, isOwn };
+
+		// The batches of an import are one step.
+		if (isOwn || last.isOwn) {
+			setHistory((history) => ({
+				past: [...history.past, last.query],
+				future: [],
+			}));
+		}
+	}, []);
+
+	// Images an import added are a step too. The settings panel follows them with
+	// a write of the categories in use, which is not.
+	const catchUp = useCallback(() => {
+		const query = getQuery();
+
+		if (query.images === present.current.query.images) {
+			present.current.query = query;
+		} else {
+			record(query, false);
+		}
+	}, [getQuery, record]);
+
+	useEffect(catchUp, [catchUp, imagesQuery]);
+
+	// The editor folds changes that touch the same attribute one after another
+	// into one step. Closing the step on both sides keeps this change apart from
+	// its neighbors.
+	const write = useCallback(
+		(query) => {
+			closeStep();
+			updateBlockAttributes(clientId, { imagesQuery: query });
+			closeStep();
+		},
+		[clientId, closeStep, updateBlockAttributes]
+	);
 
 	const change = useCallback(
 		(values) => {
-			// The editor folds changes that touch the same attribute one after
-			// another into one step, and a single undo would take back a
-			// category, a move and a removal together. Closing the step on both
-			// sides keeps this change apart from its neighbors.
-			closeStep();
-			updateBlockAttributes(clientId, {
-				imagesQuery: {
-					...getBlockAttributes(clientId).imagesQuery,
-					...values,
-				},
-			});
-			closeStep();
+			catchUp();
+
+			const query = { ...getQuery(), ...values };
+
+			record(query, true);
+			write(query);
 		},
-		[clientId, closeStep, getBlockAttributes, updateBlockAttributes]
+		[catchUp, getQuery, record, write]
 	);
 
 	const changeImages = useCallback(
 		(getImages) => {
 			// Read from the store: an import can add images between renders.
-			const images = getBlockAttributes(clientId).imagesQuery.images;
+			const { images } = getQuery();
 			const next = getImages(images);
 
 			if (isSame(images, next)) {
@@ -103,28 +118,16 @@ export function useGalleryChanges(clientId, isImporting) {
 
 			return true;
 		},
-		[clientId, change, getBlockAttributes]
+		[change, getQuery]
 	);
 
-	const canUndo = steps.done > 0 && !isImporting;
-	// The editor drops what was undone once something else changes the post.
-	const canRedo = steps.undone > 0 && hasRedo && !isImporting;
+	const canUndo = past.length > 0 && !isImporting;
+	const canRedo = future.length > 0 && !isImporting;
 
-	const step = (run, by) => () => {
-		if (!(by < 0 ? canUndo : canRedo)) {
-			return;
-		}
-
-		run();
-		speak(
-			by < 0
-				? __('Change undone.', 'visual-portfolio')
-				: __('Change redone.', 'visual-portfolio')
-		);
-		setSteps(({ done, undone }) => ({
-			done: done + by,
-			undone: undone - by,
-		}));
+	const restore = (query, history) => {
+		present.current = { query, isOwn: true };
+		setHistory(history);
+		write(query);
 	};
 
 	return {
@@ -133,7 +136,23 @@ export function useGalleryChanges(clientId, isImporting) {
 		changeImages,
 		canUndo,
 		canRedo,
-		undo: step(undo, -1),
-		redo: step(redo, 1),
+		undo: () => {
+			if (canUndo) {
+				restore(past[past.length - 1], {
+					past: past.slice(0, -1),
+					future: [present.current.query, ...future],
+				});
+				speak(__('Change undone.', 'visual-portfolio'));
+			}
+		},
+		redo: () => {
+			if (canRedo) {
+				restore(future[0], {
+					past: [...past, present.current.query],
+					future: future.slice(1),
+				});
+				speak(__('Change redone.', 'visual-portfolio'));
+			}
+		},
 	};
 }

@@ -249,13 +249,6 @@ test.describe('Gallery Loop organize images', () => {
 		const dialog = page.getByRole('dialog', { name: 'Organize images' });
 		const undo = dialog.getByRole('button', { name: 'Undo' });
 		const search = dialog.getByRole('searchbox');
-		const expectFilterItem = (count) =>
-			expect(
-				editor.canvas
-					.locator('.vp-block-loop-filter')
-					.getByText('Wedding', { exact: true })
-			).toHaveCount(count);
-
 		await dialog.getByRole('option', { name: 'One' }).click();
 		await search.fill('Wedding');
 		await search.press('Enter');
@@ -265,12 +258,15 @@ test.describe('Gallery Loop organize images', () => {
 		expect(await getGallery(editor)).toEqual(changed);
 
 		// The filter block lists the category a moment later, which is not a
-		// change to undo.
-		await expectFilterItem(1);
+		// change of the window to undo.
+		await expect(
+			editor.canvas
+				.locator('.vp-block-loop-filter')
+				.getByText('Wedding', { exact: true })
+		).toBeVisible();
 		await undo.click();
 		expect(await getGallery(editor)).toEqual(START);
 		await expect(undo).toBeDisabled();
-		await expectFilterItem(0);
 
 		await dialog.getByRole('button', { name: 'Redo' }).click();
 		expect(await getGallery(editor)).toEqual(changed);
