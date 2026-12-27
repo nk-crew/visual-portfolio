@@ -46,6 +46,8 @@ class Visual_Portfolio_Block_Loop {
 		add_filter( 'template_include', array( $this, 'prepare_canvas_imports' ), PHP_INT_MAX );
 		add_action( 'vpf_preview_template', array( $this, 'prepare_canvas_imports' ) );
 
+		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'hide_unrelated' ), 9, 2 );
+
 		// front-end behaviour, see `gutenberg/blocks/loop/view.js`.
 		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'add_directives' ), 10, 2 );
 	}
@@ -106,6 +108,45 @@ class Visual_Portfolio_Block_Loop {
 		}
 
 		return $template;
+	}
+
+	/**
+	 * Leave out a gallery of related posts that has none, its heading included.
+	 *
+	 * It stays when it has a No Results block to show, when its items were
+	 * replaced, as Pro does with a password form, or when the visitor's own page,
+	 * filter or search emptied it.
+	 *
+	 * @param string $block_content - rendered block.
+	 * @param array  $block - parsed block.
+	 *
+	 * @return string
+	 */
+	public function hide_unrelated( $block_content, $block ) {
+		if (
+			empty( $block['attrs']['postsQuery']['relatedToCurrent'] ) ||
+			in_array( $block['attrs']['postsQuery']['source'] ?? '', array( 'ids', 'custom_query', 'current_query' ), true ) ||
+			'posts' !== ( $block['attrs']['queryType'] ?? 'posts' )
+		) {
+			return $block_content;
+		}
+
+		foreach ( array( 'page', 'filter', 'search' ) as $name ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( isset( $_GET[ Visual_Portfolio_Request::get_query_var_name( $name, $block['attrs']['queryId'] ?? null ) ] ) ) {
+				return $block_content;
+			}
+		}
+
+		$has_class = static function ( $class_name ) use ( $block_content ) {
+			return ( new WP_HTML_Tag_Processor( $block_content ) )->next_tag( array( 'class_name' => $class_name ) );
+		};
+
+		$is_empty = $has_class( 'wp-block-visual-portfolio-item-template' ) &&
+			! $has_class( 'wp-block-visual-portfolio-item-template__item' ) &&
+			! $has_class( 'wp-block-visual-portfolio-loop-no-results' );
+
+		return $is_empty ? '' : $block_content;
 	}
 
 	/**

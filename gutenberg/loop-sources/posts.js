@@ -638,6 +638,7 @@ function PostsFiltersPanel(props) {
 		postTypesSet = DEFAULTS.postTypesSet,
 		avoidDuplicates = DEFAULTS.avoidDuplicates,
 		excludeCurrent = DEFAULTS.excludeCurrent,
+		relatedToCurrent = DEFAULTS.relatedToCurrent,
 		keyword = DEFAULTS.keyword,
 		sticky = DEFAULTS.sticky,
 		authors = DEFAULTS.authors,
@@ -680,6 +681,7 @@ function PostsFiltersPanel(props) {
 						sticky: DEFAULTS.sticky,
 						avoidDuplicates: DEFAULTS.avoidDuplicates,
 						excludeCurrent: DEFAULTS.excludeCurrent,
+						relatedToCurrent: DEFAULTS.relatedToCurrent,
 					})
 				)
 			}
@@ -687,6 +689,32 @@ function PostsFiltersPanel(props) {
 			{extraItems.map(({ name, Item }) => (
 				<Item key={name} {...props} />
 			))}
+
+			{/* The current query is the page's own list, not posts to relate. */}
+			{SOURCE_CURRENT_QUERY !== source ? (
+				<ToolsPanelItem
+					label={__('Related', 'visual-portfolio')}
+					hasValue={() => relatedToCurrent}
+					onDeselect={() =>
+						update({ relatedToCurrent: DEFAULTS.relatedToCurrent })
+					}
+				>
+					<CheckboxControl
+						label={__(
+							'Related to the current post',
+							'visual-portfolio'
+						)}
+						help={__(
+							'Only posts that share a category with the one being viewed. With none to show, visitors do not see this gallery, unless it has a No Results block.',
+							'visual-portfolio'
+						)}
+						checked={!!relatedToCurrent}
+						onChange={(value) =>
+							update({ relatedToCurrent: value })
+						}
+					/>
+				</ToolsPanelItem>
+			) : null}
 
 			<ToolsPanelItem
 				label={__('Authors', 'visual-portfolio')}

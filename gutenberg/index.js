@@ -36,6 +36,7 @@ import './extensions/block-id';
 import './extensions/classic-icon-with-overlay';
 import './extensions/items-count-all';
 import './extensions/link-rel';
+import './extensions/project-prompts';
 import './extensions/saved-layout-sync';
 import './extensions/saved-layout-editor';
 import './extensions/stretch-for-saved-only';

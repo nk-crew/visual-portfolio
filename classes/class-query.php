@@ -36,6 +36,81 @@ class Visual_Portfolio_Query {
 	private static $check_main_query = true;
 
 	/**
+	 * The post an editor preview runs for: its `id` and the `terms` it has there,
+	 * saved or not. Null on a page, false in a preview with no post, such as a template.
+	 *
+	 * @var array|false|null
+	 */
+	private static $preview_post = null;
+
+	/**
+	 * Tell related galleries which post an editor preview runs for.
+	 *
+	 * @param array|false|null $post - see `$preview_post`.
+	 */
+	public static function set_preview_post( $post ) {
+		self::$preview_post = $post;
+	}
+
+	/**
+	 * Narrow a query to the posts that share a category with the one being viewed.
+	 *
+	 * Categories are the hierarchical taxonomies, `portfolio_category` for a project.
+	 *
+	 * @param array $query_opts - `WP_Query` arguments.
+	 *
+	 * @return array
+	 */
+	private static function relate_to_current( $query_opts ) {
+		// A template has no post to relate to, so its preview keeps every post.
+		if ( false === self::$preview_post ) {
+			return $query_opts;
+		}
+
+		// WordPress adds sticky posts to a page of posts whatever their category.
+		$query_opts['ignore_sticky_posts'] = true;
+
+		$post_id = self::$preview_post ? self::$preview_post['id'] : ( is_singular() ? get_queried_object_id() : 0 );
+		$related = array( 'relation' => 'OR' );
+
+		foreach ( $post_id ? get_object_taxonomies( (string) get_post_type( $post_id ) ) : array() as $taxonomy ) {
+			if ( ! is_taxonomy_hierarchical( $taxonomy ) ) {
+				continue;
+			}
+
+			$terms = wp_get_object_terms( $post_id, $taxonomy, array( 'fields' => 'ids' ) );
+
+			if ( isset( self::$preview_post['terms'][ $taxonomy ] ) ) {
+				$terms = wp_parse_id_list( self::$preview_post['terms'][ $taxonomy ] );
+			}
+
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				$related[] = array(
+					'taxonomy'         => $taxonomy,
+					'field'            => 'term_id',
+					'terms'            => $terms,
+					'include_children' => false,
+				);
+			}
+		}
+
+		if ( 1 === count( $related ) ) {
+			$query_opts['post__in'] = array( 0 );
+
+			return $query_opts;
+		}
+
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		$query_opts['tax_query']    = array_merge(
+			array( 'relation' => 'AND' ),
+			isset( $query_opts['tax_query'] ) ? array( $query_opts['tax_query'] ) : array(),
+			array( $related )
+		);
+		$query_opts['post__not_in'] = array_merge( (array) ( $query_opts['post__not_in'] ?? array() ), array( $post_id ) );
+		return $query_opts;
+	}
+
+	/**
 	 * Get all available options of post.
 	 *
 	 * @param array $atts options for portfolio list to print.
@@ -941,6 +1016,10 @@ class Visual_Portfolio_Query {
 								$query_opts['ignore_sticky_posts'] = true;
 								break;
 						}
+					}
+
+					if ( ! empty( $options['posts_related_to_current'] ) ) {
+						$query_opts = self::relate_to_current( $query_opts );
 					}
 				}
 

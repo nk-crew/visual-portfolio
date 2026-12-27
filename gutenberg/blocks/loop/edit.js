@@ -18,7 +18,13 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { ProTeaserPanel } from '../../components/pro-teaser';
 import { ToolsPanel, ToolsPanelItem } from '../../components/tools-panel';
@@ -29,6 +35,7 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../../utils/tools-panel';
 import { useIsPreview } from '../../utils/use-is-preview';
+import { useRelatedTo } from '../../utils/use-related-to';
 import metadata from './block.json';
 import {
 	applyLayoutDefaults,
@@ -121,6 +128,7 @@ function useMaxPages({ attributes, setAttributes }) {
 	// and a request per preview is what kept the pattern chooser from ever
 	// reaching an idle frame - which is when it draws them.
 	const isPreview = useIsPreview();
+	const relatedTo = useRelatedTo(queryType, postsQuery);
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch(blockEditorStore);
 
@@ -142,8 +150,16 @@ function useMaxPages({ attributes, setAttributes }) {
 			postsQuery,
 			imagesQuery,
 			sourceQuery,
+			relatedTo,
 		}),
-		[queryType, baseQuery?.perPage, postsQuery, imagesQuery, sourceQuery]
+		[
+			queryType,
+			baseQuery?.perPage,
+			postsQuery,
+			imagesQuery,
+			sourceQuery,
+			relatedTo,
+		]
 	);
 
 	useEffect(() => {
@@ -213,6 +229,7 @@ function useMaxPages({ attributes, setAttributes }) {
 function useHasManyItems(attributes, isLarge) {
 	const { queryType, postsQuery, imagesQuery, sourceQuery } = attributes;
 	const isImages = 'images' === queryType;
+	const relatedTo = useRelatedTo(queryType, postsQuery);
 	const [hasMany, setHasMany] = useState(false);
 
 	useEffect(() => {
@@ -235,6 +252,7 @@ function useHasManyItems(attributes, isLarge) {
 					postsQuery,
 					imagesQuery,
 					sourceQuery,
+					relatedTo,
 				},
 			})
 				.then((response) => {
@@ -249,7 +267,15 @@ function useHasManyItems(attributes, isLarge) {
 			cancelled = true;
 			clearTimeout(timeout);
 		};
-	}, [isLarge, isImages, queryType, postsQuery, imagesQuery, sourceQuery]);
+	}, [
+		isLarge,
+		isImages,
+		queryType,
+		postsQuery,
+		imagesQuery,
+		sourceQuery,
+		relatedTo,
+	]);
 
 	return isImages
 		? isLarge && (imagesQuery?.images?.length || 0) > NOTICE_AFTER
@@ -807,8 +833,16 @@ function buildLayout(layout, attributes) {
  */
 function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 	const [step, setStep] = useState('source');
-	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
+	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch(blockEditorStore);
 	const { layouts } = useLayouts(clientId, attributes);
+	const { getBlockAttributes } = useSelect(blockEditorStore);
+	// A project page pattern brings its galleries with their layouts.
+	const ownBlocks = useSelect(
+		(select) => select(blockEditorStore).getBlocks(clientId),
+		[clientId]
+	);
+	const hasLayout = 0 < ownBlocks.length;
 
 	// An inserter entry names its layout; the chooser is for the others. Read
 	// once, so an undo that brings the attribute back does not apply it again.
@@ -836,14 +870,41 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 		}
 	}, [startLayout, step]);
 
+	const chooseSource = useCallback(() => {
+		if (hasLayout) {
+			const { queryType, baseQuery } = getBlockAttributes(clientId);
+
+			// One step of the history with the images or the source: an undo
+			// of this change alone would find them there and repeat it.
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes({
+				templateLock: 'contentOnly',
+				startLayout: undefined,
+				// The count of a pattern is for its preview. A gallery of
+				// images shows them all.
+				...('images' === queryType
+					? { baseQuery: { ...baseQuery, perPage: PER_PAGE_ALL } }
+					: {}),
+			});
+		} else {
+			setStep('layout');
+		}
+	}, [
+		hasLayout,
+		clientId,
+		setAttributes,
+		getBlockAttributes,
+		__unstableMarkNextChangeAsNotPersistent,
+	]);
+
 	if ('source' === step) {
 		return (
 			<SourceStart
 				attributes={attributes}
 				setAttributes={setAttributes}
 				clientId={clientId}
-				layout={startLayout}
-				onSource={() => setStep('layout')}
+				layout={hasLayout ? { innerBlocks: ownBlocks } : startLayout}
+				onSource={chooseSource}
 			/>
 		);
 	}
@@ -956,6 +1017,7 @@ export default function BlockEdit(props) {
 		{ templateLock: attributes.templateLock }
 	);
 	const isLocked = useIsLocked(clientId);
+	const isPreview = useIsPreview();
 
 	// Display block preview if needed.
 	if ('true' === previewExample) {
@@ -969,7 +1031,11 @@ export default function BlockEdit(props) {
 		);
 	}
 
-	if (!hasInnerBlocks) {
+	// `startLayout` stays until the first step is done, so a gallery that lost
+	// its images later does not start over.
+	const isWaiting = !isPreview && !!attributes.startLayout;
+
+	if (!hasInnerBlocks || isWaiting) {
 		return (
 			<div {...blockProps}>
 				<LoopPlaceholder

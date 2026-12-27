@@ -98,9 +98,10 @@ class Visual_Portfolio_Gutenberg {
 	 * Register the Gallery Loop block patterns.
 	 *
 	 * Patterns are plain PHP files in `gutenberg/patterns/`, described by file
-	 * headers the same way theme patterns are. They all carry
+	 * headers the same way theme patterns are. The layouts of a gallery carry
 	 * `Block Types: visual-portfolio/loop`, which is what puts them in the
-	 * loop's own inserter.
+	 * loop's own inserter; the `project-` ones make a project page, see
+	 * `Visual_Portfolio_Project_Pages`.
 	 */
 	public function register_block_patterns() {
 		// Every pattern is built out of loop blocks, so they follow the family gate.
@@ -132,6 +133,9 @@ class Visual_Portfolio_Gutenberg {
 					'description'   => 'Description',
 					'categories'    => 'Categories',
 					'blockTypes'    => 'Block Types',
+					'postTypes'     => 'Post Types',
+					'templateTypes' => 'Template Types',
+					'inserter'      => 'Inserter',
 					'viewportWidth' => 'Viewport Width',
 				)
 			);
@@ -166,6 +170,16 @@ class Visual_Portfolio_Gutenberg {
 				'categories'  => $categories,
 				'blockTypes'  => $block_types,
 			);
+
+			foreach ( array( 'postTypes', 'templateTypes' ) as $types ) {
+				if ( ! empty( $pattern_data[ $types ] ) ) {
+					$pattern[ $types ] = array_map( 'trim', explode( ',', $pattern_data[ $types ] ) );
+				}
+			}
+
+			if ( 'no' === $pattern_data['inserter'] ) {
+				$pattern['inserter'] = false;
+			}
 
 			// The width a preview of the pattern is drawn at. Left out, the
 			// editor assumes 1200px, and a gallery meant for a column of a page

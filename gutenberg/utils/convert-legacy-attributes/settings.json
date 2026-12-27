@@ -15,6 +15,10 @@
 		"option": "posts_exclude_current",
 		"loopOnly": "boolean"
 	},
+	"postsQuery.relatedToCurrent": {
+		"option": "posts_related_to_current",
+		"loopOnly": "boolean"
+	},
 	"postsQuery.keyword": { "option": "posts_keyword", "loopOnly": "text" },
 	"postsQuery.sticky": { "option": "posts_sticky", "loopOnly": "text" },
 	"postsQuery.authors": { "option": "posts_authors", "loopOnly": "ids" },

@@ -90,11 +90,13 @@ const SHAPED_BLOCKS = [
 /**
  * What an item template that has no items says instead.
  *
- * @param {string}      queryType - selected source.
- * @param {string|null} error     - message of a request that failed.
+ * @param {string}      queryType  - selected source.
+ * @param {Object}      postsQuery - `postsQuery` of the loop.
+ * @param {string|null} error      - message of a request that failed.
+ * @param {boolean}     hasNoResults - whether the loop has a No Results block.
  * @return {string} message.
  */
-function getEmptyMessage(queryType, error) {
+function getEmptyMessage(queryType, postsQuery, error, hasNoResults) {
 	// A refused request is not an empty gallery: a security plugin or a
 	// firewall may block the editor's request.
 	if (error) {
@@ -103,6 +105,18 @@ function getEmptyMessage(queryType, error) {
 			__('The items could not be loaded: %s', 'visual-portfolio'),
 			error
 		);
+	}
+
+	if ('posts' === queryType && postsQuery?.relatedToCurrent) {
+		return hasNoResults
+			? __(
+					'Nothing shares a category with this one yet, so visitors see the No Results block. Choose a category, or publish more in it.',
+					'visual-portfolio'
+				)
+			: __(
+					'Nothing shares a category with this one yet, so visitors do not see this gallery. Choose a category, or publish more in it.',
+					'visual-portfolio'
+				);
 	}
 
 	return 'posts' === queryType
@@ -417,6 +431,23 @@ export default function BlockEdit({
 			select(blockEditorStore)
 				.getBlocks(clientId)
 				.filter((block) => !CONTROL_BLOCKS.includes(block.name)),
+		[clientId]
+	);
+
+	const hasNoResults = useSelect(
+		(select) => {
+			const {
+				getBlockRootClientId,
+				getClientIdsOfDescendants,
+				getBlockName,
+			} = select(blockEditorStore);
+
+			return getClientIdsOfDescendants(
+				getBlockRootClientId(clientId)
+			).some(
+				(id) => 'visual-portfolio/loop-no-results' === getBlockName(id)
+			);
+		},
 		[clientId]
 	);
 
@@ -786,7 +817,14 @@ export default function BlockEdit({
 			<>
 				{blockControls}
 				{inspectorControls}
-				<p {...blockProps}>{getEmptyMessage(queryType, error)}</p>
+				<p {...blockProps}>
+					{getEmptyMessage(
+						queryType,
+						postsQuery,
+						error,
+						hasNoResults
+					)}
+				</p>
 			</>
 		);
 	}
@@ -795,6 +833,12 @@ export default function BlockEdit({
 	// empty list is what the editor would flash on every settings change. The
 	// shapes stand in until the items land.
 	if ((isLoading || isPreview) && !blockContexts.length) {
+		// A grid is cut to the ratio of its pictures, and so are its shapes.
+		const ratio =
+			'grid' === layoutType &&
+			blocks.find(({ name }) => SHAPED_BLOCKS.includes(name))?.attributes
+				.aspectRatio;
+
 		return (
 			<>
 				{blockControls}
@@ -803,7 +847,11 @@ export default function BlockEdit({
 					<ul {...blockProps} aria-busy="true">
 						<SkeletonItems
 							count={skeletonCount}
-							styles={tileStyles}
+							styles={
+								ratio && 'auto' !== ratio
+									? [{ aspectRatio: ratio }]
+									: tileStyles
+							}
 						/>
 					</ul>
 				)}
