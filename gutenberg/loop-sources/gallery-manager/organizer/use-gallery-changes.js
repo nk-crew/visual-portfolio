@@ -1,7 +1,12 @@
 import { speak } from '@wordpress/a11y';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { getUsedCategories } from '../prepare-images';
@@ -76,7 +81,8 @@ export function useGalleryChanges(clientId, isImporting) {
 		}
 	}, [getQuery, record]);
 
-	useEffect(catchUp, [catchUp, imagesQuery]);
+	// Before the paint, as the end of an import also turns Undo on.
+	useLayoutEffect(catchUp, [catchUp, imagesQuery]);
 
 	// The editor folds changes that touch the same attribute one after another
 	// into one step. Closing the step on both sides keeps this change apart from
