@@ -437,14 +437,21 @@ function getImagesLine(count) {
 /**
  * The second step: the gallery's layout, picked from its own content.
  *
- * @param {Object}   props            - component props.
- * @param {Object}   props.attributes - block attributes.
- * @param {string}   props.clientId   - block client id.
- * @param {boolean}  props.isNew      - whether the content came just now.
- * @param {Function} props.onChoose   - called with the chosen layout.
+ * @param {Object}   props             - component props.
+ * @param {Object}   props.attributes  - block attributes.
+ * @param {string}   props.clientId    - block client id.
+ * @param {boolean}  props.isNew       - whether the content came just now.
+ * @param {Function} props.buildBlocks - takes a layout, returns the blocks choosing it would insert.
+ * @param {Function} props.onChoose    - called with the chosen layout.
  * @return {Element} component.
  */
-export function LayoutStart({ attributes, clientId, isNew, onChoose }) {
+export function LayoutStart({
+	attributes,
+	clientId,
+	isNew,
+	buildBlocks,
+	onChoose,
+}) {
 	const { layouts, context } = useLayouts(clientId, attributes);
 	const count = attributes.imagesQuery?.images?.length || 0;
 	const galleryImport = useGalleryImport(clientId);
@@ -471,6 +478,7 @@ export function LayoutStart({ attributes, clientId, isNew, onChoose }) {
 					isNew={isNew}
 					isImporting={galleryImport.isActive}
 					importProgress={importProgress}
+					buildBlocks={buildBlocks}
 					onChoose={onChoose}
 					renderToggle={({ label, onClick }) => (
 						<Button

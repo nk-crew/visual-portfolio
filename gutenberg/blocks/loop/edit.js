@@ -865,6 +865,7 @@ function LoopPlaceholder({ attributes, setAttributes, clientId }) {
 			attributes={attributes}
 			clientId={clientId}
 			isNew={isNew}
+			buildBlocks={(layout) => buildLayout(layout, attributes).blocks}
 			onChoose={choose}
 		/>
 	);
@@ -884,8 +885,22 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 	const registry = useRegistry();
 	const { replaceInnerBlocks } = useDispatch(blockEditorStore);
 
+	const buildBlocks = (layout) => {
+		const current = registry.select(blockEditorStore).getBlocks(clientId);
+
+		return keepControls(
+			keepGallerySettings(
+				layout.innerBlocks,
+				current,
+				attributes.queryType
+			),
+			current,
+			getVisitorControls(attributes.queryType)
+		);
+	};
+
 	const choose = (layout, loopAttributes) => {
-		const { getBlocks, getBlockRootClientId, getPatternsByBlockTypes } =
+		const { getBlockRootClientId, getPatternsByBlockTypes } =
 			registry.select(blockEditorStore);
 		const name = attributes.metadata?.name;
 		// A name a layout gave goes with it; a name the user gave stays.
@@ -906,18 +921,7 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 				}),
 				...loopAttributes,
 			});
-			replaceInnerBlocks(
-				clientId,
-				keepControls(
-					keepGallerySettings(
-						layout.innerBlocks,
-						getBlocks(clientId),
-						attributes.queryType
-					),
-					getBlocks(clientId),
-					getVisitorControls(attributes.queryType)
-				)
-			);
+			replaceInnerBlocks(clientId, buildBlocks(layout));
 		});
 	};
 
@@ -929,6 +933,7 @@ function ChangeLayout({ attributes, setAttributes, clientId }) {
 				'Items per page, pagination, filters and sort, and what a click opens stay as they are.',
 				'visual-portfolio'
 			)}
+			buildBlocks={buildBlocks}
 			onChoose={choose}
 			renderToggle={({ onClick }) => (
 				<BlockControls group="other">

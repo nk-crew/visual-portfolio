@@ -287,6 +287,7 @@ function AllLayouts({ renderToggle, onChoose, ...props }) {
  * @param {Object}   props.attributes       - loop attributes.
  * @param {string}   props.clientId         - loop client id.
  * @param {Function} props.renderToggle     - draws the button from `{ label, onClick }`.
+ * @param {Function} props.buildBlocks      - takes a layout, returns the blocks choosing it would insert.
  * @param {Function} props.onChoose         - called with the chosen layout, and loop attributes to set with it.
  * @param {string}   [props.help]           - a line on what choosing does.
  * @param {boolean}  [props.isNew]          - whether the gallery got its content just now.

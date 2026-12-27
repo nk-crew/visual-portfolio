@@ -855,6 +855,8 @@ the button and whatever the button opens. Its props:
 - `onChoose( layout, loopAttributes )` applies a layout, `{ blocks, innerBlocks }`,
   in one undo step. `loopAttributes` are set on the loop with it, over what
   the layout itself sets.
+- `buildBlocks( layout )` answers the inner blocks `onChoose` would insert, with the
+  click action, pagination, filters and sort the gallery keeps, for a preview of them.
 - `useLayouts( clientId, attributes )` is a hook to call once the window is open,
   since it parses every pattern. It answers `{ layouts, context }`; previews
   drawn inside a `BlockContextProvider` with `context` show the gallery's own items.
