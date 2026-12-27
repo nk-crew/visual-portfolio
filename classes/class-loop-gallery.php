@@ -988,7 +988,8 @@ class Visual_Portfolio_Loop_Gallery {
 	}
 
 	/**
-	 * Set click settings of every item picture of a loop.
+	 * Set click settings of every item picture of a loop, and of a title that
+	 * opens the picture's lightbox.
 	 *
 	 * @param array    $loop - loop block.
 	 * @param callable $get_settings - takes the block attributes, returns the settings to set.
@@ -999,7 +1000,9 @@ class Visual_Portfolio_Loop_Gallery {
 		$loop['innerBlocks'] = self::map_blocks(
 			$loop['innerBlocks'],
 			function ( $block ) use ( $get_settings ) {
-				if ( in_array( $block['blockName'], self::CLICKABLE, true ) ) {
+				$is_lightbox_title = 'visual-portfolio/item-title' === $block['blockName'] && 'popup' === ( $block['attrs']['clickAction'] ?? '' );
+
+				if ( $is_lightbox_title || in_array( $block['blockName'], self::CLICKABLE, true ) ) {
 					$block['attrs'] = array_merge( $block['attrs'], $get_settings( $block['attrs'] ) );
 				}
 

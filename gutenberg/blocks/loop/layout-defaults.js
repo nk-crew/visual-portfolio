@@ -19,7 +19,8 @@ const CLICKABLE_NAMES = [
 ];
 
 /**
- * Set attributes of every item picture in a tree.
+ * Set attributes of every item picture in a tree, and of a title that opens
+ * the picture's lightbox.
  *
  * @param {Array}    blocks    - blocks to walk.
  * @param {Function} getValues - takes a picture's attributes, returns the ones to set.
@@ -27,9 +28,13 @@ const CLICKABLE_NAMES = [
  */
 function setPictures(blocks, getValues) {
 	return blocks.map((block) => {
-		const attributes = CLICKABLE_NAMES.includes(block.name)
-			? { ...block.attributes, ...getValues(block.attributes) }
-			: block.attributes;
+		const isLightboxTitle =
+			'visual-portfolio/item-title' === block.name &&
+			'popup' === block.attributes.clickAction;
+		const attributes =
+			CLICKABLE_NAMES.includes(block.name) || isLightboxTitle
+				? { ...block.attributes, ...getValues(block.attributes) }
+				: block.attributes;
 
 		return {
 			...block,

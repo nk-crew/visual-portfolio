@@ -319,6 +319,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const { canvas } = editor;
 
 		await canvas.getByRole('button', { name: 'Other sources' }).click();
@@ -500,6 +506,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const gallery = {
 			name: 'visual-portfolio/loop',
 			attributes: {
@@ -669,6 +681,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		await page.evaluate(() =>
 			window.wp.data.dispatch('core/block-editor').resetBlocks([])
 		);
@@ -716,6 +734,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const { canvas } = editor;
 
 		await canvas
