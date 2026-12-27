@@ -29,10 +29,11 @@ import { store as noticesStore } from '@wordpress/notices';
 
 import { Page, PageSections } from '../components/page';
 import { getActions, POST_TYPE } from './actions';
-import { fields } from './fields';
+import { fields, getTitle } from './fields';
 
 const NEW_URL = 'post-new.php?post_type=vp_lists';
 const NEW_LEGACY_URL = 'post-new.php?post_type=vp_lists&vp_layout=legacy';
+const IMPORT_REPORT_ID = 'vpf-import-report';
 const VIEW_STORAGE_KEY = 'vpf-saved-layouts-view-v1';
 const LIVE_STATUSES = ['publish', 'future', 'draft', 'pending', 'private'];
 
@@ -190,7 +191,7 @@ function ImportButton({ onImport }) {
 	const input = useRef();
 	const isSmall = useViewportMatch('medium', '<');
 	const [isBusy, setIsBusy] = useState(false);
-	const { createSuccessNotice, createErrorNotice } =
+	const { createSuccessNotice, createErrorNotice, removeNotice } =
 		useDispatch(noticesStore);
 
 	const onChange = async (event) => {
@@ -203,9 +204,11 @@ function ImportButton({ onImport }) {
 		}
 
 		setIsBusy(true);
+		removeNotice(IMPORT_REPORT_ID);
 
 		let created = 0;
 		let dropped = 0;
+		const failed = [];
 
 		for (const file of files) {
 			try {
@@ -217,6 +220,18 @@ function ImportButton({ onImport }) {
 
 				created += result.created.length;
 				dropped += result.droppedImages;
+				failed.push(
+					...result.failed.map(({ title, message }) =>
+						sprintf(
+							// translators: %1$s - layout title, %2$s - file name, %3$s - error.
+							__('“%1$s” from %2$s: %3$s', 'visual-portfolio'),
+							getTitle({ title: { raw: title } }) ||
+								__('(no title)', 'visual-portfolio'),
+							file.name,
+							message
+						)
+					)
+				);
 			} catch (error) {
 				createErrorNotice(
 					sprintf(
@@ -232,6 +247,29 @@ function ImportButton({ onImport }) {
 		}
 
 		setIsBusy(false);
+
+		if (failed.length) {
+			createErrorNotice(
+				[
+					sprintf(
+						// translators: %d - number of layouts.
+						_n(
+							'%d layout was not imported:',
+							'%d layouts were not imported:',
+							failed.length,
+							'visual-portfolio'
+						),
+						failed.length
+					),
+					...failed,
+				].join('\n'),
+				{
+					id: IMPORT_REPORT_ID,
+					type: 'snackbar',
+					explicitDismiss: true,
+				}
+			);
+		}
 
 		if (created) {
 			createSuccessNotice(

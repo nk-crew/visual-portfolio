@@ -567,6 +567,9 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 * response counts them. A file exported before file names were listed
 	 * is checked for the id alone.
 	 *
+	 * A layout that cannot be created does not stop the others: the response
+	 * lists it under `failed`, with its title and the reason.
+	 *
 	 * @param WP_REST_Request $request - request.
 	 *
 	 * @return WP_REST_Response|WP_Error
@@ -587,20 +590,27 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		}
 
 		$created = array();
+		$failed  = array();
 		$dropped = 0;
 		$files   = isset( $file['attachments'] ) && is_array( $file['attachments'] ) ? $file['attachments'] : null;
 
 		foreach ( $file['layouts'] as $layout ) {
 			if ( ! is_array( $layout ) ) {
+				$failed[] = array(
+					'title'   => '',
+					'message' => __( 'The file has no data for this layout.', 'visual-portfolio' ),
+				);
 				continue;
 			}
 
+			$missing = 0;
+			$title   = sanitize_text_field( $layout['title'] ?? '' );
 			$content = is_string( $layout['content'] ?? null ) ? $layout['content'] : '';
 			$meta    = is_array( $layout['meta'] ?? null ) ? $layout['meta'] : array();
 
 			if ( has_blocks( $content ) ) {
 				$blocks  = parse_blocks( $content );
-				$blocks  = self::drop_missing_images( $blocks, $files, $dropped );
+				$blocks  = self::drop_missing_images( $blocks, $files, $missing );
 				$content = serialize_blocks( $blocks );
 			}
 
@@ -609,7 +619,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 					array(
 						'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
 						'post_status'  => 'publish',
-						'post_title'   => sanitize_text_field( $layout['title'] ?? '' ),
+						'post_title'   => $title,
 						'post_content' => $content,
 					)
 				),
@@ -617,6 +627,10 @@ class Visual_Portfolio_Saved_Layouts_REST {
 			);
 
 			if ( is_wp_error( $id ) ) {
+				$failed[] = array(
+					'title'   => $title,
+					'message' => $id->get_error_message(),
+				);
 				continue;
 			}
 
@@ -629,7 +643,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 				$images = 'vp_images' === $key ? self::get_meta_images( $value ) : null;
 
 				if ( null !== $images ) {
-					$images = self::filter_existing_images( $images, $files, $dropped );
+					$images = self::filter_existing_images( $images, $files, $missing );
 					$value  = is_string( $value ) ? wp_json_encode( $images ) : $images;
 				}
 
@@ -637,11 +651,13 @@ class Visual_Portfolio_Saved_Layouts_REST {
 			}
 
 			$created[] = $id;
+			$dropped  += $missing;
 		}
 
 		return rest_ensure_response(
 			array(
 				'created'       => $created,
+				'failed'        => $failed,
 				'droppedImages' => $dropped,
 			)
 		);

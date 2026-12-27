@@ -308,6 +308,65 @@ test.describe('Saved Layouts library', () => {
 		).toBeVisible();
 	});
 
+	test('names the layouts an import could not create', async ({ page }) => {
+		const importLayouts = (name, layouts) =>
+			page.locator('input[type="file"][accept*="json"]').setInputFiles({
+				name,
+				mimeType: 'application/json',
+				buffer: Buffer.from(
+					JSON.stringify({
+						type: 'visual-portfolio/saved-layouts',
+						version: 1,
+						layouts,
+					})
+				),
+			});
+		const notices = page.getByTestId('snackbar');
+
+		await importLayouts('partial.json', [
+			null,
+			{
+				title: 'Library Imported',
+				content: loopMarkup(
+					{
+						queryType: 'images',
+						imagesQuery: { images: [{ id: 999999 }] },
+					},
+					{ layoutType: 'grid' }
+				),
+			},
+		]);
+
+		await expect(
+			notices.filter({ hasText: '1 layout was not imported:' })
+		).toContainText(
+			'“(no title)” from partial.json: The file has no data for this layout.'
+		);
+		await expect(
+			notices.filter({ hasText: '1 layout imported.' })
+		).toContainText('1 image is not on this site and was left out.');
+		await expect(
+			page.getByRole('row', { name: /Library Imported/ })
+		).toBeVisible();
+
+		await importLayouts('none.json', [null, null]);
+
+		// The report of the last import replaces the one before, and stays
+		// until it is dismissed.
+		const report = notices.filter({
+			hasText: '2 layouts were not imported:',
+		});
+
+		await expect(report).toContainText('from none.json');
+		await expect(
+			notices.filter({ hasText: '1 layout was not imported:' })
+		).toHaveCount(0);
+		await report
+			.getByRole('button', { name: 'Dismiss this notice' })
+			.click();
+		await expect(report).toHaveCount(0);
+	});
+
 	test('checks incomplete usage again before deleting a layout', async ({
 		page,
 	}) => {
