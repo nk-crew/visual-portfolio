@@ -14,11 +14,11 @@ import {
 	useControlPlacement,
 } from '../../utils/carousel-controls';
 import { useLoopOrphanWarning } from '../../utils/loop-orphan-warning';
+import { useLoopItems, useLoopQuery } from '../../utils/use-loop-items';
 import metadata from './block.json';
 
-// The shape of the control rather than the number of items the preview happens
-// to hold, the same way the indicator draws three dead dots.
-const PREVIEW_THUMBS = 5;
+// The shape of the control while there are no items to draw it with.
+const PLACEHOLDERS = Array.from({ length: 5 }, () => null);
 
 export default function CarouselThumbnailsEdit({
 	attributes,
@@ -26,11 +26,12 @@ export default function CarouselThumbnailsEdit({
 	context,
 	clientId,
 }) {
-	const { showOnHover, thumbHeight, aspectRatio } = attributes;
+	const { sizeSlug, showOnHover, thumbHeight, aspectRatio } = attributes;
 
 	useLoopOrphanWarning(metadata.name, context);
 
 	const { isOverlay, isInRow } = useControlPlacement(clientId);
+	const { items } = useLoopItems(useLoopQuery(context));
 
 	const blockProps = useBlockProps({
 		className:
@@ -78,13 +79,22 @@ export default function CarouselThumbnailsEdit({
 				</ControlPanel>
 			</InspectorControls>
 			<div {...blockProps} style={style}>
-				{Array.from({ length: PREVIEW_THUMBS }, (ignored, index) => (
-					<span
-						key={index}
-						className="vp-block-loop-carousel-thumb is-placeholder"
-						aria-current={0 === index ? 'true' : 'false'}
-					/>
-				))}
+				{(items.length ? items : PLACEHOLDERS).map((item, index) => {
+					const url =
+						item?.imageSizes?.[sizeSlug] || item?.itemImgUrl;
+
+					return (
+						<span
+							key={index}
+							className={`vp-block-loop-carousel-thumb${url ? '' : ' is-placeholder'}`}
+							aria-current={0 === index ? 'true' : 'false'}
+						>
+							{url ? (
+								<img src={url} alt="" loading="lazy" />
+							) : null}
+						</span>
+					);
+				})}
 			</div>
 		</>
 	);

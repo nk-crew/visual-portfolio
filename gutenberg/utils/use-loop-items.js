@@ -14,6 +14,11 @@ import { useRelatedTo } from './use-related-to';
 
 const pendingLoopItems = new Map();
 
+// The latest answers by request, for a loop drawn again: a layout list closed
+// and opened shows its previews at once rather than as shapes.
+const knownAnswers = new Map();
+const KNOWN_ANSWERS_MAX = 10;
+
 const SETTLE_DELAY = 500;
 const MAX_WAIT = 1000;
 
@@ -41,6 +46,64 @@ function fetchLoopItems(data) {
 	return request;
 }
 
+function rememberAnswer(data, answer) {
+	const key = JSON.stringify(data);
+
+	knownAnswers.delete(key);
+	knownAnswers.set(key, answer);
+
+	if (knownAnswers.size > KNOWN_ANSWERS_MAX) {
+		knownAnswers.delete(knownAnswers.keys().next().value);
+	}
+}
+
+/**
+ * The query of the loop a block sits in, as `useLoopItems` takes it.
+ *
+ * A pattern chooser hands its own source down through `vp/previewQuery`, so
+ * every pattern is previewed with the gallery the user has already picked
+ * rather than with whatever the pattern was written against. It is the
+ * mechanic the core Query block uses for `previewPostType`: plain block
+ * context, injected around the list and never declared by any parent.
+ *
+ * Memoised on the attribute identities, so a gallery with hundreds of images
+ * is not rebuilt on every render.
+ *
+ * @param {Object} context - block context.
+ * @return {Object} query.
+ */
+export function useLoopQuery(context) {
+	const {
+		'vp/queryType': queryType,
+		'vp/baseQuery': baseQuery,
+		'vp/postsQuery': postsQuery,
+		'vp/imagesQuery': imagesQuery,
+		// Where a third-party source keeps its settings. Without it the
+		// preview asks for a source it gives no options to.
+		'vp/sourceQuery': sourceQuery,
+		'vp/previewQuery': previewQuery,
+	} = context;
+
+	return useMemo(
+		() =>
+			previewQuery || {
+				queryType,
+				baseQuery: { perPage: baseQuery?.perPage },
+				postsQuery,
+				imagesQuery,
+				sourceQuery,
+			},
+		[
+			previewQuery,
+			queryType,
+			baseQuery?.perPage,
+			postsQuery,
+			imagesQuery,
+			sourceQuery,
+		]
+	);
+}
+
 /**
  * The items of a loop, as the page would draw them.
  *
@@ -58,18 +121,23 @@ function fetchLoopItems(data) {
  * @return {Object} `{ items, foundItems, isLoading, isFirstLoad, answeredQuery, error }`. The last answer stays while the next one loads; `answeredQuery` is the query it answers, and `error` the `{ message, code }` of a latest request that failed.
  */
 export function useLoopItems(query) {
-	const [answer, setAnswer] = useState(null);
+	const relatedTo = useRelatedTo(query.queryType, query.postsQuery);
+	const data = useMemo(() => ({ ...query, relatedTo }), [query, relatedTo]);
+	const [answer, setAnswer] = useState(() => {
+		const known = knownAnswers.get(JSON.stringify(data));
+
+		return known ? { ...known, query } : null;
+	});
 	const [error, setError] = useState(null);
-	const [isLoading, setIsLoading] = useState(true);
+	const [isLoading, setIsLoading] = useState(!answer);
 	const [refreshes, setRefreshes] = useState(0);
 	const answeredRefreshes = useRef(0);
 	const isMounted = useRef(true);
 	const sent = useRef(0);
 	const shown = useRef(0);
 	const changedAt = useRef(null);
+	const answeredData = useRef(answer ? data : null);
 	const instanceId = useInstanceId(useLoopItems);
-	const relatedTo = useRelatedTo(query.queryType, query.postsQuery);
-	const data = useMemo(() => ({ ...query, relatedTo }), [query, relatedTo]);
 
 	useEffect(() => {
 		isMounted.current = true;
@@ -90,9 +158,13 @@ export function useLoopItems(query) {
 	}, [instanceId]);
 
 	useEffect(() => {
-		setIsLoading(true);
-
 		const fresh = refreshes !== answeredRefreshes.current;
+
+		// A known answer is asked again too, but there is nothing to wait for.
+		if (fresh || answeredData.current !== data) {
+			setIsLoading(true);
+		}
+
 		answeredRefreshes.current = refreshes;
 
 		// Settings are usually changed in bursts - only ask once they settle.
@@ -116,11 +188,16 @@ export function useLoopItems(query) {
 						}
 
 						shown.current = number;
+						answeredData.current = data;
 						setError(null);
 						setAnswer({
 							...(response?.success ? response.response : {}),
 							query,
 						});
+
+						if (response?.success) {
+							rememberAnswer(data, response.response);
+						}
 
 						if (isLatest()) {
 							setIsLoading(false);

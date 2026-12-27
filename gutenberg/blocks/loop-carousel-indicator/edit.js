@@ -3,7 +3,6 @@
  */
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { RangeControl, ToggleControl } from '@wordpress/components';
-import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
@@ -16,7 +15,7 @@ import {
 	useControlPlacement,
 } from '../../utils/carousel-controls';
 import { useLoopOrphanWarning } from '../../utils/loop-orphan-warning';
-import { useLoopItems } from '../../utils/use-loop-items';
+import { useLoopItems, useLoopQuery } from '../../utils/use-loop-items';
 import metadata from './block.json';
 
 // A carousel in the editor is always at its first slide, and the number of
@@ -29,35 +28,7 @@ const PREVIEW_DOTS = 3;
 const PREVIEW_PROGRESS = 35;
 
 function CounterPreview({ context }) {
-	const {
-		'vp/queryType': queryType,
-		'vp/baseQuery': baseQuery,
-		'vp/postsQuery': postsQuery,
-		'vp/imagesQuery': imagesQuery,
-		'vp/sourceQuery': sourceQuery,
-		'vp/previewQuery': previewQuery,
-	} = context;
-
-	const query = useMemo(
-		() =>
-			previewQuery || {
-				queryType,
-				baseQuery: { perPage: baseQuery?.perPage },
-				postsQuery,
-				imagesQuery,
-				sourceQuery,
-			},
-		[
-			previewQuery,
-			queryType,
-			baseQuery?.perPage,
-			postsQuery,
-			imagesQuery,
-			sourceQuery,
-		]
-	);
-
-	const { items, isFirstLoad } = useLoopItems(query);
+	const { items, isFirstLoad } = useLoopItems(useLoopQuery(context));
 	const slidesOnPage = items.length;
 
 	if (!isFirstLoad && !slidesOnPage) {

@@ -6,6 +6,7 @@
  * source, ends up in the inner blocks.
  */
 import { readFile } from 'node:fs/promises';
+import { closeProDesigns } from '../utils/close-pro-designs';
 import { getFixturePath } from '../utils/fixture-path';
 import {
 	confirmMediaLibrarySelection,
@@ -175,7 +176,8 @@ async function expectSection(editor, page) {
 
 const test = blank.extend({
 	startLoop: [
-		async ({ admin, editor }, use) => {
+		async ({ admin, editor, page }, use) => {
+			await closeProDesigns(page);
 			await admin.createNewPost({
 				title: 'Gallery Loop - setup',
 				postType: 'page',
@@ -317,6 +319,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const { canvas } = editor;
 
 		await canvas.getByRole('button', { name: 'Other sources' }).click();
@@ -359,6 +367,74 @@ test.describe('Gallery Loop setup', () => {
 		});
 		// The gallery keeps the pagination it has.
 		expect(getNames(loop.innerBlocks)).toContain('loop-pagination');
+	});
+
+	test('undo takes a chosen layout back in one step', async ({
+		editor,
+		page,
+	}) => {
+		const { canvas } = editor;
+		const getLoop = async () => (await editor.getBlocks())[0];
+
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'images',
+				imagesQuery: {
+					images: [{ imgUrl: 'https://example.com/image.png' }],
+				},
+			},
+		});
+		await canvas
+			.getByRole('option', { name: 'Grid Classic', exact: true })
+			.click();
+		await expect
+			.poll(async () => (await getLoop()).innerBlocks.length)
+			.toBeGreaterThan(0);
+
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').undo()
+		);
+
+		await expect(
+			canvas.getByRole('heading', { name: 'Choose a layout' })
+		).toBeVisible();
+
+		const { attributes, innerBlocks } = await getLoop();
+
+		expect(innerBlocks).toHaveLength(0);
+		expect(attributes.metadata).toBeUndefined();
+		expect(attributes.templateLock).toBeUndefined();
+	});
+
+	test('the layout step points to the demos of the Pro designs', async ({
+		editor,
+		page,
+	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro has the designs.'
+		);
+
+		const { canvas } = editor;
+		const demos = canvas.getByRole('link', { name: 'See the demos' });
+
+		await expect(
+			canvas.getByRole('button', { name: 'Other sources' })
+		).toBeVisible();
+		await expect(demos).toHaveCount(0);
+
+		await canvas.getByRole('button', { name: 'Other sources' }).click();
+		await page.getByRole('menuitem', { name: /^Posts/ }).click();
+
+		await expect(demos).toHaveAttribute(
+			'href',
+			/^https:\/\/www\.visualportfolio\.com\/demos\/\?.*utm_campaign=loop_layouts_demos/
+		);
 	});
 
 	test('a Pro source preview ignores a photo dropped over the card', async ({
@@ -430,6 +506,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const gallery = {
 			name: 'visual-portfolio/loop',
 			attributes: {
@@ -599,6 +681,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		await page.evaluate(() =>
 			window.wp.data.dispatch('core/block-editor').resetBlocks([])
 		);
@@ -646,6 +734,12 @@ test.describe('Gallery Loop setup', () => {
 		editor,
 		page,
 	}) => {
+		test.skip(
+			!!process.env.CORE ||
+				(await page.evaluate(() => window.VPGutenbergVariables.pro)),
+			'Pro lists the layouts in a window of its own.'
+		);
+
 		const { canvas } = editor;
 
 		await canvas
@@ -828,6 +922,53 @@ test.describe('Gallery Loop setup', () => {
 				}, SLIDE)
 			)
 			.toBeLessThan(2);
+	});
+
+	test('the thumbnails of a carousel show the pictures of the gallery', async ({
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		const media = [];
+
+		for (const name of ['image-800x600.png', 'image-600x900.png']) {
+			media.push(await requestUtils.uploadMedia(getFixturePath(name)));
+		}
+
+		uploaded.push(...media.map(({ id }) => id));
+
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/block-editor').resetBlocks([])
+		);
+		await editor.insertBlock({
+			name: 'visual-portfolio/loop',
+			attributes: {
+				queryType: 'images',
+				imagesQuery: { images: media.map(({ id }) => ({ id })) },
+			},
+			innerBlocks: [
+				{
+					name: 'visual-portfolio/item-template',
+					attributes: { layoutType: 'carousel' },
+					innerBlocks: [{ name: 'visual-portfolio/item-image' }],
+				},
+				{ name: 'visual-portfolio/loop-carousel-thumbnails' },
+			],
+		});
+
+		const thumbs = editor.canvas.locator(
+			'.vp-block-loop-carousel-thumb img'
+		);
+
+		await expect(thumbs).toHaveCount(media.length);
+		await expect(thumbs.first()).toHaveAttribute(
+			'src',
+			/image-800x600.*\.png/
+		);
+		await expect(thumbs.last()).toHaveAttribute(
+			'src',
+			/image-600x900.*\.png/
+		);
 	});
 
 	test('the layout step counts the images its previews show', async ({

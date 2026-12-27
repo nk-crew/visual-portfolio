@@ -704,6 +704,22 @@ class Test_Class_Loop_Gallery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The lightbox setting is about pictures: a title the user set to open the
+	 * lightbox still does once the setting is off and on again.
+	 */
+	public function test_lightbox_setting_leaves_a_title_alone() {
+		$loop = parse_blocks( '<!-- wp:visual-portfolio/loop {"queryType":"images"} --><div class="vp-block-loop"><!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-image {"clickAction":"popup"} /--><!-- wp:visual-portfolio/item-title {"clickAction":"popup"} /--><!-- /wp:visual-portfolio/item-template --></div><!-- /wp:visual-portfolio/loop -->' )[0];
+
+		foreach ( array( false, true ) as $is_on ) {
+			$loop = Visual_Portfolio_Loop_Gallery::update( $loop, array( 'settings' => array( 'lightbox' => $is_on ) ), array() );
+		}
+
+		$items = $loop['innerBlocks'][0]['innerBlocks'];
+
+		$this->assertSame( array( 'popup', 'popup' ), array_column( array_column( $items, 'attrs' ), 'clickAction' ) );
+	}
+
+	/**
 	 * Without Pro, its sources are offered as requiring it and refused.
 	 */
 	public function test_pro_sources_require_pro() {

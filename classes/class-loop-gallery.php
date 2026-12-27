@@ -565,7 +565,8 @@ class Visual_Portfolio_Loop_Gallery {
 				$loop,
 				function () use ( $click_settings ) {
 					return $click_settings;
-				}
+				},
+				true
 			);
 		}
 
@@ -782,7 +783,8 @@ class Visual_Portfolio_Loop_Gallery {
 				$action = $attrs['clickAction'] ?? 'none';
 
 				return array( 'clickAction' => $images ? 'popup' : ( 'popup' === $action ? 'url' : $action ) );
-			}
+			},
+			true
 		);
 	}
 
@@ -1008,14 +1010,17 @@ class Visual_Portfolio_Loop_Gallery {
 	 *
 	 * @param array    $loop - loop block.
 	 * @param callable $get_settings - takes the block attributes, returns the settings to set.
+	 * @param bool     $with_titles - whether a title that opens the picture's lightbox gets them too, as one of a new layout does.
 	 *
 	 * @return array
 	 */
-	private static function set_click_settings( $loop, $get_settings ) {
+	private static function set_click_settings( $loop, $get_settings, $with_titles = false ) {
 		$loop['innerBlocks'] = self::map_blocks(
 			$loop['innerBlocks'],
-			function ( $block ) use ( $get_settings ) {
-				if ( in_array( $block['blockName'], self::CLICKABLE, true ) ) {
+			function ( $block ) use ( $get_settings, $with_titles ) {
+				$is_lightbox_title = $with_titles && 'visual-portfolio/item-title' === $block['blockName'] && 'popup' === ( $block['attrs']['clickAction'] ?? '' );
+
+				if ( $is_lightbox_title || in_array( $block['blockName'], self::CLICKABLE, true ) ) {
 					$block['attrs'] = array_merge( $block['attrs'], $get_settings( $block['attrs'] ) );
 				}
 

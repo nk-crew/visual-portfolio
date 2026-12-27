@@ -9,11 +9,13 @@ import {
 import { Modal, SearchControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useState } from '@wordpress/element';
+import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
+import { useRelatedTo } from '../../utils/use-related-to';
 import { getLayoutAttributes } from './layout-defaults';
 
 const BLOCK_NAME = 'visual-portfolio/loop';
@@ -99,7 +101,7 @@ function findLoop(blocks) {
  *
  * @param {string} clientId   - loop client id.
  * @param {Object} attributes - loop attributes.
- * @return {Object} `{ layouts, context }`.
+ * @return {Object} `{ layouts, context, relatedTo }`, the last being the post a gallery of related posts is previewed on.
  */
 export function useLayouts(clientId, attributes) {
 	const patterns = useSelect(
@@ -116,6 +118,7 @@ export function useLayouts(clientId, attributes) {
 	);
 
 	const { queryType, postsQuery, imagesQuery, sourceQuery } = attributes;
+	const relatedTo = useRelatedTo(queryType, postsQuery);
 
 	// A gallery that has its blocks keeps its count on a new layout.
 	const hasBlocks = useSelect(
@@ -180,7 +183,7 @@ export function useLayouts(clientId, attributes) {
 			.sort((a, b) => rank(a) - rank(b));
 	}, [patterns, queryType]);
 
-	return { layouts, context };
+	return { layouts, context, relatedTo };
 }
 
 /**
@@ -215,13 +218,7 @@ export function LayoutList({ layouts, context, onChoose }) {
  * @param {Function} props.onCancel   - closes the chooser without choosing.
  * @return {Element} component.
  */
-export default function PatternSetup({
-	attributes,
-	clientId,
-	help,
-	onChoose,
-	onCancel,
-}) {
+function PatternSetup({ attributes, clientId, help, onChoose, onCancel }) {
 	const [search, setSearch] = useState('');
 	const { layouts, context } = useLayouts(clientId, attributes);
 
@@ -256,4 +253,54 @@ export default function PatternSetup({
 			<LayoutList layouts={found} context={context} onChoose={onChoose} />
 		</Modal>
 	);
+}
+
+function AllLayouts({ renderToggle, onChoose, ...props }) {
+	const [isOpen, setIsOpen] = useState(false);
+
+	return (
+		<>
+			{renderToggle({
+				label: __('All layouts', 'visual-portfolio'),
+				onClick: () => setIsOpen(true),
+			})}
+			{isOpen ? (
+				<PatternSetup
+					{...props}
+					onChoose={(layout) => {
+						setIsOpen(false);
+						onChoose(layout);
+					}}
+					onCancel={() => setIsOpen(false)}
+				/>
+			) : null}
+		</>
+	);
+}
+
+/**
+ * The button that opens every layout of a gallery, and their window.
+ *
+ * `vpf.loopLayoutChooser` replaces the component that draws both. It is given
+ * the props below and `useLayouts`, to call once the window is open: reading
+ * the layouts parses every one of them.
+ *
+ * @param {Object}   props                  - component props.
+ * @param {Object}   props.attributes       - loop attributes.
+ * @param {string}   props.clientId         - loop client id.
+ * @param {Function} props.renderToggle     - draws the button from `{ label, onClick }`.
+ * @param {Function} props.buildBlocks      - takes a layout, returns the blocks choosing it would insert.
+ * @param {Function} props.onChoose         - called with the chosen layout, and loop attributes to set with it.
+ * @param {string}   [props.help]           - a line on what choosing does.
+ * @param {boolean}  [props.isNew]          - whether the gallery got its content just now.
+ * @param {boolean}  [props.isImporting]    - whether images are still being uploaded.
+ * @param {Element}  [props.importProgress] - how the upload goes.
+ * @return {Element} component.
+ */
+export default function LayoutChooser(props) {
+	const [Chooser] = useState(() =>
+		applyFilters('vpf.loopLayoutChooser', AllLayouts)
+	);
+
+	return <Chooser {...props} useLayouts={useLayouts} />;
 }

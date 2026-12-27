@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
+import { closeProDesigns } from '../utils/close-pro-designs';
 import { getFixturePath } from '../utils/fixture-path';
 import { getPluginSlug } from '../utils/plugin-slug';
 
@@ -104,7 +105,8 @@ test.describe('Gallery Loop bulk import', () => {
 		await requestUtils.deleteAllMedia();
 	});
 
-	test.beforeEach(async ({ admin, editor }) => {
+	test.beforeEach(async ({ admin, editor, page }) => {
+		await closeProDesigns(page);
 		await admin.createNewPost({
 			title: 'Gallery Loop - bulk import',
 			postType: 'page',

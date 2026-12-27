@@ -20,6 +20,9 @@ import { ToolsPanel, ToolsPanelItem } from '../tools-panel';
 const { plugin_version: pluginVersion, pro: isProPlugin } =
 	window.VPGutenbergVariables;
 
+const getSiteUrl = (page, campaign) =>
+	`https://www.visualportfolio.com/${page}/?utm_source=plugin&utm_medium=block_settings&utm_campaign=${campaign}&utm_content=${pluginVersion}`;
+
 /**
  * The pricing page, told which teaser sent the visitor.
  *
@@ -27,9 +30,16 @@ const { plugin_version: pluginVersion, pro: isProPlugin } =
  *
  * @return {string} URL.
  */
-export function getProUrl(campaign) {
-	return `https://www.visualportfolio.com/pricing/?utm_source=plugin&utm_medium=block_settings&utm_campaign=${campaign}&utm_content=${pluginVersion}`;
-}
+export const getProUrl = (campaign) => getSiteUrl('pricing', campaign);
+
+/**
+ * The demo galleries, told which teaser sent the visitor.
+ *
+ * @param {string} campaign - UTM campaign of the teaser.
+ *
+ * @return {string} URL.
+ */
+export const getDemosUrl = (campaign) => getSiteUrl('demos', campaign);
 
 /**
  * The name of a Pro setting, marked as one.

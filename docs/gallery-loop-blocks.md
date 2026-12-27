@@ -618,7 +618,9 @@ in, and a loop holds one item template.
 The thumbnails are the exception to "no item block queries anything": the strip
 is a sibling of the item template and has no items to read, so it resolves the
 query itself, the way `loop-no-results` and `loop-pagination` do. That costs
-nothing — `get_loop_items()` memoizes per request.
+nothing — `get_loop_items()` memoizes per request. In the editor it draws the
+pictures `useLoopItems( useLoopQuery( context ) )` answers, and empty shapes while
+there are none.
 
 One trigger block covers both the button and the scroll: `loop-pagination-trigger`
 carries a `triggerType` of `load-more` or `infinite`, offered as two variations,
@@ -904,6 +906,29 @@ by default, and `sources` the `queryType`s it is for. The free plugin lists
 Pro's Year filter, Author filter and Search with `teaser: true`, shown disabled
 and marked "(Pro)" without Pro and dropped with it; Pro replaces them by `name`,
 unless a locked license keeps the block out of the inserter.
+
+### The layout chooser
+
+`vpf.loopLayoutChooser` filters the component behind _All layouts_, the button of
+the layout step, and behind _Change layout_, the button of the toolbar. It draws
+the button and whatever the button opens. Its props:
+
+- `attributes` and `clientId` of the loop.
+- `renderToggle( { label, onClick } )` draws the button where it belongs.
+- `onChoose( layout, loopAttributes )` applies a layout, `{ blocks, innerBlocks }`,
+  in one undo step. `loopAttributes` are set on the loop with it, over what
+  the layout itself sets.
+- `buildBlocks( layout )` answers the inner blocks `onChoose` would insert, with the
+  click action, pagination, filters and sort the gallery keeps, for a preview of them.
+- `useLayouts( clientId, attributes )` is a hook to call once the window is open,
+  since it parses every pattern. It answers `{ layouts, context, relatedTo }`; previews
+  drawn inside a `BlockContextProvider` with `context` show the gallery's own items.
+  `relatedTo`, `{ id, terms }`, is the post a gallery of related posts is previewed
+  on; `Visual_Portfolio_Query::set_preview_post()` takes it on the server.
+- `help` is a line on what choosing does, for a gallery that has a layout.
+- `isNew` is true when the loop got its content just now, and false for a draft
+  opened again, a copy or an undo. `isImporting` and `importProgress` tell how the
+  upload goes. Only the layout step passes these three.
 
 ### The legacy block transform
 

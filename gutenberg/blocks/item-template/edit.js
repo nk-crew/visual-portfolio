@@ -35,7 +35,7 @@ import { CONTROL_BLOCKS } from '../../utils/carousel-controls';
 import { useLoopOrphanWarning } from '../../utils/loop-orphan-warning';
 import { useToolsPanelDropdownMenuProps } from '../../utils/tools-panel';
 import { useIsPreview } from '../../utils/use-is-preview';
-import { useLoopItems } from '../../utils/use-loop-items';
+import { useLoopItems, useLoopQuery } from '../../utils/use-loop-items';
 import { arrangeItems, getItemKey } from './arrange-items';
 import CarouselPanel from './carousel-panel';
 import { getCarouselInset } from './carousel-settings';
@@ -385,14 +385,7 @@ export default function BlockEdit({
 	);
 	// The screen being previewed, when the theme has a breakpoint for it.
 	const screen = breakpoints[SCREENS[deviceType]] ? SCREENS[deviceType] : '';
-	const {
-		'vp/queryType': queryType,
-		'vp/baseQuery': baseQuery,
-		'vp/postsQuery': postsQuery,
-		'vp/imagesQuery': imagesQuery,
-		'vp/sourceQuery': sourceQuery,
-		'vp/previewQuery': previewQuery,
-	} = context;
+	const { 'vp/baseQuery': baseQuery } = context;
 
 	useLoopOrphanWarning('visual-portfolio/item-template', context);
 
@@ -400,36 +393,7 @@ export default function BlockEdit({
 
 	const [activeBlockContextId, setActiveBlockContextId] = useState();
 
-	// Everything the endpoint needs, and the only thing that should trigger it.
-	// Memoised on the attribute identities, so a gallery with hundreds of images
-	// is not rebuilt on every render.
-	//
-	// A pattern chooser hands its own source down through `vp/previewQuery`, so
-	// every pattern is previewed with the gallery the user has already picked
-	// rather than with whatever the pattern was written against. It is the
-	// mechanic the core Query block uses for `previewPostType`: plain block
-	// context, injected around the list and never declared by any parent.
-	const query = useMemo(
-		() =>
-			previewQuery || {
-				queryType,
-				baseQuery: { perPage: baseQuery?.perPage },
-				postsQuery,
-				imagesQuery,
-				// Where a third-party source keeps its settings. Without it the
-				// preview asks for a source it gives no options to.
-				sourceQuery,
-			},
-		[
-			previewQuery,
-			queryType,
-			baseQuery?.perPage,
-			postsQuery,
-			imagesQuery,
-			sourceQuery,
-		]
-	);
-
+	const query = useLoopQuery(context);
 	const { items, isLoading, answeredQuery, error } = useLoopItems(query);
 	const reportPreview = useContext(PreviewReportContext);
 
@@ -834,8 +798,8 @@ export default function BlockEdit({
 				{inspectorControls}
 				<p {...blockProps}>
 					{getEmptyMessage(
-						queryType,
-						postsQuery,
+						query.queryType,
+						query.postsQuery,
 						error?.message,
 						hasNoResults
 					)}
