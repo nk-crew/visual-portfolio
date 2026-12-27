@@ -6,7 +6,7 @@ import {
 	useState,
 } from '@wordpress/element';
 
-import { getImageKey } from '../prepare-images';
+import { getEntryKey } from './changes';
 
 export const FILTER_ALL = '';
 export const FILTER_SELECTED = 'selected';
@@ -36,8 +36,8 @@ function isShown(image, filter) {
  * The selected images, and the ones on screen.
  *
  * A selected image stays on screen under any filter, so an action never changes
- * an image the user does not see. Keys of removed images are kept, which is how
- * undoing a removal brings the selection back with the images.
+ * an image the user does not see. Keys of removed images are kept until the
+ * next selection, so undoing a removal selects them again.
  *
  * @param {Array} images - gallery images.
  * @return {Object} selection.
@@ -45,21 +45,26 @@ function isShown(image, filter) {
 export function useSelection(images) {
 	const [picked, setPicked] = useState(() => new Set());
 	const [filter, setFilter] = useState(FILTER_ALL);
-	// The image a Shift selection starts from, `{ key, isOn }`.
+	// Images that stay on screen whatever happens to them, while the pointer
+	// goes over them. Null for none.
+	const [held, setHeld] = useState(null);
+	// The image a Shift selection starts from, whether it selects, and what was
+	// selected before it: `{ key, isOn, base }`.
 	const anchor = useRef(null);
 
 	const selected = useMemo(
-		() => new Set(images.map(getImageKey).filter((key) => picked.has(key))),
+		() => new Set(images.map(getEntryKey).filter((key) => picked.has(key))),
 		[images, picked]
 	);
 
 	const visible = useMemo(
 		() =>
-			images.filter(
-				(image) =>
-					selected.has(getImageKey(image)) || isShown(image, filter)
+			images.filter((image) =>
+				held
+					? held.has(getEntryKey(image))
+					: selected.has(getEntryKey(image)) || isShown(image, filter)
 			),
-		[images, filter, selected]
+		[images, filter, selected, held]
 	);
 
 	// The last image of a category lost it, and the category went with it.
@@ -74,21 +79,18 @@ export function useSelection(images) {
 		}
 	}, [images, filter]);
 
-	const select = useCallback((keys, isOn) => {
-		setPicked((current) => {
-			const next = new Set(current);
+	const hold = useCallback(
+		(isHeld) => setHeld(isHeld ? new Set(visible.map(getEntryKey)) : null),
+		[visible]
+	);
 
-			keys.forEach((key) => {
-				if (isOn) {
-					next.add(key);
-				} else {
-					next.delete(key);
-				}
-			});
-
-			return next;
-		});
-	}, []);
+	const selectAll = useCallback(
+		(isOn) => {
+			anchor.current = null;
+			setPicked(new Set(isOn ? visible.map(getEntryKey) : []));
+		},
+		[visible]
+	);
 
 	return {
 		selected,
@@ -96,7 +98,8 @@ export function useSelection(images) {
 		filter,
 		setFilter,
 		anchor,
-		select,
-		replace: setPicked,
+		hold,
+		selectAll,
+		select: setPicked,
 	};
 }

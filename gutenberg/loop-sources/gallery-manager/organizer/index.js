@@ -25,9 +25,13 @@ import {
 import classnames from 'classnames/dedupe';
 
 import { ORDER_BY_OPTIONS } from '../order-by-options';
-import { getImageKey } from '../prepare-images';
 import Categories from './categories';
-import { countCategories, moveImages, setCategory } from './changes';
+import {
+	countCategories,
+	getEntryKey,
+	moveImages,
+	setCategory,
+} from './changes';
 import ImageGrid from './image-grid';
 import { useGalleryChanges } from './use-gallery-changes';
 import {
@@ -39,7 +43,7 @@ import {
 } from './use-selection';
 
 function SelectAll({ selection }) {
-	const { visible, selected, select, anchor } = selection;
+	const { visible, selected, selectAll } = selection;
 	const isAll = visible.length > 0 && selected.size === visible.length;
 	let label = __('Select all', 'visual-portfolio');
 	let action = __('Select all images shown', 'visual-portfolio');
@@ -63,11 +67,7 @@ function SelectAll({ selection }) {
 			aria-label={action}
 			checked={isAll}
 			indeterminate={selected.size > 0 && !isAll}
-			disabled={!visible.length}
-			onChange={() => {
-				anchor.current = null;
-				select(visible.map(getImageKey), !isAll);
-			}}
+			onChange={() => selectAll(!isAll)}
 		/>
 	);
 }
@@ -76,7 +76,7 @@ function Filter({ images, selection }) {
 	const { filter, setFilter, selected } = selection;
 	const counts = useMemo(() => countCategories(images), [images]);
 
-	if (!counts.size) {
+	if (!counts.size && FILTER_ALL === filter) {
 		return null;
 	}
 
@@ -181,12 +181,20 @@ function OrderNotice({ orderBy, order, onChange }) {
  * @param {Object}   props             - component props.
  * @param {string}   props.clientId    - loop client id.
  * @param {Object}   props.previewUrls - image key to thumbnail URL.
+ * @param {boolean}  props.isImporting - whether an import adds images right now.
  * @param {Function} props.onClose     - called to close the window.
  * @return {Element} component.
  */
-export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
-	const { imagesQuery, change, changeImages, ...history } =
-		useGalleryChanges(clientId);
+export default function GalleryOrganizer({
+	clientId,
+	previewUrls,
+	isImporting,
+	onClose,
+}) {
+	const { imagesQuery, change, changeImages, ...history } = useGalleryChanges(
+		clientId,
+		isImporting
+	);
 	const { images, orderBy = 'default', order } = imagesQuery;
 	const selection = useSelection(images);
 	const { selected } = selection;
@@ -197,6 +205,12 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 	const [reveal, setReveal] = useState(null);
 	const isDragging = useRef(false);
 	const mainRef = useRef();
+	const categoriesMemory = useRef({});
+
+	// There is nothing to place once the selection is cleared.
+	if (isPlacing && !count) {
+		setIsPlacing(false);
+	}
 
 	const setIsDragging = useCallback((value) => {
 		isDragging.current = value;
@@ -217,28 +231,33 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 	});
 
 	const move = (keys, beforeKey, hasFocus) => {
-		changeImages((current) => moveImages(current, keys, beforeKey));
+		const isMoved = changeImages((current) =>
+			moveImages(current, keys, beforeKey)
+		);
+
 		setReveal({
-			key: images.map(getImageKey).find((key) => keys.has(key)),
+			key: images.map(getEntryKey).find((key) => keys.has(key)),
 			hasFocus,
 		});
 		speak(
-			sprintf(
-				// translators: %d: number of images.
-				_n(
-					'%d image moved.',
-					'%d images moved.',
-					keys.size,
-					'visual-portfolio'
-				),
-				keys.size
-			)
+			isMoved
+				? sprintf(
+						// translators: %d: number of images.
+						_n(
+							'%d image moved.',
+							'%d images moved.',
+							keys.size,
+							'visual-portfolio'
+						),
+						keys.size
+					)
+				: __('The order is the same.', 'visual-portfolio')
 		);
 	};
 
 	const remove = () => {
 		changeImages((current) =>
-			current.filter((image) => !selected.has(getImageKey(image)))
+			current.filter((image) => !selected.has(getEntryKey(image)))
 		);
 		speak(
 			sprintf(
@@ -262,25 +281,26 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 			return;
 		}
 
-		// A text field has an undo of its own.
-		if (
-			!(event.metaKey || event.ctrlKey) ||
-			event.target.closest('input:not([type="checkbox"])')
-		) {
+		const key = event.key.toLowerCase();
+
+		if (!(event.metaKey || event.ctrlKey) || ('z' !== key && 'y' !== key)) {
 			return;
 		}
 
-		const key = event.key.toLowerCase();
+		// Or the editor behind the window would undo too.
+		event.stopPropagation();
 
-		if ('z' === key || 'y' === key) {
-			event.preventDefault();
-			event.stopPropagation();
+		// A text field has an undo of its own.
+		if (event.target.closest('input:not([type="checkbox"])')) {
+			return;
+		}
 
-			if ('y' === key || event.shiftKey) {
-				history.redo();
-			} else {
-				history.undo();
-			}
+		event.preventDefault();
+
+		if ('y' === key || event.shiftKey) {
+			history.redo();
+		} else {
+			history.undo();
 		}
 	};
 
@@ -345,6 +365,7 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 					<Categories
 						images={images}
 						selected={selected}
+						memory={categoriesMemory}
 						onChange={(changes) =>
 							changeImages((current) =>
 								changes.reduce(setCategory, current)
@@ -356,7 +377,7 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 						<Button
 							{...buttonProps}
 							onClick={() =>
-								move(selected, getImageKey(images[0]))
+								move(selected, getEntryKey(images[0]))
 							}
 						>
 							{__('To the start', 'visual-portfolio')}
@@ -369,7 +390,15 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 						</Button>
 						<Button
 							{...buttonProps}
-							onClick={() => setIsPlacing(true)}
+							onClick={() => {
+								setIsPlacing(true);
+								speak(
+									__(
+										'Choose a place with the arrow keys, then press Enter.',
+										'visual-portfolio'
+									)
+								);
+							}}
 						>
 							{__('Choose a place…', 'visual-portfolio')}
 						</Button>
@@ -397,7 +426,14 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 					<Button
 						size="compact"
 						icon={undoIcon}
-						label={__('Undo', 'visual-portfolio')}
+						label={
+							isImporting
+								? __(
+										'Undo, available after the import',
+										'visual-portfolio'
+									)
+								: __('Undo', 'visual-portfolio')
+						}
 						disabled={!history.canUndo}
 						accessibleWhenDisabled
 						onClick={history.undo}
@@ -405,7 +441,14 @@ export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
 					<Button
 						size="compact"
 						icon={redoIcon}
-						label={__('Redo', 'visual-portfolio')}
+						label={
+							isImporting
+								? __(
+										'Redo, available after the import',
+										'visual-portfolio'
+									)
+								: __('Redo', 'visual-portfolio')
+						}
 						disabled={!history.canRedo}
 						accessibleWhenDisabled
 						onClick={history.redo}

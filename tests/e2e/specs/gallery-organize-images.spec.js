@@ -60,6 +60,7 @@ test.describe('Gallery Loop organize images', () => {
 				},
 			},
 			innerBlocks: [
+				{ name: 'visual-portfolio/loop-filter' },
 				{
 					name: 'visual-portfolio/item-template',
 					innerBlocks: [{ name: 'visual-portfolio/item-title' }],
@@ -239,5 +240,45 @@ test.describe('Gallery Loop organize images', () => {
 		await expect(
 			page.getByRole('button', { name: 'Organize', exact: true })
 		).toBeFocused();
+	});
+
+	test('takes back its own changes and nothing else', async ({
+		editor,
+		page,
+	}) => {
+		const dialog = page.getByRole('dialog', { name: 'Organize images' });
+		const undo = dialog.getByRole('button', { name: 'Undo' });
+		const search = dialog.getByRole('searchbox');
+		const expectFilterItem = (count) =>
+			expect(
+				editor.canvas
+					.locator('.vp-block-loop-filter')
+					.getByText('Wedding', { exact: true })
+			).toHaveCount(count);
+
+		await dialog.getByRole('option', { name: 'One' }).click();
+		await search.fill('Wedding');
+		await search.press('Enter');
+
+		const changed = ['One: Wedding', ...START.slice(1)];
+
+		expect(await getGallery(editor)).toEqual(changed);
+
+		// The filter block lists the category a moment later, which is not a
+		// change to undo.
+		await expectFilterItem(1);
+		await undo.click();
+		expect(await getGallery(editor)).toEqual(START);
+		await expect(undo).toBeDisabled();
+		await expectFilterItem(0);
+
+		await dialog.getByRole('button', { name: 'Redo' }).click();
+		expect(await getGallery(editor)).toEqual(changed);
+
+		// In the field, the keys undo the typing.
+		await search.pressSequentially('Nat');
+		await search.press('ControlOrMeta+z');
+		await expect(search).not.toHaveValue('Nat');
+		expect(await getGallery(editor)).toEqual(changed);
 	});
 });

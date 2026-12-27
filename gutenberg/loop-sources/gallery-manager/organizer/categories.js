@@ -1,12 +1,17 @@
+import { speak } from '@wordpress/a11y';
 import { Button, CheckboxControl, SearchControl } from '@wordpress/components';
-import { useMemo, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { useMemo, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import {
 	compareCategories,
 	countCategories,
 	getKeysWithCategory,
 } from './changes';
+
+function isSameName(a, b) {
+	return a.toLowerCase() === b.toLowerCase();
+}
 
 /**
  * The categories of the selected images.
@@ -18,17 +23,17 @@ import {
  * @param {Object}   props          - component props.
  * @param {Array}    props.images   - gallery images.
  * @param {Set}      props.selected - keys of the selected images.
+ * @param {Object}   props.memory   - ref that outlives this list, which gives way to the choice of a place.
  * @param {Function} props.onChange - called with a list of `{ name, on, off }`.
  * @return {Element} component.
  */
-export default function Categories({ images, selected, onChange }) {
+export default function Categories({ images, selected, memory, onChange }) {
 	const [search, setSearch] = useState('');
 	const counts = useMemo(() => countCategories(images), [images]);
 
 	// What the list remembers while the same images are selected: categories
 	// taken off their last image, which stay listed, and who had a mixed one.
 	const selection = [...selected].sort().join();
-	const memory = useRef({});
 
 	if (memory.current.selection !== selection) {
 		memory.current = { selection, names: [], mixed: new Map() };
@@ -48,11 +53,10 @@ export default function Categories({ images, selected, onChange }) {
 		.split(',')
 		.map((name) => name.trim())
 		.filter(Boolean)
-		.map(
-			(name) =>
-				names.find(
-					(item) => item.toLowerCase() === name.toLowerCase()
-				) || name
+		.map((name) => names.find((item) => isSameName(item, name)) || name)
+		.filter(
+			(name, index, list) =>
+				index === list.findIndex((item) => isSameName(item, name))
 		);
 	const isNew = typed.some((name) => !names.includes(name));
 
@@ -73,8 +77,25 @@ export default function Categories({ images, selected, onChange }) {
 	};
 
 	const add = () => {
+		if (!typed.length) {
+			return;
+		}
+
 		onChange(typed.map((name) => ({ name, on: selected })));
 		setSearch('');
+		speak(
+			sprintf(
+				// translators: %1$s: categories, %2$d: number of images.
+				_n(
+					'%1$s added to %2$d image.',
+					'%1$s added to %2$d images.',
+					selected.size,
+					'visual-portfolio'
+				),
+				typed.join(', '),
+				selected.size
+			)
+		);
 	};
 
 	return (
@@ -140,9 +161,17 @@ export default function Categories({ images, selected, onChange }) {
 						onClick={add}
 					>
 						{sprintf(
-							// translators: %s: name of a new category.
-							__('Add “%s”', 'visual-portfolio'),
-							typed.join(', ')
+							// translators: %s: names of new categories, each in quotes.
+							__('Add %s', 'visual-portfolio'),
+							typed
+								.map((name) =>
+									sprintf(
+										// translators: %s: name of a category.
+										__('“%s”', 'visual-portfolio'),
+										name
+									)
+								)
+								.join(', ')
 						)}
 					</Button>
 				) : null}

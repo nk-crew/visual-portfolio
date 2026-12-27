@@ -1,20 +1,45 @@
-import { getImageKey } from '../prepare-images';
+// The same photo can be in a gallery twice, and each of the two is selected and
+// moved on its own.
+const keys = new WeakMap();
+let lastKey = 0;
+
+/**
+ * What tells an image of the window apart from the others.
+ *
+ * @param {Object} image - gallery image.
+ * @return {number} key.
+ */
+export function getEntryKey(image) {
+	if (!keys.has(image)) {
+		keys.set(image, ++lastKey);
+	}
+
+	return keys.get(image);
+}
+
+function withCategories(image, categories) {
+	const changed = { ...image, categories };
+
+	keys.set(changed, getEntryKey(image));
+
+	return changed;
+}
 
 /**
  * Put images together, in gallery order, before another one.
  *
- * @param {Array}              images    - gallery images.
- * @param {Set}                keys      - keys of the images to move.
- * @param {number|string|null} beforeKey - key of the image they go before, null for the end.
+ * @param {Array}       images    - gallery images.
+ * @param {Set}         moving    - keys of the images to move.
+ * @param {number|null} beforeKey - key of the image they go before, null for the end.
  * @return {Array} gallery images.
  */
-export function moveImages(images, keys, beforeKey) {
-	const isMoving = (image) => keys.has(getImageKey(image));
+export function moveImages(images, moving, beforeKey) {
+	const isMoving = (image) => moving.has(getEntryKey(image));
 	const isStaying = (image) => !isMoving(image);
 	const target =
 		null === beforeKey
 			? images.length
-			: images.findIndex((image) => getImageKey(image) === beforeKey);
+			: images.findIndex((image) => getEntryKey(image) === beforeKey);
 
 	return [
 		...images.slice(0, target).filter(isStaying),
@@ -37,19 +62,19 @@ export function moveImages(images, keys, beforeKey) {
  */
 export function setCategory(images, { name, on, off }) {
 	return images.map((image) => {
-		const key = getImageKey(image);
+		const key = getEntryKey(image);
 		const categories = image.categories || [];
 		const has = categories.includes(name);
 
 		if (!has && on?.has(key)) {
-			return { ...image, categories: [...categories, name] };
+			return withCategories(image, [...categories, name]);
 		}
 
 		if (has && off?.has(key)) {
-			return {
-				...image,
-				categories: categories.filter((item) => item !== name),
-			};
+			return withCategories(
+				image,
+				categories.filter((item) => item !== name)
+			);
 		}
 
 		return image;
@@ -59,17 +84,17 @@ export function setCategory(images, { name, on, off }) {
 /**
  * The images of a selection that have a category.
  *
- * @param {Array}  images - gallery images.
- * @param {Set}    keys   - keys of the selected images.
- * @param {string} name   - category.
+ * @param {Array}  images   - gallery images.
+ * @param {Set}    selected - keys of the selected images.
+ * @param {string} name     - category.
  * @return {Set} keys.
  */
-export function getKeysWithCategory(images, keys, name) {
+export function getKeysWithCategory(images, selected, name) {
 	return new Set(
 		images
 			.filter((image) => image.categories?.includes(name))
-			.map(getImageKey)
-			.filter((key) => keys.has(key))
+			.map(getEntryKey)
+			.filter((key) => selected.has(key))
 	);
 }
 

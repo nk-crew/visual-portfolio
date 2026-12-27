@@ -25,11 +25,15 @@ import classnames from 'classnames/dedupe';
 
 import { getImageKey } from '../prepare-images';
 import PreviewMedia from '../preview-media';
+import { getEntryKey } from './changes';
 
 const TILE = '.vpf-gallery-organizer__tile';
 
 // How close to the edge of the list the pointer scrolls it, in pixels.
 const SCROLL_EDGE = 56;
+
+// A second tap this soon was meant for the button that was there, in ms.
+const DOUBLE_TAP = 400;
 
 // `@dnd-kit` speaks of its own drags in English, and the window says where the
 // images went by itself.
@@ -128,10 +132,14 @@ const Tile = memo(function Tile({
 	total,
 	isSelected,
 	isCurrent,
+	isPlacing,
 	onClick,
 	onCheckPointerDown,
 }) {
-	const { setNodeRef, listeners } = useDraggable({ id: getImageKey(image) });
+	const { setNodeRef, listeners } = useDraggable({
+		id: getEntryKey(image),
+		disabled: isPlacing,
+	});
 
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys of its options.
@@ -198,12 +206,14 @@ export default function ImageGrid({
 	onMove,
 	onDragging,
 }) {
-	const { visible, selected, select, replace, anchor } = selection;
+	const { visible, selected, select, selectAll, hold, anchor } = selection;
 	const gridRef = useRef();
 	const [currentKey, setCurrentKey] = useState(null);
 	const [place, setPlace] = useState(null);
 	const [draggedKey, setDraggedKey] = useState(null);
 	const [line, setLine] = useState(null);
+	const placingSince = useRef(0);
+	const pointer = useRef(null);
 
 	const visibleRef = useRef(visible);
 	visibleRef.current = visible;
@@ -211,14 +221,14 @@ export default function ImageGrid({
 	const positions = useMemo(
 		() =>
 			new Map(
-				images.map((image, index) => [getImageKey(image), index + 1])
+				images.map((image, index) => [getEntryKey(image), index + 1])
 			),
 		[images]
 	);
 
 	const currentIndex = Math.max(
 		0,
-		visible.findIndex((image) => getImageKey(image) === currentKey)
+		visible.findIndex((image) => getEntryKey(image) === currentKey)
 	);
 
 	const sensors = useSensors(
@@ -238,18 +248,16 @@ export default function ImageGrid({
 
 	// The image a place is before, null for the end of the gallery.
 	const getBeforeKey = ({ index, side }) => {
-		const next = 'before' === side ? index : index + 1;
+		const key = getEntryKey(visible[index]);
 
-		if (next < visible.length) {
-			return getImageKey(visible[next]);
+		if ('before' === side) {
+			return key;
 		}
 
-		// After the last image on screen, which a filter can leave in the
-		// middle of the gallery.
-		const after =
-			images[positions.get(getImageKey(visible[visible.length - 1]))];
+		// The next one in the gallery, which a filter can leave out.
+		const next = images[positions.get(key)];
 
-		return after ? getImageKey(after) : null;
+		return next ? getEntryKey(next) : null;
 	};
 
 	// Choosing starts from the first image on screen. Before the paint, or a key
@@ -271,6 +279,7 @@ export default function ImageGrid({
 
 		setPlace({ index, side: 'before' });
 		focusTile(index);
+		placingSince.current = window.performance.now();
 	}, [isPlacing, focusTile]);
 
 	useLayoutEffect(() => {
@@ -301,7 +310,7 @@ export default function ImageGrid({
 		const tile = getTile(
 			gridRef.current,
 			visibleRef.current.findIndex(
-				(image) => getImageKey(image) === reveal.key
+				(image) => getEntryKey(image) === reveal.key
 			)
 		);
 
@@ -313,31 +322,50 @@ export default function ImageGrid({
 		}
 	}, [reveal]);
 
-	const selectTo = (index) => {
+	// Counted from what was selected before the range, so a shorter range takes
+	// back what a longer one added.
+	const selectTo = (index, isOn = anchor.current?.isOn) => {
 		const from = visible.findIndex(
-			(image) => getImageKey(image) === anchor.current?.key
+			(image) => getEntryKey(image) === anchor.current?.key
 		);
 
 		if (-1 === from) {
 			return false;
 		}
 
-		select(
-			visible
-				.slice(Math.min(from, index), Math.max(from, index) + 1)
-				.map(getImageKey),
-			anchor.current.isOn
-		);
+		const next = new Set(anchor.current.base);
+
+		visible
+			.slice(Math.min(from, index), Math.max(from, index) + 1)
+			.map(getEntryKey)
+			.forEach((key) => {
+				if (isOn) {
+					next.add(key);
+				} else {
+					next.delete(key);
+				}
+			});
+		select(next);
 
 		return true;
 	};
 
 	const toggle = (index) => {
-		const key = getImageKey(visible[index]);
-		const isOn = !selected.has(key);
+		const key = getEntryKey(visible[index]);
 
-		anchor.current = { key, isOn };
-		select([key], isOn);
+		anchor.current = { key, isOn: !selected.has(key), base: selected };
+		selectTo(index);
+	};
+
+	// With Shift, an image that was not selected gets selected, also after a
+	// click that took another one out.
+	const pick = (index, isRange) => {
+		const { isOn, base } = anchor.current || {};
+		const key = getEntryKey(visible[index]);
+
+		if (!isRange || !selectTo(index, isOn || !base?.has(key))) {
+			toggle(index);
+		}
 	};
 
 	// Dragging over the check marks selects every image on the way.
@@ -349,36 +377,22 @@ export default function ImageGrid({
 		event.preventDefault();
 		event.stopPropagation();
 		getTile(gridRef.current, index).focus({ preventScroll: true });
-		setCurrentKey(getImageKey(visible[index]));
+		pick(index, event.shiftKey);
 
-		if (event.shiftKey && selectTo(index)) {
+		if (event.shiftKey) {
 			return;
 		}
+
+		// Under a filter, an image leaves the screen with the selection, and
+		// the pointer would go on over other images.
+		hold(true);
 
 		const scroller = getScroller(gridRef.current);
 		const point = { x: event.clientX, y: event.clientY };
 		let frame;
 
-		toggle(index);
-
-		const { isOn } = anchor.current;
-
-		const sweep = () => {
-			const { index: to } = getPlaceAt(gridRef.current, point.x, point.y);
-			const next = new Set(selected);
-
-			visibleRef.current
-				.slice(Math.min(index, to), Math.max(index, to) + 1)
-				.map(getImageKey)
-				.forEach((key) => {
-					if (isOn) {
-						next.add(key);
-					} else {
-						next.delete(key);
-					}
-				});
-			replace(next);
-		};
+		const sweep = () =>
+			selectTo(getPlaceAt(gridRef.current, point.x, point.y).index);
 		const scroll = () => {
 			const { top, bottom } = scroller.getBoundingClientRect();
 			const beyond =
@@ -402,6 +416,7 @@ export default function ImageGrid({
 			frame = frame || window.requestAnimationFrame(scroll);
 		};
 		const end = () => {
+			hold(false);
 			window.cancelAnimationFrame(frame);
 			window.removeEventListener('pointermove', move);
 			window.removeEventListener('pointerup', end);
@@ -414,17 +429,18 @@ export default function ImageGrid({
 	};
 
 	const click = (event, index) => {
-		setCurrentKey(getImageKey(visible[index]));
-
-		if (isPlacing) {
+		if (!isPlacing) {
+			pick(index, event.shiftKey);
+		} else if (
+			window.performance.now() - placingSince.current >
+			DOUBLE_TAP
+		) {
 			onMove(
 				selected,
 				getBeforeKey(
 					getPlaceAt(gridRef.current, event.clientX, event.clientY)
 				)
 			);
-		} else if (!event.shiftKey || !selectTo(index)) {
-			toggle(index);
 		}
 	};
 
@@ -453,7 +469,7 @@ export default function ImageGrid({
 			return;
 		}
 
-		const position = positions.get(getImageKey(visible[next]));
+		const position = positions.get(getEntryKey(visible[next]));
 
 		setPlace({ index: next, side: 'before' });
 		focusTile(next);
@@ -497,20 +513,25 @@ export default function ImageGrid({
 
 			if (shiftKey) {
 				anchor.current = anchor.current || {
-					key: getImageKey(visible[currentIndex]),
+					key: getEntryKey(visible[currentIndex]),
 					isOn: true,
+					base: selected,
 				};
 				selectTo(index);
 			}
 
-			setCurrentKey(getImageKey(visible[index]));
 			focusTile(index);
 		} else if (' ' === key) {
-			if (!shiftKey || !selectTo(currentIndex)) {
-				toggle(currentIndex);
-			}
+			pick(currentIndex, shiftKey);
 		} else if (isModified && 'a' === key.toLowerCase()) {
-			select(visible.map(getImageKey), true);
+			selectAll(true);
+			speak(
+				sprintf(
+					// translators: %d: number of selected images.
+					__('%d selected', 'visual-portfolio'),
+					visible.length
+				)
+			);
 		} else {
 			return;
 		}
@@ -519,6 +540,17 @@ export default function ImageGrid({
 		event.stopPropagation();
 	};
 
+	// The move that starts a drag with a mouse can be its last one.
+	useEffect(() => {
+		const remember = (event) => {
+			pointer.current = event;
+		};
+
+		window.addEventListener('mousemove', remember, true);
+
+		return () => window.removeEventListener('mousemove', remember, true);
+	}, []);
+
 	// `@dnd-kit` reports how far the pointer went, not which image it is over
 	// once the list scrolled under it.
 	useEffect(() => {
@@ -526,19 +558,19 @@ export default function ImageGrid({
 			return undefined;
 		}
 
-		let point;
 		const follow = () => {
-			if (point) {
-				setPlace(getPlaceAt(gridRef.current, point.x, point.y));
+			if (pointer.current) {
+				const { clientX, clientY } = pointer.current;
+
+				setPlace(getPlaceAt(gridRef.current, clientX, clientY));
 			}
 		};
 		const move = (event) => {
-			const { clientX, clientY } = event.touches?.[0] || event;
-
-			point = { x: clientX, y: clientY };
+			pointer.current = event.touches?.[0] || event;
 			follow();
 		};
 
+		follow();
 		window.addEventListener('mousemove', move);
 		window.addEventListener('touchmove', move);
 		document.addEventListener('scroll', follow, true);
@@ -555,7 +587,7 @@ export default function ImageGrid({
 		? selected
 		: new Set([draggedKey]);
 	const draggedImages = visible.filter((image) =>
-		draggedKeys.has(getImageKey(image))
+		draggedKeys.has(getEntryKey(image))
 	);
 
 	const endDrag = () => {
@@ -568,7 +600,11 @@ export default function ImageGrid({
 		<DndContext
 			sensors={sensors}
 			accessibility={{ container: document.body, announcements: SILENT }}
-			onDragStart={({ active }) => {
+			onDragStart={({ active, activatorEvent }) => {
+				// A finger starts a drag by holding still, over no place yet.
+				if (activatorEvent.touches) {
+					pointer.current = null;
+				}
 				setDraggedKey(active.id);
 				onDragging(true);
 			}}
@@ -589,6 +625,9 @@ export default function ImageGrid({
 					'is-placing': isPlacing,
 					'is-dragging': null !== draggedKey,
 				})}
+				onFocus={({ target }) =>
+					setCurrentKey(getEntryKey(visible[target.dataset.index]))
+				}
 				onKeyDown={onKeyDown}
 				onMouseMove={
 					isPlacing
@@ -604,18 +643,19 @@ export default function ImageGrid({
 				}
 			>
 				{visible.map((image, index) => {
-					const key = getImageKey(image);
+					const key = getEntryKey(image);
 
 					return (
 						<Tile
 							key={key}
 							image={image}
-							url={previewUrls[key]}
+							url={previewUrls[getImageKey(image)]}
 							index={index}
 							position={positions.get(key)}
 							total={visible.length}
 							isSelected={selected.has(key)}
 							isCurrent={index === currentIndex}
+							isPlacing={isPlacing}
 							onClick={onTileClick}
 							onCheckPointerDown={onCheckPointerDown}
 						/>
@@ -646,7 +686,7 @@ export default function ImageGrid({
 						<div className="vpf-gallery-organizer-drag">
 							{draggedImages.slice(0, 3).map((image) => (
 								<PreviewMedia
-									key={getImageKey(image)}
+									key={getEntryKey(image)}
 									url={previewUrls[getImageKey(image)]}
 								/>
 							))}

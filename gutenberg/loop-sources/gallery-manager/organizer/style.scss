@@ -32,7 +32,9 @@ $muted: var(--wp-components-color-gray-700, #757575);
 	display: flex;
 	gap: 16px;
 	align-items: center;
-	min-height: 40px;
+	box-sizing: border-box;
+	// As high without the filter, which goes with the last category.
+	min-height: 57px;
 	padding: 8px 24px;
 	border-bottom: $border;
 }
@@ -72,6 +74,8 @@ $muted: var(--wp-components-color-gray-700, #757575);
 	background-color: rgba(0, 0, 0, 0.1);
 	border-radius: 5px;
 	-webkit-touch-callout: none;
+	// Room for the focus ring.
+	scroll-margin: 8px;
 
 	&:focus {
 		outline: none;

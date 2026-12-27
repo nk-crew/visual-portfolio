@@ -452,12 +452,12 @@ export default function BlockEdit({
 					);
 
 				if (!isUnchanged) {
-					// The page lists the terms by itself, so what opening the
-					// post brings in is shown without marking the post edited.
-					if (isOpening) {
-						__unstableMarkNextChangeAsNotPersistent();
-					}
-
+					// The items follow from the query, and the page lists the
+					// terms by itself. So opening a post does not mark it edited,
+					// and Undo takes back the change of the query, not this.
+					__unstableMarkNextChangeAsNotPersistent({
+						history: 'ignore',
+					});
 					replaceInnerBlocks(clientId, sortedBlocks, false);
 				}
 			})
