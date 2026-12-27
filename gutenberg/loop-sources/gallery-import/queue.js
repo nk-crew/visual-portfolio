@@ -70,10 +70,19 @@ function onBeforeUnload(event) {
 	event.returnValue = '';
 }
 
+/**
+ * Whether any loop of the page is importing.
+ *
+ * @return {boolean} true while one is.
+ */
+export function isImporting() {
+	return Array.from(imports.values()).some(isActive);
+}
+
 let isGuarded = false;
 
 function guardUnload() {
-	const shouldGuard = Array.from(imports.values()).some(isActive);
+	const shouldGuard = isImporting();
 
 	if (shouldGuard !== isGuarded) {
 		isGuarded = shouldGuard;
@@ -312,7 +321,8 @@ function placeImages(clientId) {
 		return;
 	}
 
-	const { registry } = contexts.get(clientId);
+	const context = contexts.get(clientId);
+	const { registry } = context;
 	const attributes = registry
 		.select(blockEditorStore)
 		.getBlockAttributes(clientId);
@@ -364,7 +374,17 @@ function placeImages(clientId) {
 	const isFirstImage =
 		!original.length && attributes.queryType === state.queryType;
 
-	registry.dispatch(blockEditorStore).updateBlockAttributes(clientId, {
+	const { __unstableMarkLastChangeAsPersistent, updateBlockAttributes } =
+		registry.dispatch(blockEditorStore);
+
+	// The editor would fold the images into the change of the gallery before
+	// the import, and undo both at once.
+	if (!context.hasPlaced) {
+		context.hasPlaced = true;
+		__unstableMarkLastChangeAsPersistent();
+	}
+
+	updateBlockAttributes(clientId, {
 		...(isFirstImage ? { queryType: 'images' } : {}),
 		imagesQuery: { ...attributes.imagesQuery, images },
 	});

@@ -32,7 +32,8 @@ const TILE = '.vpf-gallery-organizer__tile';
 // How close to the edge of the list the pointer scrolls it, in pixels.
 const SCROLL_EDGE = 56;
 
-// A second tap this soon was meant for the button that was there, in ms.
+// A second tap or press of Enter this soon was meant for the button that was
+// there, in ms.
 const DOUBLE_TAP = 400;
 
 // `@dnd-kit` speaks of its own drags in English, and the window says where the
@@ -282,6 +283,11 @@ export default function ImageGrid({
 		placingSince.current = window.performance.now();
 	}, [isPlacing, focusTile]);
 
+	// The list can get shorter meanwhile, by a filter or an undo.
+	if (place && place.index >= visible.length) {
+		setPlace({ index: visible.length - 1, side: 'after' });
+	}
+
 	useLayoutEffect(() => {
 		const tile = place && getTile(gridRef.current, place.index);
 
@@ -300,7 +306,7 @@ export default function ImageGrid({
 				tile.offsetLeft +
 				(isOnRight ? tile.offsetWidth + gap / 2 : -gap / 2),
 		});
-	}, [place]);
+	}, [place, visible]);
 
 	useEffect(() => {
 		if (!reveal) {
@@ -368,7 +374,8 @@ export default function ImageGrid({
 		}
 	};
 
-	// Dragging over the check marks selects every image on the way.
+	// Dragging over the check marks selects from the first image to the one
+	// under the pointer, in the order of the gallery.
 	const startSweep = (event, index) => {
 		if (event.button || isPlacing) {
 			return;
@@ -428,13 +435,13 @@ export default function ImageGrid({
 		window.addEventListener('pointercancel', end);
 	};
 
+	const isDoubleTap = () =>
+		window.performance.now() - placingSince.current < DOUBLE_TAP;
+
 	const click = (event, index) => {
 		if (!isPlacing) {
 			pick(index, event.shiftKey);
-		} else if (
-			window.performance.now() - placingSince.current >
-			DOUBLE_TAP
-		) {
+		} else if (!isDoubleTap()) {
 			onMove(
 				selected,
 				getBeforeKey(
@@ -458,6 +465,9 @@ export default function ImageGrid({
 	);
 
 	const movePlace = (step) => {
+		// Whoever walks to a place means the next key.
+		placingSince.current = 0;
+
 		const total = visible.length;
 		const from = place.index + ('after' === place.side ? 1 : 0);
 		const next = Math.min(total, Math.max(0, from + step));
@@ -465,7 +475,21 @@ export default function ImageGrid({
 		if (next === total) {
 			setPlace({ index: total - 1, side: 'after' });
 			focusTile(total - 1);
-			speak(__('At the end', 'visual-portfolio'));
+
+			const last = visible[total - 1];
+			const lastPosition = positions.get(getEntryKey(last));
+
+			// A filter can hide the images after it.
+			speak(
+				lastPosition === images.length
+					? __('At the end', 'visual-portfolio')
+					: sprintf(
+							// translators: %1$s: image title, %2$d: position of the image in the gallery.
+							__('After %1$s, position %2$d', 'visual-portfolio'),
+							getImageLabel(last, lastPosition),
+							lastPosition
+						)
+			);
 			return;
 		}
 
@@ -502,7 +526,9 @@ export default function ImageGrid({
 		if (isPlacing && step) {
 			movePlace(step);
 		} else if (isPlacing && ('Enter' === key || ' ' === key)) {
-			onMove(selected, getBeforeKey(place));
+			if (!event.repeat && !isDoubleTap()) {
+				onMove(selected, getBeforeKey(place));
+			}
 		} else if (isPlacing) {
 			return;
 		} else if (step) {

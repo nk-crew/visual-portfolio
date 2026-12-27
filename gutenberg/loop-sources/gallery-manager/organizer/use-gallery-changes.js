@@ -2,7 +2,7 @@ import { speak } from '@wordpress/a11y';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { getUsedCategories } from '../prepare-images';
@@ -10,7 +10,7 @@ import { getUsedCategories } from '../prepare-images';
 function isSame(before, after) {
 	return (
 		before.length === after.length &&
-		before.every((image, index) => image === after[index])
+		before.every((item, index) => item === after[index])
 	);
 }
 
@@ -45,31 +45,27 @@ export function useGalleryChanges(clientId, isImporting) {
 	const hasRedo = useSelect((select) => select(coreStore).hasRedo(), []);
 	const [steps, setSteps] = useState({ done: 0, undone: 0 });
 
-	// Whether the next change of the gallery comes from here, and is counted.
-	const isOwn = useRef(false);
-
-	// Images an import adds make a step too, which the editor starts or
-	// continues as it sees fit.
+	// Counted the way the editor makes them, as an import adds images to this
+	// gallery or another one meanwhile, and its undo takes the steps in order.
+	// What an undo or a redo brings back is not persistent.
 	useEffect(() => {
-		const { isLastBlockChangePersistent } =
+		const { getBlocks, isLastBlockChangePersistent } =
 			registry.select(blockEditorStore);
-		const getQuery = () => getBlockAttributes(clientId)?.imagesQuery;
-		let known = getQuery();
+		// The blocks of the page do not hold those of a synced pattern.
+		const getState = () => [
+			getBlocks(),
+			getBlockAttributes(clientId)?.imagesQuery,
+		];
+		let known = getState();
 
 		return registry.subscribe(() => {
-			const query = getQuery();
+			const state = getState();
 
-			if (query === known) {
-				return;
-			}
-
-			known = query;
-
-			if (!isOwn.current && isLastBlockChangePersistent()) {
+			if (!isSame(state, known) && isLastBlockChangePersistent()) {
 				setSteps(({ done }) => ({ done: done + 1, undone: 0 }));
 			}
 
-			isOwn.current = false;
+			known = state;
 		}, blockEditorStore);
 	}, [clientId, getBlockAttributes, registry]);
 
@@ -80,7 +76,6 @@ export function useGalleryChanges(clientId, isImporting) {
 			// category, a move and a removal together. Closing the step on both
 			// sides keeps this change apart from its neighbors.
 			closeStep();
-			isOwn.current = true;
 			updateBlockAttributes(clientId, {
 				imagesQuery: {
 					...getBlockAttributes(clientId).imagesQuery,
@@ -88,7 +83,6 @@ export function useGalleryChanges(clientId, isImporting) {
 				},
 			});
 			closeStep();
-			setSteps(({ done }) => ({ done: done + 1, undone: 0 }));
 		},
 		[clientId, closeStep, getBlockAttributes, updateBlockAttributes]
 	);
@@ -121,7 +115,6 @@ export function useGalleryChanges(clientId, isImporting) {
 			return;
 		}
 
-		isOwn.current = true;
 		run();
 		speak(
 			by < 0

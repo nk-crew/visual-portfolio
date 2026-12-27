@@ -1118,9 +1118,12 @@ sight. The selection gets and loses a category without touching the others an
 image has, moves together in gallery order, by dragging or to a place chosen on
 the grid, and leaves the gallery with the attachments kept. Every change writes
 `imagesQuery.images` and `imagesQuery.categories` at once and is one step of the
-editor's undo. Undo in the window stops at the state it was opened in. The images
-are read from the block at the moment of the change, so uploads of an import that
-land meanwhile stay.
+editor's undo. Undo in the window stops at the state it was opened in, and waits
+for the end of an import, in any loop of the page: the queue places the images in
+batches, and an undo between two of them would lose one. The images are read from
+the block at the moment of the change, so uploads that land meanwhile stay. The
+filter items and the page count, which the editor asks the server for after a
+change, are kept out of its undo history.
 
 Per-image fields in the gallery manager are added through the
 `VP.LoopImageSettings` slot. The formats its Format list offers come from the

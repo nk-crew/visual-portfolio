@@ -33,7 +33,6 @@ import {
 	useDropImport,
 	useGalleryImport,
 } from '../gallery-import';
-import { isActive } from '../gallery-import/queue';
 import GalleryImage from './gallery-image';
 import ImageSettingsModal from './image-settings-modal';
 import GalleryOrganizer from './organizer';
@@ -249,7 +248,6 @@ export default function GalleryManager({ images, onChange, clientId }) {
 			key="organizer"
 			clientId={clientId}
 			previewUrls={previewUrls}
-			isImporting={isActive(galleryImport.state)}
 			onClose={() => setIsOrganizing(false)}
 		/>
 	) : null;

@@ -53,7 +53,11 @@ export default function Categories({ images, selected, memory, onChange }) {
 		.split(',')
 		.map((name) => name.trim())
 		.filter(Boolean)
-		.map((name) => names.find((item) => isSameName(item, name)) || name)
+		.map((name) =>
+			names.includes(name)
+				? name
+				: names.find((item) => isSameName(item, name)) || name
+		)
 		.filter(
 			(name, index, list) =>
 				index === list.findIndex((item) => isSameName(item, name))

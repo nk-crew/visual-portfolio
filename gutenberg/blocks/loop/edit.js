@@ -173,8 +173,11 @@ function useMaxPages({ attributes, setAttributes }) {
 					}
 
 					// The page counts its pages itself, so bringing the preview
-					// up to date does not mark the post edited.
-					__unstableMarkNextChangeAsNotPersistent();
+					// up to date does not mark the post edited, and is not a
+					// change to undo or one that ends what can be redone.
+					__unstableMarkNextChangeAsNotPersistent({
+						history: 'ignore',
+					});
 					setAttributes({
 						baseQuery: {
 							...baseQueryRef.current,

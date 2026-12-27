@@ -14,6 +14,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
@@ -24,6 +25,10 @@ import {
 } from '@wordpress/icons';
 import classnames from 'classnames/dedupe';
 
+import {
+	isImporting as getIsImporting,
+	subscribe,
+} from '../../gallery-import/queue';
 import { ORDER_BY_OPTIONS } from '../order-by-options';
 import Categories from './categories';
 import {
@@ -181,16 +186,12 @@ function OrderNotice({ orderBy, order, onChange }) {
  * @param {Object}   props             - component props.
  * @param {string}   props.clientId    - loop client id.
  * @param {Object}   props.previewUrls - image key to thumbnail URL.
- * @param {boolean}  props.isImporting - whether an import adds images right now.
  * @param {Function} props.onClose     - called to close the window.
  * @return {Element} component.
  */
-export default function GalleryOrganizer({
-	clientId,
-	previewUrls,
-	isImporting,
-	onClose,
-}) {
+export default function GalleryOrganizer({ clientId, previewUrls, onClose }) {
+	// The editor has one undo for the whole page, and so for all its imports.
+	const isImporting = useSyncExternalStore(subscribe, getIsImporting);
 	const { imagesQuery, change, changeImages, ...history } = useGalleryChanges(
 		clientId,
 		isImporting

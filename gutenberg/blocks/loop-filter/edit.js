@@ -330,6 +330,12 @@ export default function BlockEdit({
 
 		let cancelled = false;
 
+		// An undo brings back the items of the query before, so a redo right
+		// after it, which cancels this request, has to ask for them again.
+		if (!isOpening) {
+			syncedQueryRef.current = '';
+		}
+
 		if (!currentBlocks.length) {
 			setIsLoading(true);
 		}
