@@ -32,7 +32,9 @@ export function usePreviewUrls(images) {
 					(image) =>
 						image.id && !image.imgThumbnailUrl && !image.imgUrl
 				)
-				.map((image) => image.id),
+				.map((image) => image.id)
+				// A gallery in another order needs no new request.
+				.sort((a, b) => a - b),
 		[images]
 	);
 

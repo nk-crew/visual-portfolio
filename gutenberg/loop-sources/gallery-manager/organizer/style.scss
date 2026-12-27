@@ -1,0 +1,348 @@
+$accent: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+$border: 1px solid var(--wp-components-color-gray-300, #ddd);
+$muted: var(--wp-components-color-gray-700, #757575);
+
+.vpf-gallery-organizer {
+	// The toolbar and the panel stay in place, only the images scroll.
+	.components-modal__content {
+		display: flex;
+		padding: 0;
+		margin-top: 64px;
+		margin-bottom: 0;
+		overflow: hidden;
+
+		> :not(.components-modal__header) {
+			display: flex;
+			flex: 1;
+			min-width: 0;
+			min-height: 0;
+		}
+	}
+}
+
+.vpf-gallery-organizer__main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.vpf-gallery-organizer__toolbar {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	box-sizing: border-box;
+	// As high without the filter, which goes with the last category.
+	min-height: 57px;
+	padding: 8px 24px;
+	border-bottom: $border;
+}
+
+.vpf-gallery-organizer__select-all {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.vpf-gallery-organizer__filter {
+	width: 220px;
+}
+
+.vpf-gallery-organizer__scroll {
+	flex: 1;
+	min-height: 0;
+	padding: 20px 24px;
+	overflow-y: auto;
+}
+
+.vpf-gallery-organizer__notice.components-notice {
+	margin: 0 0 16px;
+}
+
+.vpf-gallery-organizer__grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(120px, 30%), 1fr));
+	gap: 12px;
+	user-select: none;
+}
+
+.vpf-gallery-organizer__tile {
+	position: relative;
+	aspect-ratio: 1;
+	cursor: pointer;
+	background-color: rgba(0, 0, 0, 0.1);
+	border-radius: 5px;
+	-webkit-touch-callout: none;
+	// Room for the focus ring.
+	scroll-margin: 8px;
+
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		box-shadow: 0 0 0 2px #fff, 0 0 0 4px $accent;
+	}
+
+	img,
+	video {
+		display: block;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		object-fit: cover;
+		border-radius: 5px;
+	}
+
+	&::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		border-radius: 5px;
+		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+	}
+
+	&[aria-selected="true"]::after {
+		background: color-mix(in srgb, #{$accent} 22%, transparent);
+		box-shadow: inset 0 0 0 3px $accent;
+	}
+
+	// The images on their way out of here.
+	.is-placing &[aria-selected="true"],
+	.is-dragging &[aria-selected="true"] {
+		opacity: 0.35;
+	}
+}
+
+// A larger target than what it draws, for a finger and for sweeping.
+.vpf-gallery-organizer__check {
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
+	z-index: 1;
+	width: 36px;
+	height: 36px;
+	padding: 6px;
+	touch-action: none;
+	cursor: pointer;
+
+	.is-placing & {
+		visibility: hidden;
+	}
+
+	> span {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 20px;
+		height: 20px;
+		background: #fff;
+		border: 1px solid #1e1e1e;
+		border-radius: 2px;
+	}
+
+	[aria-selected="true"] > & > span {
+		background: $accent;
+		border-color: $accent;
+	}
+
+	svg {
+		flex: none;
+		color: #fff;
+	}
+}
+
+.vpf-gallery-organizer__line {
+	position: absolute;
+	z-index: 2;
+	width: 4px;
+	margin-left: -2px;
+	pointer-events: none;
+	background: $accent;
+	border-radius: 2px;
+}
+
+.vpf-gallery-organizer__empty {
+	margin: 32px 0;
+	color: $muted;
+	text-align: center;
+}
+
+.vpf-gallery-organizer-drag {
+	position: relative;
+	width: 72px;
+	height: 72px;
+	cursor: grabbing;
+
+	img,
+	video {
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		width: 72px;
+		height: 72px;
+		object-fit: cover;
+		border: 2px solid #fff;
+		border-radius: 5px;
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+
+		&:nth-child(1) {
+			z-index: 3;
+		}
+
+		&:nth-child(2) {
+			z-index: 2;
+			transform: translate(5px, 5px);
+		}
+
+		&:nth-child(3) {
+			z-index: 1;
+			transform: translate(10px, 10px);
+		}
+	}
+
+	span {
+		position: absolute;
+		inset-inline-end: -8px;
+		top: -8px;
+		z-index: 4;
+		min-width: 24px;
+		padding: 0 6px;
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 24px;
+		color: #fff;
+		text-align: center;
+		background: $accent;
+		border-radius: 12px;
+	}
+}
+
+.vpf-gallery-organizer__panel {
+	flex: 0 0 300px;
+	flex-direction: column;
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 20px 24px;
+	overflow-y: auto;
+	border-inline-start: $border;
+
+	h2 {
+		margin: 0 0 12px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	> p {
+		margin: 0;
+		color: $muted;
+	}
+}
+
+.vpf-gallery-organizer__panel-toggle.components-button {
+	display: none;
+}
+
+.vpf-gallery-organizer__placing {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.vpf-gallery-organizer__categories {
+	display: grid;
+	gap: 12px;
+	margin-bottom: 28px;
+}
+
+.vpf-gallery-organizer__categories-list {
+	max-height: 300px;
+	// Room for the focus ring of the checkboxes, which the scroll would cut.
+	padding: 4px;
+	margin: -4px;
+	overflow-y: auto;
+
+	.components-checkbox-control {
+		padding: 6px 0;
+	}
+
+	.components-checkbox-control__label {
+		display: flex;
+		flex: 1;
+		gap: 8px;
+		justify-content: space-between;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+}
+
+.vpf-gallery-organizer__categories-count {
+	flex: none;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: $muted;
+}
+
+.vpf-gallery-organizer__categories-add.components-button {
+	height: auto;
+	min-height: 32px;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.vpf-gallery-organizer__move {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.vpf-gallery-organizer__remove.components-button {
+	margin-top: 28px;
+}
+
+@media (max-width: 781px) {
+	.vpf-gallery-organizer .components-modal__content > :not(.components-modal__header) {
+		flex-direction: column;
+	}
+
+	.vpf-gallery-organizer__toolbar,
+	.vpf-gallery-organizer__scroll {
+		padding-inline: 16px;
+	}
+
+	.vpf-gallery-organizer__filter {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.vpf-gallery-organizer__grid {
+		gap: 8px;
+	}
+
+	.vpf-gallery-organizer__panel {
+		flex: none;
+		max-height: 60%;
+		padding: 12px 16px;
+		border-top: $border;
+		border-inline-start: 0;
+
+		&:not(.is-open) .vpf-gallery-organizer__panel-body {
+			display: none;
+		}
+	}
+
+	.vpf-gallery-organizer__panel-toggle.components-button {
+		display: flex;
+		justify-content: space-between;
+		width: 100%;
+	}
+
+	.vpf-gallery-organizer__panel-body {
+		padding-top: 12px;
+	}
+}
