@@ -179,13 +179,18 @@ function groupBySignature(files) {
  * Whether two items of one name and size are the same file.
  *
  * An item that makes its attachment itself has no content to compare, so its
- * name and size decide.
+ * name and size decide. An item a canceled import left unread is not called a
+ * duplicate.
  *
  * @param {Object} a - item.
  * @param {Object} b - item.
  * @return {boolean} true for the same file.
  */
 function isSameFile(a, b) {
+	if (isUnread(a) || isUnread(b)) {
+		return false;
+	}
+
 	return (
 		undefined === a.checksum ||
 		undefined === b.checksum ||
@@ -232,11 +237,12 @@ async function matchFiles(ids, files) {
  * Reading every file of a large folder takes long, so only those whose name
  * and size match are read and compared.
  *
- * @param {Array} ids   - attachment ids of the gallery.
- * @param {Array} files - candidate items.
+ * @param {Array}    ids       - attachment ids of the gallery.
+ * @param {Array}    files     - candidate items.
+ * @param {Function} isStopped - whether the import was canceled meanwhile.
  * @return {Promise<Set>} the items it holds.
  */
-async function findInGallery(ids, files) {
+async function findInGallery(ids, files, isStopped) {
 	const held = new Set();
 	const named = await matchFiles(
 		ids,
@@ -255,6 +261,10 @@ async function findInGallery(ids, files) {
 	};
 
 	for (const { file } of named) {
+		if (isStopped()) {
+			return held;
+		}
+
 		if (isUnread(file)) {
 			await readChecksum(file);
 		}
@@ -457,16 +467,22 @@ function pump(clientId) {
 		return;
 	}
 
-	const inFlight = state.items.filter(
-		({ status }) => 'uploading' === status
-	).length;
+	// WordPress picks a free file name before it saves the file, so two uploads
+	// of one name at a time can end up in one file.
+	const names = state.items
+		.filter(({ status }) => 'uploading' === status)
+		.map(({ name }) => name.toLowerCase());
 
-	state.items
-		.filter(({ status }) => 'queued' === status)
-		.slice(0, Math.max(0, MAX_IN_FLIGHT - inFlight))
-		.forEach(({ key }) => {
+	for (const { key, name, status } of state.items) {
+		if (names.length >= MAX_IN_FLIGHT) {
+			break;
+		}
+
+		if ('queued' === status && !names.includes(name.toLowerCase())) {
+			names.push(name.toLowerCase());
 			run(clientId, key);
-		});
+		}
+	}
 }
 
 /**
@@ -570,7 +586,8 @@ export async function importItems(clientId, items, context) {
 	const ids = getGallery(context.registry, clientId)
 		.filter(({ id }) => id)
 		.map(({ id }) => id);
-	const held = await findInGallery(ids, candidates);
+	const isStopped = () => imports.get(clientId)?.cancels !== cancels;
+	const held = await findInGallery(ids, candidates, isStopped);
 
 	if (!imports.has(clientId)) {
 		return;
@@ -579,7 +596,7 @@ export async function importItems(clientId, items, context) {
 	const missing = candidates.filter((file) => !held.has(file));
 
 	// Another import of the same files may be queued while these are read.
-	for (;;) {
+	while (!isStopped()) {
 		const unread = [
 			...groupBySignature([...getQueued(), ...missing]).values(),
 		]
@@ -592,12 +609,14 @@ export async function importItems(clientId, items, context) {
 		}
 
 		for (const file of unread) {
-			await readChecksum(file);
+			if (!isStopped()) {
+				await readChecksum(file);
+			}
 		}
+	}
 
-		if (!imports.has(clientId)) {
-			return;
-		}
+	if (!imports.has(clientId)) {
+		return;
 	}
 
 	const known = groupBySignature(getQueued());
@@ -612,7 +631,7 @@ export async function importItems(clientId, items, context) {
 
 		return true;
 	});
-	const isCanceled = imports.get(clientId).cancels !== cancels;
+	const isCanceled = isStopped();
 	const added = [...failed, ...fresh]
 		.sort((a, b) => compare(a.path, b.path))
 		.map((item) => {

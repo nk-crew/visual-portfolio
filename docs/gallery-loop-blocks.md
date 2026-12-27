@@ -1105,7 +1105,8 @@ the indexes of `files` (`{ name, size }`) the attachments `ids` were uploaded
 from; the queue asks it before every import. A file sent with a `checksum` too,
 the CRC-32 of its content in eight hex digits, matches only the same content.
 The queue reads and compares the content of the files whose name and size match,
-so two photos called `001.jpg` are both imported. An item with `run()` and no
+so two photos called `001.jpg` are both imported. `getFile()` is called again for
+the upload and for each retry. An item with `run()` and no
 `getFile()` gives it nothing to read, and is told apart by name and size alone.
 
 Per-image fields in the gallery manager are added through the

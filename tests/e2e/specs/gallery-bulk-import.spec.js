@@ -297,7 +297,16 @@ test.describe('Gallery Loop bulk import', () => {
 		page,
 	}) => {
 		// `A` and `B` hold different photos, `C` a copy of the one in `A`.
+		const uploads = await holdUploads(page);
+
 		await pickFixture(page, editor.canvas, 'Upload folder', 'same-names');
+
+		// WordPress can save two files of one name at a time as one.
+		await expect.poll(() => uploads.pending.length).toBe(1);
+		await page.waitForTimeout(1000);
+		expect(uploads.pending).toHaveLength(1);
+
+		await uploads.release();
 		await expectGallery(editor, ['001', '001']);
 		await expect(
 			editor.canvas.locator('.vpf-gallery-import[role="status"]')
