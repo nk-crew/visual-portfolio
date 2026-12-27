@@ -470,14 +470,16 @@ class Visual_Portfolio_Gallery_Transfer {
 		$sizes = array();
 		$urls  = array();
 		$name  = '';
-		// A plugin that hands files over by itself has addresses of its own.
-		$is_plain = wp_basename( self::get_url_path( $url ) ) === wp_basename( (string) get_attached_file( $id ) );
+		// A plugin that hands files over by itself has addresses of its own, and
+		// gives those who cannot use `get_file()` one file of each attachment.
+		$attached = (string) get_attached_file( $id );
+		$is_plain = current_user_can( 'manage_options' ) || wp_basename( self::get_url_path( $url ) ) === wp_basename( $attached );
 
 		foreach ( array( 'original', 'web' ) as $size ) {
 			$path = self::get_file_path( $id, $size );
 
 			if ( $path ) {
-				$sizes[ $size ] = filesize( $path );
+				$sizes[ $size ] = filesize( $is_plain || ! is_file( $attached ) ? $path : $attached );
 				$urls[ $size ]  = $is_plain ? path_join( dirname( $url ), wp_basename( $path ) ) : $url;
 				$name           = $name ? $name : wp_basename( $path );
 			}

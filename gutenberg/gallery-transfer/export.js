@@ -49,10 +49,17 @@ async function fetchFile(item, size, signal) {
 
 	const blob = await response.blob();
 
-	// By its address a file can come optimized, or as a page that asks to log in.
-	if (
-		url ? blob.type.startsWith('text/html') : blob.size !== item.sizes[size]
-	) {
+	// By its address a file can come optimized to another format, and an error
+	// can come in its place as if nothing happened.
+	const [kind] = item.type.split('/');
+	const isFile = url
+		? blob.size > 0 &&
+			// A server names a format it does not know this way, or not at all.
+			(['', 'application/octet-stream'].includes(blob.type) ||
+				blob.type.startsWith(`${kind}/`))
+		: blob.size === item.sizes[size];
+
+	if (!isFile) {
 		throw new Error();
 	}
 

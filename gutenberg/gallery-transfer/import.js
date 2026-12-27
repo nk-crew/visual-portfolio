@@ -10,6 +10,7 @@ const EXPORT_TYPE = 'visual-portfolio/saved-layouts';
 const CONFIG = 'config.json';
 
 const MAX_IN_FLIGHT = 3;
+const STOP_TIMEOUT = 10000;
 const MAX_CONFIG_SIZE = 50 * 1024 * 1024;
 
 // The server reads files of the library from its disk to compare them.
@@ -187,11 +188,12 @@ class DamagedFileError extends Error {}
 /**
  * Upload one image of an archive with the texts it had in the media library.
  *
- * @param {Object} item  - image of the description.
- * @param {Object} entry - its file in the archive.
+ * @param {Object}      item   - image of the description.
+ * @param {Object}      entry  - its file in the archive.
+ * @param {AbortSignal} signal - gives the upload up.
  * @return {Promise<number>} attachment id.
  */
-async function uploadImage(item, entry) {
+async function uploadImage(item, entry, signal) {
 	let blob;
 
 	try {
@@ -228,6 +230,7 @@ async function uploadImage(item, entry) {
 		path: '/wp/v2/media',
 		method: 'POST',
 		body,
+		signal,
 	});
 
 	return id;
@@ -270,9 +273,9 @@ function onBeforeUnload(event) {
  * shows half of one. `state.step` goes from `reading` to `check`, or to
  * `refused` with a `reason`; `run()` takes it to `upload`, which may pause at
  * `offline`, `stopped` or `failed`, then to `create`, which may end at
- * `unfinished`, and at last to `done`. `stopping` waits for the uploads under
- * way: the site saves those files anyway, and the same archive chosen again
- * must find them.
+ * `unfinished`, and at last to `done`. `stopping` waits a little for the
+ * uploads under way: the site may save those files anyway, and the same archive
+ * chosen again must find them.
  *
  * An image is `waiting`, `uploading`, `uploaded`, `reused` when the media
  * library has it already, `blocked` when this site cannot take it, or
@@ -288,6 +291,7 @@ export function createImport(file, finish) {
 	const listeners = new Set();
 	// `crypto.randomUUID()` needs HTTPS.
 	const importId = `${Date.now()}-${Math.random()}`;
+	let controller = new AbortController();
 	let entries;
 	let state = {
 		step: 'reading',
@@ -429,14 +433,22 @@ export function createImport(file, finish) {
 	};
 
 	const upload = async (image) => {
+		const { signal } = controller;
+
 		setImage(image.id, { status: 'uploading' });
 
 		try {
-			const attachment = await uploadImage(image, entries.get(image.id));
+			const attachment = await uploadImage(
+				image,
+				entries.get(image.id),
+				signal
+			);
 
 			setImage(image.id, { status: 'uploaded', attachment });
 		} catch (error) {
-			if (isOffline(error) && !image.wasOffline) {
+			if (signal.aborted) {
+				setImage(image.id, { status: 'waiting', isUnsure: true });
+			} else if (isOffline(error) && !image.wasOffline) {
 				setImage(image.id, {
 					status: 'waiting',
 					wasOffline: true,
@@ -490,6 +502,7 @@ export function createImport(file, finish) {
 
 			if (
 				'waiting' === image.status &&
+				!image.isUnsure &&
 				!names.some((name) =>
 					isSameFile(name, image.name.toLowerCase())
 				)
@@ -501,6 +514,11 @@ export function createImport(file, finish) {
 
 		if (names.length) {
 			next.forEach(upload);
+		} else if (
+			// `run()` is asking the site about them and goes on by itself.
+			state.images.some(({ status }) => 'waiting' === status)
+		) {
+			return;
 		} else if (state.images.some(({ status }) => 'failed' === status)) {
 			set({ step: 'failed' });
 		} else {
@@ -531,12 +549,19 @@ export function createImport(file, finish) {
 			}
 		} catch {
 			// The upload itself says what is wrong.
+			for (const { id } of unsure) {
+				setImage(id, { isUnsure: false });
+			}
 		}
 	};
 
 	const run = async () => {
 		if (!['check', 'offline', 'stopped', 'failed'].includes(state.step)) {
 			return;
+		}
+
+		if (controller.signal.aborted) {
+			controller = new AbortController();
 		}
 
 		set({
@@ -566,6 +591,12 @@ export function createImport(file, finish) {
 		stop: () => {
 			set({ step: 'stopping' });
 			pump();
+			// A site that never answers must not hold the dialog.
+			setTimeout(() => {
+				if ('stopping' === state.step) {
+					controller.abort();
+				}
+			}, STOP_TIMEOUT);
 		},
 		retry: () => {
 			if ('unfinished' === state.step) {
