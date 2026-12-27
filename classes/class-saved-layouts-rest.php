@@ -522,23 +522,41 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 * @return WP_REST_Response
 	 */
 	public function export( $request ) {
-		$layouts = array();
-		$files   = array();
+		return rest_ensure_response( self::get_export_file( array_map( array( __CLASS__, 'get_export_layout' ), (array) $request['ids'] ) ) );
+	}
 
-		foreach ( (array) $request['ids'] as $id ) {
-			$post = get_post( (int) $id );
-			$meta = self::get_layout_meta( $post->ID );
+	/**
+	 * A layout the way an export file keeps it.
+	 *
+	 * @param int $id - layout id.
+	 *
+	 * @return array
+	 */
+	public static function get_export_layout( $id ) {
+		$post = get_post( (int) $id );
 
-			$layouts[] = array(
-				'title'   => $post->post_title,
-				'kind'    => Visual_Portfolio_Saved_Layouts::is_block_layout( $post ) ? 'blocks' : 'legacy',
-				'content' => $post->post_content,
-				'meta'    => $meta,
-			);
+		return array(
+			'title'   => $post->post_title,
+			'kind'    => Visual_Portfolio_Saved_Layouts::is_block_layout( $post ) ? 'blocks' : 'legacy',
+			'content' => $post->post_content,
+			'meta'    => self::get_layout_meta( $post->ID ),
+		);
+	}
 
-			$ids = self::get_block_image_ids( parse_blocks( $post->post_content ) );
+	/**
+	 * An export file with the settings of layouts, without their images.
+	 *
+	 * @param array $layouts - layouts from `get_export_layout()`.
+	 *
+	 * @return array
+	 */
+	public static function get_export_file( $layouts ) {
+		$files = array();
 
-			foreach ( self::get_meta_images( $meta['vp_images'] ?? null ) ?? array() as $image ) {
+		foreach ( $layouts as $layout ) {
+			$ids = self::get_block_image_ids( parse_blocks( $layout['content'] ) );
+
+			foreach ( self::get_meta_images( $layout['meta']['vp_images'] ?? null ) ?? array() as $image ) {
 				$ids[] = is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0;
 			}
 
@@ -547,16 +565,72 @@ class Visual_Portfolio_Saved_Layouts_REST {
 			}
 		}
 
-		return rest_ensure_response(
-			array(
-				'type'        => self::EXPORT_TYPE,
-				'version'     => self::EXPORT_VERSION,
-				'layouts'     => $layouts,
-				// The file name of every image, so the importing site keeps an
-				// image only where its attachment of that id is the same file.
-				'attachments' => (object) $files,
-			)
+		return array(
+			'type'        => self::EXPORT_TYPE,
+			'version'     => self::EXPORT_VERSION,
+			'layouts'     => $layouts,
+			// The file name of every image, so the importing site keeps an
+			// image only where its attachment of that id is the same file.
+			'attachments' => (object) $files,
 		);
+	}
+
+	/**
+	 * Images an import of a settings file leaves out on this site.
+	 *
+	 * @param array $file - export file.
+	 *
+	 * @return int
+	 */
+	public static function count_missing_images( $file ) {
+		$files   = isset( $file['attachments'] ) && is_array( $file['attachments'] ) ? $file['attachments'] : null;
+		$missing = 0;
+
+		foreach ( $file['layouts'] as $layout ) {
+			if ( is_string( $layout['content'] ?? null ) ) {
+				self::drop_missing_images( parse_blocks( $layout['content'] ), $files, $missing );
+			}
+
+			self::filter_existing_images( self::get_meta_images( $layout['meta']['vp_images'] ?? null ) ?? array(), $files, $missing );
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * Create a layout.
+	 *
+	 * @param string $title - title.
+	 * @param string $status - post status.
+	 * @param string $content - post content.
+	 * @param array  $meta - values by meta key; only layout settings are kept.
+	 *
+	 * @return int|WP_Error
+	 */
+	public static function create_layout( $title, $status, $content, $meta ) {
+		$id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
+					'post_status'  => $status,
+					'post_title'   => $title,
+					'post_content' => $content,
+				)
+			),
+			true
+		);
+
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+
+		foreach ( $meta as $key => $value ) {
+			if ( self::is_layout_meta_key( $key ) ) {
+				update_post_meta( $id, $key, wp_slash( $value ) );
+			}
+		}
+
+		return $id;
 	}
 
 	/**
@@ -614,17 +688,15 @@ class Visual_Portfolio_Saved_Layouts_REST {
 				$content = serialize_blocks( $blocks );
 			}
 
-			$id = wp_insert_post(
-				wp_slash(
-					array(
-						'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
-						'post_status'  => 'publish',
-						'post_title'   => $title,
-						'post_content' => $content,
-					)
-				),
-				true
-			);
+			// Older layouts keep their images as JSON.
+			$images = self::get_meta_images( $meta['vp_images'] ?? null );
+
+			if ( null !== $images ) {
+				$images            = self::filter_existing_images( $images, $files, $missing );
+				$meta['vp_images'] = is_string( $meta['vp_images'] ) ? wp_json_encode( $images ) : $images;
+			}
+
+			$id = self::create_layout( $title, 'publish', $content, $meta );
 
 			if ( is_wp_error( $id ) ) {
 				$failed[] = array(
@@ -632,22 +704,6 @@ class Visual_Portfolio_Saved_Layouts_REST {
 					'message' => $id->get_error_message(),
 				);
 				continue;
-			}
-
-			foreach ( $meta as $key => $value ) {
-				if ( ! self::is_layout_meta_key( $key ) ) {
-					continue;
-				}
-
-				// Older layouts keep their images as JSON.
-				$images = 'vp_images' === $key ? self::get_meta_images( $value ) : null;
-
-				if ( null !== $images ) {
-					$images = self::filter_existing_images( $images, $files, $missing );
-					$value  = is_string( $value ) ? wp_json_encode( $images ) : $images;
-				}
-
-				update_post_meta( $id, $key, wp_slash( $value ) );
 			}
 
 			$created[] = $id;
@@ -725,7 +781,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 *
 	 * @return array|null images, null when the value holds none.
 	 */
-	private static function get_meta_images( $value ) {
+	public static function get_meta_images( $value ) {
 		if ( is_string( $value ) ) {
 			$value = json_decode( $value, true );
 		}

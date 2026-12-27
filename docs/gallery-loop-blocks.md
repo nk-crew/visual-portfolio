@@ -1684,6 +1684,37 @@ the new ids in `created`, the title and the reason of each layout it could not
 create in `failed`, and counts the images left out of the created ones in
 `droppedImages`.
 
+**Moving galleries between sites.** _Export…_ in the library and in the menu of a
+Gallery Loop of images saves a ZIP with `config.json` and the images. The library
+and the first step of an empty loop import it. `gutenberg/gallery-transfer/` packs
+and unpacks the archive in the browser, so neither the upload limit nor the memory
+of the server bounds its size, and each image is uploaded through `wp/v2/media`.
+`classes/class-gallery-transfer.php` does the rest, also under
+`visual-portfolio/v1`:
+
+| Route                                      | Does                                                                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `POST gallery-transfer/export`             | Describes layouts by `ids`, or a `gallery` of the editor, with the files they need; with `images: false`, the settings file above |
+| `GET gallery-transfer/file/<id>?size=`     | The `original` file of an attachment, or a `web` copy of at most 2560px                                                           |
+| `POST gallery-transfer/matches`            | Attachments of this site that hold the same files, by name, size and CRC-32                                                       |
+| `POST gallery-transfer/prepare`            | What an import would make, and which files this site refuses; changes nothing                                                     |
+| `POST gallery-transfer/import`             | Creates the layouts, given the new attachment of each archived image                                                              |
+
+`config.json` has the type of the settings file and version 2. Its `media` lists
+the images in the order of the gallery, then the files only their settings use
+(`isExtra`), such as Pro's album and hover images. An image keeps its old
+attachment id there as a key; the import maps the key to the attachment it
+uploaded or matched and never looks the old id up. An image setting that holds an
+attachment id must be in `ID_FIELDS`, and one that holds an address in
+`URL_FIELDS`, or it arrives with the value of the old site.
+
+The layouts are created once every image is in, so a failed or stopped import
+leaves images in the Media Library and no half of a gallery, and the same archive
+chosen again goes on from there. Passwords are not written to the archive: a
+protected layout arrives as a draft, and so does a draft. On another site the
+posts, terms and authors a gallery of posts was limited to are cleared. Images
+added by URL stay where they are.
+
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who
 can edit the layout), with the theme's styles and the gallery's scripts, at

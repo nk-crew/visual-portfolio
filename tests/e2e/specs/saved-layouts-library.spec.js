@@ -336,6 +336,10 @@ test.describe('Saved Layouts library', () => {
 				),
 			},
 		]);
+		await page
+			.getByRole('dialog', { name: 'Import without 1 image?' })
+			.getByRole('button', { name: 'Import settings' })
+			.click();
 
 		await expect(
 			notices.filter({ hasText: '1 layout was not imported:' })

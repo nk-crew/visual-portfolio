@@ -1,4 +1,4 @@
-import { formatChecksum } from './checksum';
+import { formatChecksum } from './checksum.js';
 
 /**
  * Neither WordPress nor the browser lists the files of an archive, but the

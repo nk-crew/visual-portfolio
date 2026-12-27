@@ -1,0 +1,82 @@
+.vpf-transfer-modal .components-modal__header-heading {
+	overflow-wrap: anywhere;
+}
+
+.vpf-transfer-content:focus {
+	outline: none;
+}
+
+.vpf-transfer-bar {
+	width: 100%;
+	max-width: none;
+}
+
+.vpf-transfer-thumbs {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 4px;
+
+	img,
+	span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		aspect-ratio: 1;
+		overflow: hidden;
+		object-fit: cover;
+		font-size: 12px;
+		color: #757575;
+		background: #f0f0f0;
+		border-radius: 2px;
+		// Shows where a white image ends.
+		outline: 1px solid rgba(0, 0, 0, 0.1);
+		outline-offset: -1px;
+	}
+}
+
+.vpf-transfer-notes {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 12px 0;
+		margin: 0;
+		overflow-wrap: anywhere;
+		border-top: 1px solid #f0f0f0;
+	}
+
+	strong {
+		font-weight: 500;
+	}
+
+	span {
+		color: #757575;
+	}
+}
+
+.vpf-transfer-todo {
+	padding-left: 18px;
+	margin: 0;
+	list-style: disc;
+
+	li {
+		margin: 0 0 4px;
+		overflow-wrap: anywhere;
+	}
+}
+
+// The buttons stay in sight under a long list of notes.
+.vpf-transfer-footer {
+	position: sticky;
+	bottom: -32px;
+	flex-wrap: wrap;
+	padding: 24px 0 32px;
+	margin-bottom: -32px;
+	// A note that is cut off fades, so it reads as one to scroll to.
+	background: linear-gradient(transparent, #fff 24px);
+}

@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { ProTeaserPanel } from '../../components/pro-teaser';
 import { ToolsPanel, ToolsPanelItem } from '../../components/tools-panel';
+import ExportMenuItem from '../../gallery-transfer/export-menu-item';
 import { useLoopSource } from '../../loop-sources/registry';
 import SourcePicker from '../../loop-sources/source-picker';
 import {
@@ -990,6 +991,9 @@ export default function BlockEdit(props) {
 					setAttributes={setAttributes}
 					clientId={clientId}
 				/>
+			)}
+			{props.isSelected && (
+				<ExportMenuItem clientId={clientId} attributes={attributes} />
 			)}
 			{/* Core shows a section only the `other` group of its toolbar,
 			    leaving out even the width; the gallery keeps that one. */}

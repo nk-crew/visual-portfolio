@@ -12,43 +12,11 @@ import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { backup, copy, download, pencil, trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { addQueryArgs } from '@wordpress/url';
 
 import useSavedLayoutUsage from '../../../../gutenberg/utils/use-saved-layout-usage';
 import { getTitle } from './fields';
 
 export const POST_TYPE = 'vp_lists';
-
-/**
- * Save an export file.
- *
- * @param {Object[]} items - layouts.
- */
-async function exportLayouts(items) {
-	const file = await apiFetch({
-		path: addQueryArgs('/visual-portfolio/v1/saved-layouts/export', {
-			ids: items.map((item) => item.id),
-		}),
-	});
-	const name =
-		items.length === 1
-			? getTitle(items[0])
-					.toLowerCase()
-					.replace(/[^a-z0-9]+/g, '-')
-					.replace(/(^-|-$)/g, '') || 'saved-layout'
-			: 'saved-layouts';
-	const url = URL.createObjectURL(
-		new Blob([JSON.stringify(file, null, '\t')], {
-			type: 'application/json',
-		})
-	);
-	const link = document.createElement('a');
-
-	link.href = url;
-	link.download = `${name}.json`;
-	link.click();
-	URL.revokeObjectURL(url);
-}
 
 /**
  * Pages a layout is used on, as the delete dialogs list them.
@@ -279,6 +247,7 @@ function DeleteModal({ items, closeModal, onActionPerformed, final }) {
  * @param {Function} options.notify     - show a snackbar.
  * @param {Function} options.notifyError - show an error snackbar.
  * @param {Function} options.restore    - restore a layout from the trash.
+ * @param {Function} options.onExport   - export layouts.
  * @return {Object[]} actions.
  */
 export function getActions({
@@ -287,6 +256,7 @@ export function getActions({
 	notify,
 	notifyError,
 	restore,
+	onExport,
 }) {
 	if (isTrash) {
 		return [
@@ -384,16 +354,10 @@ export function getActions({
 		},
 		{
 			id: 'export',
-			label: __('Export as JSON', 'visual-portfolio'),
+			label: __('Export…', 'visual-portfolio'),
 			icon: download,
 			supportsBulk: true,
-			callback: async (items) => {
-				try {
-					await exportLayouts(items);
-				} catch (error) {
-					notifyError(error.message);
-				}
-			},
+			callback: onExport,
 		},
 		{
 			id: 'trash',

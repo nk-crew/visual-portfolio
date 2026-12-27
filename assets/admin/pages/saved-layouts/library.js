@@ -8,6 +8,7 @@ import {
 	__experimentalHStack as HStack,
 	MenuGroup,
 	MenuItem,
+	Modal,
 	SnackbarList,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
@@ -27,6 +28,13 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDown, upload } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 
+import ExportDialog from '../../../../gutenberg/gallery-transfer/export-dialog';
+import {
+	createLayouts,
+	isZipFile,
+	prepareImport,
+} from '../../../../gutenberg/gallery-transfer/import';
+import ImportDialog from '../../../../gutenberg/gallery-transfer/import-dialog';
 import { Page, PageSections } from '../components/page';
 import { getActions, POST_TYPE } from './actions';
 import { fields, getTitle } from './fields';
@@ -181,7 +189,35 @@ function AddNewButton() {
 }
 
 /**
+ * How many images settings files lose on this site, for a warning before the
+ * import. A file that cannot be read counts none: the import says why.
+ *
+ * @param {File[]} files - files with settings only.
+ * @return {Promise<number>} number of images.
+ */
+async function countMissingImages(files) {
+	const counts = await Promise.all(
+		files.map(async (file) => {
+			try {
+				const { dropped } = await prepareImport(
+					JSON.parse(await file.text())
+				);
+
+				return dropped || 0;
+			} catch {
+				return 0;
+			}
+		})
+	);
+
+	return counts.reduce((sum, count) => sum + count, 0);
+}
+
+/**
  * Import button that reads export files.
+ *
+ * Archives with images open a dialog, one after another. Files with settings
+ * only are imported at once, after a question when their images are not here.
  *
  * @param {Object}   props          - component props.
  * @param {Function} props.onImport - called after the files are imported.
@@ -191,18 +227,36 @@ function ImportButton({ onImport }) {
 	const input = useRef();
 	const isSmall = useViewportMatch('medium', '<');
 	const [isBusy, setIsBusy] = useState(false);
+	const [archives, setArchives] = useState([]);
+	const [question, setQuestion] = useState(null);
 	const { createSuccessNotice, createErrorNotice, removeNotice } =
 		useDispatch(noticesStore);
 
 	const onChange = async (event) => {
 		const files = [...event.target.files];
+		const settings = files.filter((file) => !isZipFile(file));
 
 		event.target.value = '';
+		setArchives(files.filter(isZipFile));
 
-		if (!files.length) {
+		if (!settings.length) {
 			return;
 		}
 
+		setIsBusy(true);
+
+		const missing = await countMissingImages(settings);
+
+		if (missing) {
+			setIsBusy(false);
+			setQuestion({ files: settings, missing });
+		} else {
+			importSettings(settings);
+		}
+	};
+
+	const importSettings = async (files) => {
+		setQuestion(null);
 		setIsBusy(true);
 		removeNotice(IMPORT_REPORT_ID);
 
@@ -321,11 +375,68 @@ function ImportButton({ onImport }) {
 			<input
 				ref={input}
 				type="file"
-				accept=".json,application/json"
+				accept=".zip,.json,application/zip,application/json"
 				multiple
 				hidden
 				onChange={onChange}
 			/>
+			{question && (
+				<Modal
+					title={sprintf(
+						// translators: %d - number of images.
+						_n(
+							'Import without %d image?',
+							'Import without %d images?',
+							question.missing,
+							'visual-portfolio'
+						),
+						question.missing
+					)}
+					size="medium"
+					onRequestClose={() => setQuestion(null)}
+				>
+					<VStack spacing={6}>
+						<Text>
+							{_n(
+								'The file has settings only, and this image is not on this site. To bring it, export the layout with images on the original site.',
+								'The file has settings only, and these images are not on this site. To bring them, export the layout with images on the original site.',
+								question.missing,
+								'visual-portfolio'
+							)}
+						</Text>
+						<HStack justify="flex-end">
+							<Button
+								__next40pxDefaultSize
+								variant="tertiary"
+								onClick={() => setQuestion(null)}
+							>
+								{__('Cancel', 'visual-portfolio')}
+							</Button>
+							<Button
+								__next40pxDefaultSize
+								variant="primary"
+								onClick={() => importSettings(question.files)}
+							>
+								{__('Import settings', 'visual-portfolio')}
+							</Button>
+						</HStack>
+					</VStack>
+				</Modal>
+			)}
+			{!question && !isBusy && archives.length > 0 && (
+				<ImportDialog
+					key={archives.length}
+					file={archives[0]}
+					finish={async (...args) => {
+						const result = await createLayouts(...args);
+
+						onImport();
+
+						return result;
+					}}
+					onClose={() => setArchives(archives.slice(1))}
+				/>
+			)}
 		</>
 	);
 }
@@ -441,6 +552,7 @@ function SavedLayoutsLibrary() {
 	const bulkSlot = useBulkSlot();
 	const [view, setView] = useStoredView();
 	const [selection, setSelection] = useState([]);
+	const [exported, setExported] = useState(null);
 	const { invalidateResolutionForStoreSelector } = useDispatch(coreStore);
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch(noticesStore);
@@ -476,6 +588,7 @@ function SavedLayoutsLibrary() {
 				path: `/visual-portfolio/v1/saved-layouts/${item.id}/restore`,
 				method: 'POST',
 			}),
+		onExport: setExported,
 	});
 
 	const { data, paginationInfo } = useMemo(
@@ -570,6 +683,24 @@ function SavedLayoutsLibrary() {
 					<DataViews.Layout />
 					<DataViews.Footer />
 				</DataViews>
+			)}
+			{exported && (
+				<ExportDialog
+					source={{ ids: exported.map(({ id }) => id) }}
+					titles={exported.map(getTitle)}
+					onDone={(name) => {
+						setExported(null);
+						createSuccessNotice(
+							sprintf(
+								// translators: %s - file name.
+								__('%s saved.', 'visual-portfolio'),
+								name
+							),
+							{ type: 'snackbar' }
+						);
+					}}
+					onClose={() => setExported(null)}
+				/>
 			)}
 			<Snackbars />
 		</Page>

@@ -20,6 +20,7 @@ import { chevronDown, gallery } from '@wordpress/icons';
  * Internal dependencies
  */
 import { getProUrl } from '../../components/pro-teaser';
+import useArchiveImport from '../../gallery-transfer/use-archive-import';
 import AddImages from '../../loop-sources/add-images';
 import {
 	ImportProgress,
@@ -187,7 +188,10 @@ export function SourceStart({
 	const registry = useRegistry();
 	const sources = useSources(attributes.queryType);
 	const hasImagesSource = sources.some(({ name }) => 'images' === name);
-	const galleryImport = useGalleryImport(clientId);
+	const { galleryImport, dialog } = useArchiveImport(
+		clientId,
+		useGalleryImport(clientId)
+	);
 	const { canUpload } = galleryImport;
 	const canDropImages = canUpload && hasImagesSource && !proSource;
 	const drop = useDropImport(galleryImport);
@@ -390,6 +394,7 @@ export function SourceStart({
 				{card}
 				<ImportProgress galleryImport={galleryImport} />
 			</div>
+			{dialog}
 		</div>
 	);
 }
