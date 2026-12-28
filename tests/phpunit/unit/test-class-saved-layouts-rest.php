@@ -395,7 +395,7 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 			// Its settings from before it became a Gallery Loop no longer apply.
 			$create( 'Converted', array( 'rightClick' => true ), $meta ),
 			$create( 'Legacy open', null, array( 'vp_password_protection' => 'false' ) + $meta ),
-			// Nobody typed a password, so the export takes none away.
+			// An imported draft exported again before its password is set.
 			$create( 'Loop without a password', array( 'password' => true ) ),
 			$create( 'Legacy without a password', null, array( 'vp_password_protection' => true ) ),
 		);
@@ -423,8 +423,8 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 
 		$result = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
 
-		$this->assertSame( array( 'draft', 'draft', 'publish', 'publish', 'publish', 'publish', 'draft', 'draft' ), array_map( 'get_post_status', $result['created'] ) );
-		$this->assertSame( 4, $result['withoutPassword'] );
+		$this->assertSame( array( 'draft', 'draft', 'publish', 'publish', 'draft', 'draft', 'draft', 'draft' ), array_map( 'get_post_status', $result['created'] ) );
+		$this->assertSame( 6, $result['withoutPassword'] );
 
 		$loop = Visual_Portfolio_Saved_Layouts::find_block( parse_blocks( get_post( $result['created'][0] )->post_content ), 'visual-portfolio/loop' );
 		unset( $locked['passwordText'] );
