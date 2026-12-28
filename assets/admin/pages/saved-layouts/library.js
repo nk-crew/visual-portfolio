@@ -208,6 +208,7 @@ function ImportButton({ onImport }) {
 
 		let created = 0;
 		let dropped = 0;
+		let withoutPassword = 0;
 		const failed = [];
 
 		for (const file of files) {
@@ -220,6 +221,7 @@ function ImportButton({ onImport }) {
 
 				created += result.created.length;
 				dropped += result.droppedImages;
+				withoutPassword += result.withoutPassword;
 				failed.push(
 					...result.failed.map(({ title, message }) =>
 						sprintf(
@@ -294,6 +296,18 @@ function ImportButton({ onImport }) {
 									'visual-portfolio'
 								),
 								dropped
+							)
+						: '',
+					withoutPassword
+						? sprintf(
+								// translators: %d - number of layouts.
+								_n(
+									'%d layout is a draft: set its password, then publish it.',
+									'%d layouts are drafts: set their passwords, then publish them.',
+									withoutPassword,
+									'visual-portfolio'
+								),
+								withoutPassword
 							)
 						: '',
 				]

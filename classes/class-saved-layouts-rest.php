@@ -28,9 +28,13 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	const EXPORT_TYPE = 'visual-portfolio/saved-layouts';
 
 	/**
-	 * Version of the exported file format.
+	 * Newest version of the exported file format.
+	 *
+	 * Version 2 has a layout marked with `needsPassword`. Plugins that know
+	 * version 1 alone would publish its gallery without a password, so they
+	 * have to refuse the file. Any other file stays at version 1.
 	 */
-	const EXPORT_VERSION = 1;
+	const EXPORT_VERSION = 2;
 
 	/**
 	 * Usage counts of the layouts in the current response, keyed by id.
@@ -517,6 +521,11 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	/**
 	 * The file an export downloads.
 	 *
+	 * Gallery passwords stay out of it, since they would let anyone who gets
+	 * the file into the galleries they lock. A layout with password protection
+	 * turned on is marked with `needsPassword`, also when its password is empty:
+	 * it may come from another export.
+	 *
 	 * @param WP_REST_Request $request - request.
 	 *
 	 * @return WP_REST_Response
@@ -524,19 +533,38 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	public function export( $request ) {
 		$layouts = array();
 		$files   = array();
+		$version = 1;
 
 		foreach ( (array) $request['ids'] as $id ) {
-			$post = get_post( (int) $id );
-			$meta = self::get_layout_meta( $post->ID );
+			$post           = get_post( (int) $id );
+			$is_blocks      = Visual_Portfolio_Saved_Layouts::is_block_layout( $post );
+			$meta           = self::get_layout_meta( $post->ID );
+			$blocks         = parse_blocks( $post->post_content );
+			$safe           = $blocks;
+			$needs_password = self::remove_block_passwords( $safe );
 
-			$layouts[] = array(
+			// A layout with a Gallery Loop does not use the meta it may still have.
+			if ( ! $is_blocks && self::is_checked( $meta['vp_password_protection'] ?? false ) ) {
+				$needs_password = true;
+			}
+
+			unset( $meta['vp_password_protection_password'] );
+
+			$layout = array(
 				'title'   => $post->post_title,
-				'kind'    => Visual_Portfolio_Saved_Layouts::is_block_layout( $post ) ? 'blocks' : 'legacy',
-				'content' => $post->post_content,
+				'kind'    => $is_blocks ? 'blocks' : 'legacy',
+				'content' => $safe === $blocks ? $post->post_content : serialize_blocks( $safe ),
 				'meta'    => $meta,
 			);
 
-			$ids = self::get_block_image_ids( parse_blocks( $post->post_content ) );
+			if ( $needs_password ) {
+				$layout['needsPassword'] = true;
+				$version                 = self::EXPORT_VERSION;
+			}
+
+			$layouts[] = $layout;
+
+			$ids = self::get_block_image_ids( $blocks );
 
 			foreach ( self::get_meta_images( $meta['vp_images'] ?? null ) ?? array() as $image ) {
 				$ids[] = is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0;
@@ -550,7 +578,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		return rest_ensure_response(
 			array(
 				'type'        => self::EXPORT_TYPE,
-				'version'     => self::EXPORT_VERSION,
+				'version'     => $version,
 				'layouts'     => $layouts,
 				// The file name of every image, so the importing site keeps an
 				// image only where its attachment of that id is the same file.
@@ -569,6 +597,9 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 *
 	 * A layout that cannot be created does not stop the others: the response
 	 * lists it under `failed`, with its title and the reason.
+	 *
+	 * A layout marked with `needsPassword` could open to everyone, so it
+	 * becomes a draft, counted in `withoutPassword`.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
@@ -592,6 +623,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		$created = array();
 		$failed  = array();
 		$dropped = 0;
+		$locked  = 0;
 		$files   = isset( $file['attachments'] ) && is_array( $file['attachments'] ) ? $file['attachments'] : null;
 
 		foreach ( $file['layouts'] as $layout ) {
@@ -618,7 +650,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 				wp_slash(
 					array(
 						'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
-						'post_status'  => 'publish',
+						'post_status'  => empty( $layout['needsPassword'] ) ? 'publish' : 'draft',
 						'post_title'   => $title,
 						'post_content' => $content,
 					)
@@ -652,15 +684,58 @@ class Visual_Portfolio_Saved_Layouts_REST {
 
 			$created[] = $id;
 			$dropped  += $missing;
+			$locked   += empty( $layout['needsPassword'] ) ? 0 : 1;
 		}
 
 		return rest_ensure_response(
 			array(
-				'created'       => $created,
-				'failed'        => $failed,
-				'droppedImages' => $dropped,
+				'created'         => $created,
+				'failed'          => $failed,
+				'droppedImages'   => $dropped,
+				'withoutPassword' => $locked,
 			)
 		);
+	}
+
+	/**
+	 * Take the passwords of Gallery Loops and classic blocks out of the blocks.
+	 *
+	 * @param array $blocks - parsed blocks, changed in place.
+	 *
+	 * @return bool whether one of the galleries has password protection turned on.
+	 */
+	private static function remove_block_passwords( &$blocks ) {
+		$needs_password = false;
+
+		foreach ( $blocks as &$block ) {
+			if ( 'visual-portfolio/loop' === $block['blockName'] ) {
+				$needs_password = $needs_password || ! empty( $block['attrs']['sourceQuery']['protection']['password'] );
+
+				if ( isset( $block['attrs']['sourceQuery']['protection']['passwordText'] ) ) {
+					unset( $block['attrs']['sourceQuery']['protection']['passwordText'] );
+				}
+			} elseif ( 'visual-portfolio/block' === $block['blockName'] ) {
+				$needs_password = $needs_password || self::is_checked( $block['attrs']['password_protection'] ?? false );
+
+				unset( $block['attrs']['password_protection_password'] );
+			}
+
+			$needs_password = self::remove_block_passwords( $block['innerBlocks'] ) || $needs_password;
+		}
+
+		return $needs_password;
+	}
+
+	/**
+	 * Whether a checkbox of a classic gallery is on. Older layouts keep an
+	 * unchecked one as the text "false".
+	 *
+	 * @param mixed $value - setting.
+	 *
+	 * @return bool
+	 */
+	private static function is_checked( $value ) {
+		return ! empty( $value ) && 'false' !== $value;
 	}
 
 	/**
