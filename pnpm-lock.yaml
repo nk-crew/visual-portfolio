@@ -215,8 +215,8 @@ importers:
         specifier: ^0.0.11
         version: 0.0.11(react@19.3.1)
       '@reuse-sh/lightbox':
-        specifier: 0.4.10
-        version: 0.4.10(react@19.3.1)
+        specifier: 0.4.16
+        version: 0.4.16(react@19.3.1)
       '@wordpress/base-styles':
         specifier: ^15.3.1
         version: 15.3.1
@@ -2219,16 +2219,8 @@ packages:
       react:
         optional: true
 
-  '@reuse-sh/lightbox@0.4.10':
-    resolution: {integrity: sha512-lrKkwLbGTALayx6U+EoQiL6OgPHyTf52hXv6GponvjvM5M97cXzinK5G+QvJUAS6IS0y2IkA20vimNaY/nkOMw==}
-    peerDependencies:
-      react: '>=19'
-    peerDependenciesMeta:
-      react:
-        optional: true
-
-  '@reuse-sh/loaders@0.0.5':
-    resolution: {integrity: sha512-o+agZSUmlFJTipJQafUDRwRqAti6WDYmJXKOjpv3/Bxdey/cJ3kzpe+0k4u+sDT2ZJY8X81Z+T5ektUKu2HSww==}
+  '@reuse-sh/lightbox@0.4.16':
+    resolution: {integrity: sha512-fLbJhUDE2pgG3FBBYs9sXyqn3YiED2Kx8bYRn8thqW9jkQSG0ptzEUFcwqetFPYTUcqso5MK1ZH0QRyIVIN1jA==}
     peerDependencies:
       react: '>=19'
     peerDependenciesMeta:
@@ -10336,14 +10328,9 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@reuse-sh/lightbox@0.4.10(react@19.3.1)':
+  '@reuse-sh/lightbox@0.4.16(react@19.3.1)':
     dependencies:
       '@reuse-sh/carousel': 0.2.6(react@19.3.1)
-      '@reuse-sh/loaders': 0.0.5(react@19.3.1)
-    optionalDependencies:
-      react: 19.3.1
-
-  '@reuse-sh/loaders@0.0.5(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
