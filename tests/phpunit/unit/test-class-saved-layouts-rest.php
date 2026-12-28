@@ -394,7 +394,10 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 			$create( 'Legacy', null, $meta ),
 			// Its settings from before it became a Gallery Loop no longer apply.
 			$create( 'Converted', array( 'rightClick' => true ), $meta ),
-			$create( 'Legacy open', null, array( 'vp_password_protection' => false ) + $meta ),
+			$create( 'Legacy open', null, array( 'vp_password_protection' => 'false' ) + $meta ),
+			// Nobody typed a password, so the export takes none away.
+			$create( 'Loop without a password', array( 'password' => true ) ),
+			$create( 'Legacy without a password', null, array( 'vp_password_protection' => true ) ),
 		);
 
 		// The first gallery is open, the second one is locked.
@@ -404,15 +407,24 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 				'post_content' => wp_slash( $this->layout_content( 999998 ) . get_post( $ids[0] )->post_content ),
 			)
 		);
+		$ids[] = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_content' => wp_slash( '<!-- wp:visual-portfolio/block {"password_protection":true,"password_protection_password":"open-sesame"} /-->' ),
+			)
+		);
 
 		$json = wp_json_encode( $this->request( 'GET', '/visual-portfolio/v1/saved-layouts/export', array( 'ids' => $ids ) )->get_data() );
+		$file = json_decode( $json, true );
 
 		$this->assertStringNotContainsString( 'open-sesame', $json );
+		// Versions that would publish these galleries open refuse the file.
+		$this->assertSame( 2, $file['version'] );
 
-		$result = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => json_decode( $json, true ) ) )->get_data();
+		$result = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
 
-		$this->assertSame( array( 'draft', 'draft', 'publish', 'publish', 'draft' ), array_map( 'get_post_status', $result['created'] ) );
-		$this->assertSame( 3, $result['withoutPassword'] );
+		$this->assertSame( array( 'draft', 'draft', 'publish', 'publish', 'publish', 'publish', 'draft', 'draft' ), array_map( 'get_post_status', $result['created'] ) );
+		$this->assertSame( 4, $result['withoutPassword'] );
 
 		$loop = Visual_Portfolio_Saved_Layouts::find_block( parse_blocks( get_post( $result['created'][0] )->post_content ), 'visual-portfolio/loop' );
 		unset( $locked['passwordText'] );
@@ -420,6 +432,25 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 		$this->assertSame( $locked, $loop['attrs']['sourceQuery']['protection'] );
 		$this->assertSame( '7', get_post_meta( $result['created'][1], 'vp_items_count', true ) );
 		$this->assertSame( 'open-sesame', get_post_meta( $ids[1], 'vp_password_protection_password', true ) );
+	}
+
+	/**
+	 * A layout without a gallery password keeps its content, settings of other
+	 * blocks included, in a file that earlier versions read.
+	 */
+	public function test_export_without_a_password_is_unchanged() {
+		$content = $this->layout_content( 999998 ) . '<!-- wp:acme/form {"passwordText":"Your password"} /-->';
+		$layout  = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_content' => wp_slash( $content ),
+			)
+		);
+		$file    = $this->request( 'GET', '/visual-portfolio/v1/saved-layouts/export', array( 'ids' => array( $layout ) ) )->get_data();
+
+		$this->assertSame( 1, $file['version'] );
+		$this->assertSame( get_post( $layout )->post_content, $file['layouts'][0]['content'] );
+		$this->assertStringContainsString( 'Your password', $file['layouts'][0]['content'] );
 	}
 
 	/**
