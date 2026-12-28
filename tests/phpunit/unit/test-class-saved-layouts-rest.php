@@ -359,6 +359,100 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A gallery's password stays out of the file, and a gallery that arrives
+	 * without it is a draft, since nothing would keep visitors out of it.
+	 */
+	public function test_export_leaves_passwords_out() {
+		$create = static function ( $title, $protection, $meta = array() ) {
+			$attrs = array(
+				'queryType'   => 'images',
+				'sourceQuery' => array( 'protection' => $protection ),
+			);
+
+			return self::factory()->post->create(
+				array(
+					'post_type'    => 'vp_lists',
+					'post_title'   => $title,
+					'post_content' => null === $protection ? '' : wp_slash( '<!-- wp:group --><div class="wp-block-group"><!-- wp:visual-portfolio/loop ' . serialize_block_attributes( $attrs ) . ' --><div></div><!-- /wp:visual-portfolio/loop --></div><!-- /wp:group -->' ),
+					'meta_input'   => $meta,
+				)
+			);
+		};
+		$locked = array(
+			'password'            => true,
+			'passwordText'        => 'open-sesame',
+			'passwordDescription' => 'Ask us',
+			'rightClick'          => true,
+		);
+		$meta   = array(
+			'vp_password_protection'          => true,
+			'vp_password_protection_password' => 'open-sesame',
+			'vp_items_count'                  => 7,
+		);
+		$ids    = array(
+			$create( 'Loop', $locked ),
+			$create( 'Legacy', null, $meta ),
+			// Its settings from before it became a Gallery Loop no longer apply.
+			$create( 'Converted', array( 'rightClick' => true ), $meta ),
+			$create( 'Legacy open', null, array( 'vp_password_protection' => false ) + $meta ),
+		);
+
+		// The first gallery is open, the second one is locked.
+		$ids[] = self::factory()->post->create(
+			array(
+				'post_type'    => 'vp_lists',
+				'post_content' => wp_slash( $this->layout_content( 999998 ) . get_post( $ids[0] )->post_content ),
+			)
+		);
+
+		$json = wp_json_encode( $this->request( 'GET', '/visual-portfolio/v1/saved-layouts/export', array( 'ids' => $ids ) )->get_data() );
+
+		$this->assertStringNotContainsString( 'open-sesame', $json );
+
+		$result = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => json_decode( $json, true ) ) )->get_data();
+
+		$this->assertSame( array( 'draft', 'draft', 'publish', 'publish', 'draft' ), array_map( 'get_post_status', $result['created'] ) );
+		$this->assertSame( 3, $result['withoutPassword'] );
+
+		$loop = Visual_Portfolio_Saved_Layouts::find_block( parse_blocks( get_post( $result['created'][0] )->post_content ), 'visual-portfolio/loop' );
+		unset( $locked['passwordText'] );
+
+		$this->assertSame( $locked, $loop['attrs']['sourceQuery']['protection'] );
+		$this->assertSame( '7', get_post_meta( $result['created'][1], 'vp_items_count', true ) );
+		$this->assertSame( 'open-sesame', get_post_meta( $ids[1], 'vp_password_protection_password', true ) );
+	}
+
+	/**
+	 * A file exported while passwords were still in it keeps its galleries locked.
+	 */
+	public function test_import_keeps_the_password_of_an_older_file() {
+		$file = array(
+			'type'    => 'visual-portfolio/saved-layouts',
+			'version' => 1,
+			'layouts' => array(
+				array(
+					'title'   => 'Loop',
+					'content' => '<!-- wp:visual-portfolio/loop {"sourceQuery":{"protection":{"password":true,"passwordText":"open-sesame"}}} /-->',
+				),
+				array(
+					'title' => 'Legacy',
+					'meta'  => array(
+						'vp_password_protection'          => true,
+						'vp_password_protection_password' => 'open-sesame',
+					),
+				),
+			),
+		);
+
+		$result = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/import', array( 'file' => $file ) )->get_data();
+
+		$this->assertSame( array( 'publish', 'publish' ), array_map( 'get_post_status', $result['created'] ) );
+		$this->assertSame( 0, $result['withoutPassword'] );
+		$this->assertStringContainsString( 'open-sesame', get_post( $result['created'][0] )->post_content );
+		$this->assertSame( 'open-sesame', get_post_meta( $result['created'][1], 'vp_password_protection_password', true ) );
+	}
+
+	/**
 	 * A file of another kind is refused.
 	 */
 	public function test_import_refuses_other_files() {

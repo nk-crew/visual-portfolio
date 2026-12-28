@@ -33,6 +33,12 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	const EXPORT_VERSION = 1;
 
 	/**
+	 * Settings that hold the password of a gallery, in a Gallery Loop, a
+	 * classic block and the meta of a legacy layout.
+	 */
+	const PASSWORD_KEYS = array( 'passwordText', 'password_protection_password', 'vp_password_protection_password' );
+
+	/**
 	 * Usage counts of the layouts in the current response, keyed by id.
 	 *
 	 * @var array
@@ -517,6 +523,9 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	/**
 	 * The file an export downloads.
 	 *
+	 * Gallery passwords stay out of it, since they would let anyone who gets
+	 * the file into the galleries they lock.
+	 *
 	 * @param WP_REST_Request $request - request.
 	 *
 	 * @return WP_REST_Response
@@ -526,17 +535,19 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		$files   = array();
 
 		foreach ( (array) $request['ids'] as $id ) {
-			$post = get_post( (int) $id );
-			$meta = self::get_layout_meta( $post->ID );
+			$post   = get_post( (int) $id );
+			$meta   = self::remove_passwords( self::get_layout_meta( $post->ID ) );
+			$blocks = parse_blocks( $post->post_content );
+			$safe   = self::remove_passwords( $blocks );
 
 			$layouts[] = array(
 				'title'   => $post->post_title,
 				'kind'    => Visual_Portfolio_Saved_Layouts::is_block_layout( $post ) ? 'blocks' : 'legacy',
-				'content' => $post->post_content,
+				'content' => $safe === $blocks ? $post->post_content : serialize_blocks( $safe ),
 				'meta'    => $meta,
 			);
 
-			$ids = self::get_block_image_ids( parse_blocks( $post->post_content ) );
+			$ids = self::get_block_image_ids( $blocks );
 
 			foreach ( self::get_meta_images( $meta['vp_images'] ?? null ) ?? array() as $image ) {
 				$ids[] = is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0;
@@ -570,6 +581,9 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 * A layout that cannot be created does not stop the others: the response
 	 * lists it under `failed`, with its title and the reason.
 	 *
+	 * A gallery locked with a password the file does not hold would open to
+	 * everyone, so it becomes a draft, counted in `withoutPassword`.
+	 *
 	 * @param WP_REST_Request $request - request.
 	 *
 	 * @return WP_REST_Response|WP_Error
@@ -592,6 +606,7 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		$created = array();
 		$failed  = array();
 		$dropped = 0;
+		$locked  = 0;
 		$files   = isset( $file['attachments'] ) && is_array( $file['attachments'] ) ? $file['attachments'] : null;
 
 		foreach ( $file['layouts'] as $layout ) {
@@ -614,11 +629,16 @@ class Visual_Portfolio_Saved_Layouts_REST {
 				$content = serialize_blocks( $blocks );
 			}
 
+			// A layout with a Gallery Loop does not use the meta it may still have.
+			$lacks_password = has_block( 'visual-portfolio/loop', $content )
+				? self::lacks_password( parse_blocks( $content ) )
+				: ! empty( $meta['vp_password_protection'] ) && empty( $meta['vp_password_protection_password'] );
+
 			$id = wp_insert_post(
 				wp_slash(
 					array(
 						'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
-						'post_status'  => 'publish',
+						'post_status'  => $lacks_password ? 'draft' : 'publish',
 						'post_title'   => $title,
 						'post_content' => $content,
 					)
@@ -652,15 +672,60 @@ class Visual_Portfolio_Saved_Layouts_REST {
 
 			$created[] = $id;
 			$dropped  += $missing;
+			$locked   += $lacks_password ? 1 : 0;
 		}
 
 		return rest_ensure_response(
 			array(
-				'created'       => $created,
-				'failed'        => $failed,
-				'droppedImages' => $dropped,
+				'created'         => $created,
+				'failed'          => $failed,
+				'droppedImages'   => $dropped,
+				'withoutPassword' => $locked,
 			)
 		);
+	}
+
+	/**
+	 * Blocks or meta without the passwords of their galleries.
+	 *
+	 * @param array $data - parsed blocks, or meta of a layout.
+	 *
+	 * @return array
+	 */
+	private static function remove_passwords( $data ) {
+		foreach ( $data as $key => $value ) {
+			if ( in_array( $key, self::PASSWORD_KEYS, true ) ) {
+				unset( $data[ $key ] );
+			} elseif ( is_array( $value ) ) {
+				$data[ $key ] = self::remove_passwords( $value );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Whether a gallery among the blocks is locked with a password it lacks.
+	 *
+	 * @param array $blocks - parsed blocks.
+	 *
+	 * @return bool
+	 */
+	private static function lacks_password( $blocks ) {
+		foreach ( $blocks as $block ) {
+			$attrs      = $block['attrs'] ?? array();
+			$protection = $attrs['sourceQuery']['protection'] ?? array();
+
+			if (
+				( ! empty( $protection['password'] ) && '' === ( $protection['passwordText'] ?? '' ) )
+				|| ( ! empty( $attrs['password_protection'] ) && empty( $attrs['password_protection_password'] ) )
+				|| self::lacks_password( $block['innerBlocks'] ?? array() )
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

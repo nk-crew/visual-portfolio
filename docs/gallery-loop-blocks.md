@@ -1791,6 +1791,11 @@ the new ids in `created`, the title and the reason of each layout it could not
 create in `failed`, and counts the images left out of the created ones in
 `droppedImages`.
 
+The export file holds no gallery passwords. A gallery locked with a password the
+file lacks would open to everyone, so the import creates it as a draft and counts
+it in `withoutPassword`. A file from an older version still has its passwords, and
+its galleries are published locked.
+
 A card's preview is the layout rendered on the front end at
 `/?vp_layout_preview=<id>&_wpnonce=…` (nonce `vp-layout-preview`, for users who
 can edit the layout), with the theme's styles and the gallery's scripts, at
