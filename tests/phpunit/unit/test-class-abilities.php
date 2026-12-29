@@ -528,6 +528,10 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 		$loop                         = $create( 'visual-portfolio/gallery-grid-classic', 3 );
 		$loop['attrs']['savedLayout'] = array( 'id' => $draft );
 
+		foreach ( $loop['innerBlocks'] as $k => $block ) {
+			$loop['innerBlocks'][ $k ]['attrs']['metadata']['vpSyncKey'] = 'block-' . $k;
+		}
+
 		$post_id = $this->create_post( serialize_block( $loop ), array( 'post_author' => self::$users['author'] ) );
 		$target  = array(
 			'post_id'    => $post_id,
@@ -541,10 +545,10 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 		$this->assertSame( 'grid', $gallery['layout_type'] );
 		$this->assertSame( 3, $gallery['settings']['columns'] );
 
-		// The editor shows no lock of a layout its user may not read.
+		// The page follows a locked layout, also for a user who may not read it.
 		update_post_meta( $draft, Visual_Portfolio_Saved_Layouts::LOCK_META, true );
 
-		$this->assertSame( 2, $this->run_ability( 'update-gallery', $target + array( 'settings' => array( 'columns' => 2 ) ), 'author' )['settings']['columns'] );
+		$this->assertSame( 'vpf_saved_layout_locked', $this->run_ability( 'update-gallery', $target + array( 'settings' => array( 'columns' => 2 ) ), 'author' )->get_error_code() );
 
 		$changed = $this->run_ability( 'update-gallery', $target + array( 'add_images' => array( array( 'id' => self::$image_ids[1] ) ) ), 'author' );
 
