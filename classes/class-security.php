@@ -575,7 +575,7 @@ class Visual_Portfolio_Security {
 	 */
 	public static function sanitize_gallery( $attribute ) {
 		if ( ! empty( $attribute ) && is_array( $attribute ) ) {
-			$attribute = array_filter( $attribute, 'is_array' );
+			$attribute = array_values( array_filter( $attribute, 'is_array' ) );
 
 			foreach ( $attribute as $key => $gallery_item ) {
 				if ( isset( $gallery_item ) && ! empty( $gallery_item ) ) {

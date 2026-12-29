@@ -146,6 +146,16 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The pages of a gallery are filled by the place of an image in the list.
+	 */
+	public function test_images_keep_their_places_without_an_unexpected_value() {
+		$images = Visual_Portfolio_Security::sanitize_gallery( array( array( 'id' => 1 ), 'x', array( 'id' => 2 ) ) );
+
+		$this->assertSame( array( 0, 1 ), array_keys( $images ) );
+		$this->assertSame( array( 1, 2 ), array_map( 'intval', wp_list_pluck( $images, 'id' ) ) );
+	}
+
+	/**
 	 * An aspect ratio is written as the height in percent.
 	 */
 	public function test_an_aspect_ratio_becomes_a_height() {
