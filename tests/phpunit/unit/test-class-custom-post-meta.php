@@ -271,4 +271,67 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 		$this->assertStringStartsWith( 'https://example.com/player', $frame->get_attribute( 'src' ) );
 		$this->assertTrue( wp_script_is( 'wp-embed' ) );
 	}
+
+	/**
+	 * Video URL the REST API answers with for a post, alone and in the list.
+	 *
+	 * @param int   $post_id Post ID.
+	 * @param array $params  Request parameters.
+	 *
+	 * @return string
+	 */
+	private function get_rest_video_url( $post_id, $params = array() ) {
+		$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post_id );
+		$request->set_query_params( $params );
+
+		$url = rest_do_request( $request )->get_data()['meta']['_vp_format_video_url'];
+
+		if ( ! isset( $params['password'] ) ) {
+			$request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
+			$request->set_query_params( array_merge( $params, array( 'include' => array( $post_id ) ) ) );
+
+			$this->assertSame( $url, rest_do_request( $request )->get_data()[0]['meta']['_vp_format_video_url'] );
+		}
+
+		return $url;
+	}
+
+	/**
+	 * The REST API gives the video URL of a post with a password to the readers
+	 * who may see its content, and that of any other post to everyone.
+	 */
+	public function test_rest_video_url_follows_the_post_password() {
+		$url       = 'https://example.com/marker-video';
+		$args      = array( 'meta_input' => array( '_vp_format_video_url' => $url ) );
+		$open      = self::factory()->post->create( $args );
+		$protected = self::factory()->post->create( $args + array( 'post_password' => 'marker' ) );
+
+		$this->assertSame( $url, $this->get_rest_video_url( $open ) );
+		$this->assertSame( '', $this->get_rest_video_url( $protected ) );
+		$this->assertSame( $url, $this->get_rest_video_url( $protected, array( 'password' => 'marker' ) ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$this->assertSame( '', $this->get_rest_video_url( $protected ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$this->assertSame( $url, $this->get_rest_video_url( $protected ) );
+		$this->assertSame( $url, $this->get_rest_video_url( $protected, array( 'context' => 'edit' ) ) );
+	}
+
+	/**
+	 * An editor saves the video URL of a post with a password and reads it back.
+	 */
+	public function test_rest_saves_the_video_url_of_a_post_with_a_password() {
+		$post_id = self::factory()->post->create( array( 'post_password' => 'marker' ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( '_vp_format_video_url' => 'https://example.com/marker-video' ) ) );
+
+		$this->assertSame( 'https://example.com/marker-video', rest_do_request( $request )->get_data()['meta']['_vp_format_video_url'] );
+		$this->assertSame( 'https://example.com/marker-video', get_post_meta( $post_id, '_vp_format_video_url', true ) );
+	}
 }

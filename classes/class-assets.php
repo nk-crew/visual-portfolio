@@ -965,6 +965,7 @@ class Visual_Portfolio_Assets {
 				&& preg_match_all( '/' . $pattern . '/s', $post->post_content, $matches )
 				&& array_key_exists( 2, $matches )
 				&& in_array( 'visual_portfolio', $matches[2], true )
+				&& ! post_password_required( $post )
 			) {
 				$keys       = array();
 				$shortcodes = array();
