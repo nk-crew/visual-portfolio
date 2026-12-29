@@ -1015,7 +1015,10 @@ class Visual_Portfolio_Archive_Mapping {
 				$query->set( 'vp_filter', 'portfolio_category:' . $query->query['vp_category'] );
 			}
 
-			if ( isset( $query->query['portfolio_tag'] ) && isset( $query->query['vp_page_archive'] ) ) {
+			// WordPress checks the status of an unpublished page only while the query is for a page.
+			$can_view = is_post_publicly_viewable( $post_id ) || current_user_can( 'read_post', $post_id );
+
+			if ( $can_view && isset( $query->query['portfolio_tag'] ) && isset( $query->query['vp_page_archive'] ) ) {
 				/**
 				 * Fix WordPress Notices for Tag Taxonomy.
 				 * If not set post type from queried object, header auto classes not set and generate notice error.

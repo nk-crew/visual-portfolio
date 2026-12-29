@@ -333,6 +333,79 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A category or tag address shows the archive page to whoever may read it.
+	 *
+	 * @dataProvider archive_page_readers
+	 * @param string $status - Status of the archive page.
+	 * @param string $role   - Role of the user, empty for a visitor.
+	 * @param bool   $shown  - Whether the page is shown.
+	 * @return void
+	 */
+	public function test_term_address_shows_the_archive_page_to_its_readers( $status, $role, $shown ) {
+		global $wp_rewrite;
+
+		$previous_rewrite = $wp_rewrite;
+		$wp_rewrite       = new WP_Rewrite();
+
+		try {
+			$archive = self::factory()->post->create(
+				array(
+					'post_type'   => 'page',
+					'post_name'   => 'portfolio',
+					'post_status' => $status,
+					'post_date'   => 'future' === $status ? gmdate( 'Y-m-d H:i:s', time() + YEAR_IN_SECONDS ) : '2020-01-01 00:00:00',
+				)
+			);
+			update_post_meta( $archive, '_vp_post_type_mapped', 'portfolio' );
+			update_option(
+				'vp_general',
+				array(
+					'register_portfolio_post_type' => 'on',
+					'portfolio_archive_page'       => $archive,
+				)
+			);
+			$this->set_permalink_structure( '/%postname%/' );
+
+			$post_type = new Visual_Portfolio_Custom_Post_Type();
+			$post_type->add_custom_post_type();
+			$mapping = new Visual_Portfolio_Archive_Mapping();
+			$mapping->init();
+
+			self::factory()->term->create( array( 'taxonomy' => 'portfolio_category', 'slug' => 'wildlife' ) );
+			self::factory()->term->create( array( 'taxonomy' => 'portfolio_tag', 'slug' => 'red' ) );
+			flush_rewrite_rules( false );
+
+			wp_set_current_user( $role ? self::factory()->user->create( array( 'role' => $role ) ) : 0 );
+
+			foreach ( array( '/portfolio-category/wildlife/', '/portfolio-tag/red/', '/portfolio-tag/red/page/2/' ) as $address ) {
+				$this->go_to( home_url( $address ) );
+
+				$this->assertSame( $shown ? array( $archive ) : array(), wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ), $address );
+			}
+		} finally {
+			$wp_rewrite = $previous_rewrite;
+		}
+	}
+
+	/**
+	 * Statuses of the archive page, and who may read it.
+	 *
+	 * @return array
+	 */
+	public function archive_page_readers() {
+		return array(
+			'published, visitor'  => array( 'publish', '', true ),
+			'draft, visitor'      => array( 'draft', '', false ),
+			'pending, visitor'    => array( 'pending', '', false ),
+			'private, visitor'    => array( 'private', '', false ),
+			'scheduled, visitor'  => array( 'future', '', false ),
+			'private, subscriber' => array( 'private', 'subscriber', false ),
+			'draft, editor'       => array( 'draft', 'editor', true ),
+			'private, editor'     => array( 'private', 'editor', true ),
+		);
+	}
+
+	/**
 	 * SEO plugins print the canonical URL as a string, so an address whose term
 	 * does not exist keeps the URL and the title they already have.
 	 *
