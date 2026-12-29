@@ -641,18 +641,22 @@ test.describe('Gallery Loop resilience', () => {
 		);
 
 		const select = page.locator(`${SORT} select`);
+		const last = (await select.locator('option').count()) - 1;
 
-		await select
-			.locator('option')
-			.last()
-			.evaluate((option, href) => {
-				option.dataset.vpUrl = href;
-			}, other);
-		await select.selectOption({
-			index: (await select.locator('option').count()) - 1,
-		});
+		await select.evaluate((element, href) => {
+			const options = Array.from(element.options);
 
-		await expect(page.getByText('Another site')).toBeVisible();
+			options.at(-1).dataset.vpUrl = href;
+			// An option without an address does nothing.
+			options.at(-2).dataset.vpUrl = '';
+		}, other);
+		await markDocument(page);
+		await select.selectOption({ index: last - 1 });
+		await page.waitForTimeout(500);
+		expect(await page.evaluate(() => window.__vpSameDocument)).toBe(true);
+
+		await select.selectOption({ index: last });
+		await expect(page).toHaveURL(other);
 	});
 });
 
@@ -999,6 +1003,23 @@ test.describe('Classic gallery resilience', () => {
 			.locator(CLASSIC_LOAD_MORE)
 			.evaluate((link) => link.href);
 
+		// A server can name the type of a page twice.
+		await page.route(next, async (route) => {
+			const response = await route.fetch();
+
+			await route.fulfill({
+				response,
+				headers: {
+					...response.headers(),
+					'content-type': 'text/html, text/html; charset=UTF-8',
+				},
+			});
+		});
+		await page.locator(CLASSIC_LOAD_MORE).click();
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(2);
+
+		await page.reload({ waitUntil: 'load' });
+		await page.unroute(next);
 		await page.route(next, (route) =>
 			'POST' === route.request().method()
 				? route.fulfill({

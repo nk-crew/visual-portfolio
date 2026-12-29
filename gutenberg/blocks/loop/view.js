@@ -142,9 +142,15 @@ function getControlUrl(element) {
  * @param {?HTMLOptionElement} option Option.
  */
 function followOption(option) {
+	const url = option?.dataset.vpUrl;
+
+	if (!url) {
+		return;
+	}
+
 	const link = window.document.createElement('a');
 
-	link.href = option?.dataset.vpUrl || '';
+	link.href = url;
 
 	if (/^https?:$/.test(link.protocol)) {
 		window.location.assign(link.href);
@@ -288,7 +294,7 @@ async function fetchPageHtml(href, signal) {
 
 	if (
 		!response.ok ||
-		!/^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(
+		!/^(text\/html|application\/xhtml\+xml)\s*([;,]|$)/i.test(
 			response.headers.get('content-type')
 		)
 	) {

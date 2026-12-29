@@ -56,7 +56,7 @@ function isOwnPage(link) {
  * @return {boolean} Whether the gallery may show it.
  */
 function isPage(xhr) {
-	return /^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(
+	return /^(text\/html|application\/xhtml\+xml)\s*([;,]|$)/i.test(
 		xhr.getResponseHeader('content-type')
 	);
 }
