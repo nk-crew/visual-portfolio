@@ -21,8 +21,9 @@ class Visual_Portfolio_Fancybox {
 	}
 
 	/**
-	 * A temporary fix for possible XSS reported by Wordfence.
-	 * CVE ID: CVE-2024-5020
+	 * Show the captions of `data-fancybox` links as text, for every link of a
+	 * group and wherever its caption is set. Fancybox is no longer updated, and
+	 * inserts them as HTML. Items opened by a script keep their captions.
 	 */
 	public function wp_enqueue_scripts() {
 		$wp_scripts       = wp_scripts();
@@ -35,28 +36,23 @@ class Visual_Portfolio_Fancybox {
 		wp_add_inline_script(
 			$fancybox_handler,
 			'(function($){
-                if (!$) {
-                    return;
-                }
+				const defaults = $ && $.fancybox && $.fancybox.defaults;
 
-				function escAttr(text) {
-					return text.replace(/&/g, "&amp;")
-						.replace(/</g, "&lt;")
-						.replace(/>/g, "&gt;")
-						.replace(/"/g, "&quot;")
-						.replace(/"/g, "&#039;");
+				if (!defaults) {
+					return;
 				}
 
-				$(document).on("click", "[data-fancybox]", function (e) {
-					const $this = $(this);
-					const caption = $this.attr("data-caption");
+				// Fancybox calls it for an item without a caption too, which then has this function for one.
+				defaults.caption = function (instance, item) {
+					const { $orig, caption } = item.opts;
 
-					if (caption) {
-						$this.attr("data-caption", escAttr(caption));
+					if ("function" === typeof caption) {
+						return "";
 					}
-				});
-            }(window.jQuery));',
-			'before'
+
+					return $orig && "string" === typeof caption ? $("<i>").text(caption).html() : caption;
+				};
+			}(window.jQuery));'
 		);
 	}
 }

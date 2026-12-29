@@ -2136,6 +2136,87 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		});
 	}
 
+	test('Fancybox links show their captions as text and a gallery keeps its markup', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const caption = 'Tom & <b>Ann</b>';
+		const escaped = 'Tom &amp;amp; &lt;b&gt;Ann&lt;/b&gt;';
+		const gallery = {
+			block_id: 'e2e-popup-fancybox-captions',
+			content_source: 'images',
+			items_click_action: 'popup_gallery',
+			images: images.slice(0, 1).map(({ id }) => ({ id })),
+		};
+		const link = (attributes) =>
+			`<a class="e2e-link" href="${images[0].url}" ${attributes}>Photo</a>`;
+
+		await setVendor(admin, page, 'fancybox');
+
+		const created = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Popup - Fancybox captions',
+				status: 'publish',
+				content: [
+					`<!-- wp:visual-portfolio/block ${JSON.stringify(gallery)} /-->`,
+					'<!-- wp:html --><p>',
+					link('data-fancybox="group" data-caption="First"'),
+					link(`data-fancybox="group" data-caption="${escaped}"`),
+					link(
+						`data-fancybox data-options='{"caption":"${escaped}"}'`
+					),
+					'</p><!-- /wp:html -->',
+				].join(''),
+			},
+		});
+
+		pageIds.push(created.id);
+		await page.goto(created.link);
+		await page.waitForFunction(() => !!window.jQuery?.fancybox);
+
+		const shown = page.locator('.fancybox-caption__body');
+		const open = async (action) => {
+			await action();
+			await expect(page.locator('.fancybox-container')).toBeVisible();
+		};
+		const close = async () => {
+			await page.keyboard.press('Escape');
+			await expect(page.locator('.fancybox-container')).toHaveCount(0);
+		};
+		const links = page.locator('.e2e-link');
+
+		await open(() => links.nth(0).click());
+		await expect(shown).toHaveText('First');
+		await page.keyboard.press('ArrowRight');
+		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await close();
+
+		// Opened again, a caption is still the same text.
+		await open(() => links.nth(1).click());
+		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await close();
+
+		await open(() => links.nth(2).click());
+		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await close();
+
+		await open(() =>
+			page.evaluate(
+				([src, text]) => {
+					window.VPPopupAPI.open(
+						[{ type: 'image', src, caption: text }],
+						0
+					);
+				},
+				[images[0].url, caption]
+			)
+		);
+		await expect(shown.locator('b')).toHaveText('Ann');
+	});
+
 	test('dragging a carousel slide leaves the lightbox closed', async ({
 		page,
 		requestUtils,
