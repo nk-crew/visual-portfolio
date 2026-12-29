@@ -16,7 +16,7 @@ const IMAGE_LINK = [
 	'.vp-lightbox-gallery a',
 ].join(', ');
 
-function parseImage(link) {
+function parseImage(api, link) {
 	const media = link.querySelector(':scope > img, :scope > picture');
 	const image = media?.matches('img') ? media : media?.querySelector('img');
 	if (
@@ -38,7 +38,7 @@ function parseImage(link) {
 		type: 'image',
 		el: media,
 		linkEl: link,
-		src: link.href,
+		src: api.encodeAddress(link.href),
 		caption: caption?.matches('figcaption')
 			? `<div class="vp-portfolio__item-popup-description">${caption.innerHTML}</div>`
 			: '',
@@ -60,7 +60,7 @@ export function initWordPressImageLightbox(api) {
 		}
 
 		const link = event.target.closest?.(IMAGE_LINK);
-		const current = link && parseImage(link);
+		const current = link && parseImage(api, link);
 		if (!current) {
 			return;
 		}
@@ -80,7 +80,7 @@ export function initWordPressImageLightbox(api) {
 				: [link];
 		const items = links
 			.map((candidate) =>
-				candidate === link ? current : parseImage(candidate)
+				candidate === link ? current : parseImage(api, candidate)
 			)
 			.filter(Boolean);
 		const index = items.indexOf(current);

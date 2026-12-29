@@ -2076,6 +2076,66 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		}
 	});
 
+	for (const vendor of ['fancybox', 'photoswipe']) {
+		test(`an image address stays an address in ${vendor}`, async ({
+			admin,
+			page,
+			requestUtils,
+		}) => {
+			await setVendor(admin, page, vendor);
+
+			const gallery = {
+				block_id: `e2e-popup-address-${vendor}`,
+				content_source: 'images',
+				items_click_action: 'popup_gallery',
+				images: images.map(({ id }) => ({ id })),
+			};
+			const created = await requestUtils.rest({
+				path: '/wp/v2/pages',
+				method: 'POST',
+				data: {
+					title: `Popup - image address in ${vendor}`,
+					status: 'publish',
+					content: `<!-- wp:visual-portfolio/block ${JSON.stringify(gallery)} /-->`,
+				},
+			});
+
+			pageIds.push(created.id);
+			await page.goto(created.link);
+
+			// PhotoSwipe prints the address when the image is missing, Fancybox in a thumbnail.
+			await page
+				.locator('.vp-portfolio__item-popup')
+				.evaluateAll((nodes) =>
+					nodes.forEach(({ dataset }) => {
+						const address = `/missing"><b class="e2e-mark"></b>.png`;
+
+						dataset.vpPopupImg = address;
+						dataset.vpPopupSmImg = address;
+						dataset.vpPopupMdImg = address;
+					})
+				);
+			await page.locator('.vp-portfolio__item').first().click();
+
+			if (vendor === 'fancybox') {
+				await page.locator('[data-fancybox-thumbs]').click();
+				await expect(
+					page.locator('.fancybox-thumbs__list a').first()
+				).toBeVisible();
+			} else {
+				await expect(
+					page.locator('.pswp__error-msg').first()
+				).toBeVisible();
+			}
+
+			await expect(page.locator('.e2e-mark')).toHaveCount(0);
+
+			if (vendor !== 'fancybox') {
+				await setVendor(admin, page, 'fancybox');
+			}
+		});
+	}
+
 	test('dragging a carousel slide leaves the lightbox closed', async ({
 		page,
 		requestUtils,

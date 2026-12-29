@@ -390,6 +390,21 @@ const VPPopupAPI = {
 	},
 
 	/**
+	 * Encode characters that end an attribute or a CSS address. Fancybox and
+	 * PhotoSwipe write the address of an image into their markup as it is.
+	 *
+	 * @param {string} [address] - image address.
+	 *
+	 * @return {string|undefined}
+	 */
+	encodeAddress(address) {
+		return address?.replace(
+			/["'()<>]/g,
+			(char) => `%${char.charCodeAt(0).toString(16)}`
+		);
+	},
+
+	/**
 	 * Parse gallery
 	 *
 	 * @param {Element|ArrayLike<Element>} gallery - gallery element.
@@ -465,13 +480,18 @@ const VPPopupAPI = {
 					item = {
 						type: 'image',
 						el: element,
-						src: itemData?.data?.vpPopupImg,
+						src: VPPopupAPI.encodeAddress(
+							itemData?.data?.vpPopupImg
+						),
 						srcset: itemData?.data?.vpPopupImgSrcset,
 						width: parseInt(size[0], 10),
 						height: parseInt(size[1], 10),
 					};
 
-					const srcSmall = itemData?.data?.vpPopupSmImg || item.src;
+					const srcSmall =
+						VPPopupAPI.encodeAddress(
+							itemData?.data?.vpPopupSmImg
+						) || item.src;
 					if (srcSmall) {
 						const smallSize = (
 							itemData?.data?.vpPopupSmImgSize ||
@@ -484,7 +504,10 @@ const VPPopupAPI = {
 						item.srcSmallHeight = parseInt(smallSize[1], 10);
 					}
 
-					const srcMedium = itemData?.data?.vpPopupMdImg || item.src;
+					const srcMedium =
+						VPPopupAPI.encodeAddress(
+							itemData?.data?.vpPopupMdImg
+						) || item.src;
 					if (srcMedium) {
 						const mediumSize = (
 							itemData?.data?.vpPopupMdImgSize ||
