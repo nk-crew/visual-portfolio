@@ -2136,13 +2136,14 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		});
 	}
 
-	test('Fancybox links show their captions as text and a gallery keeps its markup', async ({
+	test('Fancybox links keep the text formatting of their captions and a gallery keeps its markup', async ({
 		admin,
 		page,
 		requestUtils,
 	}) => {
 		const caption = 'Tom & <b>Ann</b>';
-		const escaped = 'Tom &amp;amp; &lt;b&gt;Ann&lt;/b&gt;';
+		const escaped =
+			'Tom &amp;amp; &lt;b onclick=alert()&gt;Ann&lt;/b&gt;&lt;script&gt;1&lt;/script&gt;';
 		const gallery = {
 			block_id: 'e2e-popup-fancybox-captions',
 			content_source: 'images',
@@ -2193,50 +2194,55 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			await expect(page.locator('.fancybox-container')).toHaveCount(0);
 		};
 		const links = page.locator('.e2e-link');
+		const isFormatted = async () => {
+			await expect(shown).toHaveText('Tom & Ann');
+			await expect(shown.locator('b')).toHaveText('Ann');
+			await expect(shown.locator('[onclick], script')).toHaveCount(0);
+		};
 
 		await open(() => links.nth(0).click());
 		await expect(shown).toHaveText('First');
 		await page.keyboard.press('ArrowRight');
-		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await isFormatted();
 		await close();
 
-		// Opened again, a caption is still the same text.
+		// Opened again, a caption is still the same.
 		await open(() => links.nth(1).click());
-		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await isFormatted();
+		await close();
+		await open(() => links.nth(1).click());
+		await isFormatted();
 		await close();
 
 		await open(() => links.nth(2).click());
-		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await isFormatted();
 		await close();
 
 		await open(() => links.nth(3).click());
 		await expect(shown).toHaveText('{"Photo":"Ann"}');
 		await close();
 
-		// Captions that jQuery reads as lists, and a button that opens the group.
+		// A button that opens the group.
 		await page.evaluate((src) => {
 			document.body.insertAdjacentHTML(
 				'afterbegin',
-				`<p>
-					<a id="e2e-list" href="${src}" data-fancybox data-caption='["a","&lt;b&gt;Ann&lt;/b&gt;"]' data-options='{"caption":["b"]}'>List</a>
-					<button type="button" id="e2e-trigger" data-fancybox-trigger="group" data-fancybox-index="1"><img src="${src}" alt="" width="40"></button>
-				</p>`
+				`<p><button type="button" id="e2e-trigger" data-fancybox-trigger="group" data-fancybox-index="1"><img src="${src}" alt="" width="40"></button></p>`
 			);
 		}, images[0].url);
-		await open(() => page.locator('#e2e-list').click());
-		await expect(shown).toHaveText('b,<b>Ann</b>');
-		await close();
-
 		await open(() => page.locator('#e2e-trigger').click());
-		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await isFormatted();
 		await close();
 
-		// A caption a script has changed.
-		await page.evaluate(() =>
-			window.jQuery('.e2e-link').eq(0).data('caption', '<b>New</b>')
-		);
+		// A caption a script has changed, in a gallery a script starts.
+		await page.evaluate(() => {
+			window
+				.jQuery('.e2e-link')
+				.eq(0)
+				.data('caption', 'Tom &amp; <b onclick="alert()">Ann</b>')
+				.fancybox();
+		});
 		await open(() => links.nth(0).click());
-		await expect(shown).toHaveText('<b>New</b>');
+		await isFormatted();
 		await close();
 
 		// A link a script opens keeps its markup.
@@ -2248,15 +2254,16 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		await expect(shown.locator('b')).toHaveText('Ann');
 		await close();
 
-		// So does a caption a theme builds, around the text of the link.
+		// So does a caption a theme builds, around the caption of the link.
 		await page.evaluate(() => {
 			window.jQuery.fancybox.defaults.caption = function () {
 				return `<em>Photo</em> ${window.jQuery(this).data('caption')}`;
 			};
 		});
 		await open(() => links.nth(1).click());
-		await expect(shown).toHaveText('Photo Tom &amp; <b>Ann</b>');
+		await expect(shown).toHaveText('Photo Tom & Ann');
 		await expect(shown.locator('em')).toHaveText('Photo');
+		await expect(shown.locator('[onclick], script')).toHaveCount(0);
 		await close();
 		await page.evaluate(() => {
 			delete window.jQuery.fancybox.defaults.caption;

@@ -21,9 +21,10 @@ class Visual_Portfolio_Fancybox {
 	}
 
 	/**
-	 * Show the captions of `data-fancybox` links as text, for every link of a
-	 * group and wherever its caption is set. Fancybox is no longer updated, and
-	 * inserts them as HTML. Items opened by a script keep their captions.
+	 * Leave only text formatting, links and images in the captions of
+	 * `data-fancybox` links, wherever a caption is set. Fancybox is no longer
+	 * updated, and inserts them as they are. Items a script opens without such
+	 * a link keep their captions.
 	 */
 	public function wp_enqueue_scripts() {
 		$wp_scripts       = wp_scripts();
@@ -36,45 +37,72 @@ class Visual_Portfolio_Fancybox {
 		wp_add_inline_script(
 			$fancybox_handler,
 			'(function($){
-				if (!$) {
+				if (!$ || !$.fancybox || !$.fancybox.open) {
 					return;
 				}
 
-				// Captions are ready here and not shown yet. One that a theme builds keeps the markup of the theme.
-				$(document).on("onInit.fb", function (e, instance) {
-					$.each(instance.group, function (index, { opts }) {
-						const { $trigger } = opts;
-						let $link = opts.$orig;
+				const { open } = $.fancybox;
+				const tags = "a,b,blockquote,br,cite,code,del,div,em,h1,h2,h3,h4,h5,h6,hr,i,img,ins,li,mark,ol,p,q,s,small,span,strong,sub,sup,time,u,ul";
+				const attributes = /^(alt|aria-label|class|dir|height|href|lang|rel|src|style|target|title|width)$/;
 
-						// Fancybox puts a button with an image that opens the group in place of the link.
-						if ($link && $link.is($trigger)) {
-							$link = $("[data-fancybox]").filter(function () {
-								return $(this).attr("data-fancybox") === $trigger.attr("data-fancybox-trigger");
-							}).eq($trigger.attr("data-fancybox-index") || 0);
+				function clean(html) {
+					// Nothing loads or runs in this document.
+					const { body } = new DOMParser().parseFromString(html, "text/html");
+
+					body.querySelectorAll("*").forEach(function (el) {
+						if (el.matches("script,style")) {
+							el.remove();
+						} else if (!(el instanceof HTMLElement) || !el.matches(tags)) {
+							el.replaceWith(...el.childNodes);
+						} else {
+							[...el.attributes].forEach(function ({ name, value }) {
+								const link = document.createElement("a");
+
+								link.href = value;
+
+								if (!attributes.test(name) || ("href" === name && "javascript:" === link.protocol)) {
+									el.removeAttribute(name);
+								}
+							});
 						}
+					});
 
-						if (!$link || !$link.is("[data-fancybox]") || "string" !== typeof opts.caption) {
+					return body.innerHTML;
+				}
+
+				function cleanCaption(options) {
+					const { caption } = options || {};
+
+					if ("string" === typeof caption || Array.isArray(caption) || $.isPlainObject(caption)) {
+						options.caption = clean(String(caption));
+					}
+				}
+
+				$.fancybox.open = function (items) {
+					$.each($.makeArray(items), function (index, item) {
+						if (!(item instanceof $ || item instanceof Element)) {
 							return;
 						}
 
-						const data = $link.data();
-						// jQuery reads a caption such as {"a":1} as an object, so its text comes from the attribute.
-						const captions = [[data.caption, "object" === typeof data.caption ? $link.attr("data-caption") : data.caption]];
+						$(item).filter("[data-fancybox]").each(function () {
+							const $link = $(this);
+							const data = $link.data();
 
-						if (data.options && data.options.caption) {
-							// Fancybox joins two lists.
-							const { caption } = $.extend(true, {}, data, data.options);
+							if ($link.is("[data-caption]")) {
+								// jQuery reads a caption such as {"a":1} as an object. Its text is in the attribute.
+								if ("object" === typeof data.caption && !(data.caption instanceof $)) {
+									data.caption = $link.attr("data-caption");
+								}
 
-							captions.unshift([caption, caption]);
-						}
-
-						captions.forEach(function ([value, text]) {
-							if (value && text) {
-								opts.caption = opts.caption.split(String(value)).join($("<i>").text(String(text)).html());
+								$link.attr("data-caption", clean($link.attr("data-caption")));
 							}
+
+							[data, data.mobile, data.options, data.options && data.options.mobile].forEach(cleanCaption);
 						});
 					});
-				});
+
+					return open.apply(this, arguments);
+				};
 			}(window.jQuery));'
 		);
 	}
