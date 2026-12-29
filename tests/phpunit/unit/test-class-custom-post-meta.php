@@ -221,4 +221,54 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 		update_post_meta( $post_id, '_vp_format_video_url', 'https://vimeo.com/1' );
 		$this->assertSame( 'https://vimeo.com/1', Visual_Portfolio_Custom_Post_Meta::get_video_format_url( $post_id ) );
 	}
+
+	/**
+	 * The preview of a video on a site WordPress does not know keeps the
+	 * player only, and one on a known site stays as the site gave it.
+	 */
+	public function test_video_preview_html_is_filtered_like_an_embed() {
+		$html = '<p>Note</p><iframe src="https://example.com/player" width="640" height="360"></iframe><p>Note</p>';
+		$mock = static function ( $pre, $args, $url ) use ( $html ) {
+			$body = false === strpos( $url, 'oembed' )
+				? '<html><head><link rel="alternate" type="application/json+oembed" href="https://example.com/oembed"></head><body></body></html>'
+				: wp_json_encode(
+					array(
+						'version' => '1.0',
+						'type'    => 'video',
+						'html'    => $html,
+						'width'   => 640,
+						'height'  => 360,
+					)
+				);
+
+			return array(
+				'headers'  => array(),
+				'body'     => $body,
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+			);
+		};
+
+		add_filter( 'pre_http_request', $mock, 10, 3 );
+		$unknown = visual_portfolio()->get_oembed_data( 'https://example.com/video' );
+		$known   = visual_portfolio()->get_oembed_data( 'https://www.youtube.com/watch?v=aaaaaaaaaaa' );
+		$post_id = self::factory()->post->create( array( 'meta_input' => array( '_vp_format_video_url' => 'https://example.com/video' ) ) );
+		$metabox = get_echo( array( 'Visual_Portfolio_Custom_Post_Meta', 'add_video_format_metabox' ), array( get_post( $post_id ) ) );
+		remove_filter( 'pre_http_request', $mock, 10 );
+
+		$this->assertStringContainsString( 'src="https://example.com/player', $unknown['html'] );
+		$this->assertStringNotContainsString( 'Note', $unknown['html'] );
+		$this->assertStringContainsString( '<p>Note</p><iframe src="https://example.com/player"', $known['html'] );
+
+		// The saved post shows the same player, in the same sandbox.
+		$frame = new WP_HTML_Tag_Processor( $metabox );
+
+		$this->assertTrue( $frame->next_tag( 'iframe' ) );
+		$this->assertSame( 'allow-scripts', $frame->get_attribute( 'sandbox' ) );
+		$this->assertStringStartsWith( 'https://example.com/player', $frame->get_attribute( 'src' ) );
+		$this->assertTrue( wp_script_is( 'wp-embed' ) );
+	}
 }
