@@ -260,7 +260,7 @@ class Visual_Portfolio_Custom_Post_Meta {
 			$video_url = get_post_meta( $post_id, 'video_url', true );
 		}
 
-		return $video_url;
+		return is_string( $video_url ) ? $video_url : '';
 	}
 
 	/**

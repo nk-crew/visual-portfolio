@@ -90,4 +90,70 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 
 		$this->assertSame( 0, Visual_Portfolio_Custom_Post_Meta::calculate_words_count( $post_id ) );
 	}
+
+	/**
+	 * A page shows its galleries when an attribute or a field holds a value of
+	 * a type the plugin does not write.
+	 *
+	 * @dataProvider unexpected_contents
+	 * @param string $content - content of the post.
+	 */
+	public function test_a_page_opens_with_an_unexpected_value_in_a_gallery( $content ) {
+		$post_id = self::factory()->post->create( array( 'post_content' => $content ) );
+
+		$this->go_to( get_permalink( $post_id ) );
+
+		$assets = new Visual_Portfolio_Assets();
+		$assets->maybe_parse_shortcodes_from_content();
+		$assets->maybe_parse_blocks_from_content( parse_blocks( $content ) );
+
+		$this->assertStringContainsString( 'Text after', apply_filters( 'the_content', get_post_field( 'post_content', $post_id ) ) );
+	}
+
+	/**
+	 * Contents with a value of another type.
+	 *
+	 * @return array
+	 */
+	public static function unexpected_contents() {
+		return array(
+			'list in a shortcode' => array( '[visual_portfolio id%5B%5D=5] Text after' ),
+			'list in a block'     => array( '<!-- wp:visual-portfolio/saved {"id":[5]} /--><p>Text after</p>' ),
+			'list as a block id'  => array( '<!-- wp:visual-portfolio/block {"content_source":"images","block_id":["a"]} /--><p>Text after</p>' ),
+			'ratio with a zero'   => array( '<!-- wp:visual-portfolio/block {"content_source":"images","block_id":"a","layout":"masonry","masonry_images_aspect_ratio":"00:1"} /--><p>Text after</p>' ),
+		);
+	}
+
+	/**
+	 * An aspect ratio is written as the height in percent.
+	 */
+	public function test_an_aspect_ratio_becomes_a_height() {
+		$get_css = static function ( $ratio ) {
+			return Visual_Portfolio_Controls_Dynamic_CSS::get(
+				Visual_Portfolio_Query::get_options(
+					array(
+						'block_id'                    => 'ratio',
+						'layout'                      => 'masonry',
+						'masonry_images_aspect_ratio' => $ratio,
+					)
+				)
+			);
+		};
+
+		$this->assertStringContainsString( '56.25%', $get_css( '16:9' ) );
+		$this->assertStringContainsString( '100%', $get_css( '1:1' ) );
+	}
+
+	/**
+	 * The address of a video is a string, whatever the field holds.
+	 */
+	public function test_the_address_of_a_video_is_a_string() {
+		$post_id = self::factory()->post->create();
+
+		update_post_meta( $post_id, '_vp_format_video_url', array( 'x' ) );
+		$this->assertSame( '', Visual_Portfolio_Custom_Post_Meta::get_video_format_url( $post_id ) );
+
+		update_post_meta( $post_id, '_vp_format_video_url', 'https://vimeo.com/1' );
+		$this->assertSame( 'https://vimeo.com/1', Visual_Portfolio_Custom_Post_Meta::get_video_format_url( $post_id ) );
+	}
 }

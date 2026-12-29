@@ -322,6 +322,10 @@ class Visual_Portfolio_Assets {
 	public static function enqueue( $options ) {
 		$options = Visual_Portfolio_Query::get_options( $options );
 
+		if ( ! $options ) {
+			return;
+		}
+
 		do_action( 'vpf_before_assets_enqueue', $options, $options['id'] );
 
 		self::store_used_assets( 'visual-portfolio', true, 'style', 9 );
@@ -991,7 +995,7 @@ class Visual_Portfolio_Assets {
 
 				// get all IDs from shortcodes.
 				foreach ( $shortcodes as $shortcode ) {
-					if ( isset( $shortcode['id'] ) && $shortcode['id'] && ! in_array( $shortcode['id'], $layout_ids, true ) ) {
+					if ( isset( $shortcode['id'] ) && is_string( $shortcode['id'] ) && $shortcode['id'] && ! in_array( $shortcode['id'], $layout_ids, true ) ) {
 						// Divi 5 keeps shortcodes in block attributes, where it stores `"` as \u0022.
 						$layout_ids[] = trim( str_replace( '\u0022', '"', $shortcode['id'] ), '"\'' );
 					}

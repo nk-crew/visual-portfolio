@@ -487,12 +487,6 @@ parameters:
 			path: gutenberg/utils/control-get-value/index.php
 
 		-
-			message: '#^Binary operation "\*" between 100 and non\-falsy\-string results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gutenberg/utils/controls-dynamic-css/index.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between null and mixed will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
