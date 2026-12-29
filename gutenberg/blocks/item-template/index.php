@@ -1458,7 +1458,11 @@ class Visual_Portfolio_Block_Item_Template {
 				$extra['tabindex']   = '0';
 				$extra['aria-label'] = __( 'Gallery carousel', 'visual-portfolio' );
 
-				$extra['data-vp-carousel-src'] = visual_portfolio()->plugin_url . 'assets/vendor/reuse-carousel/carousel.js?ver=' . self::CAROUSEL_VERSION;
+				$carousel_src = visual_portfolio()->plugin_url . 'assets/vendor/reuse-carousel/carousel.js?ver=' . self::CAROUSEL_VERSION;
+
+				// The module loads the address in its config. The attribute marks a carousel.
+				wp_interactivity_config( self::VIEW_MODULE_STORE, array( 'carouselSrc' => $carousel_src ) );
+				$extra['data-vp-carousel-src'] = $carousel_src;
 
 				$init = self::VIEW_MODULE_STORE . '::callbacks.initLayout';
 

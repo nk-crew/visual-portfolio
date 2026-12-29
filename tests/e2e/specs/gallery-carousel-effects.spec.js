@@ -482,4 +482,74 @@ test.describe('Carousel effects', () => {
 			await expect(list).not.toHaveClass(/vp-carousel-scripted/);
 		});
 	});
+
+	test('the carousel script comes from the plugin, whatever the list says', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/carousel.js';
+		const requests = [];
+
+		page.on('request', (request) => requests.push(request.url()));
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+
+			return route.fulfill({
+				response,
+				body: (await response.text()).replace(
+					/data-vp-carousel-src="[^"]*"/,
+					`data-vp-carousel-src="${other}"`
+				),
+			});
+		});
+
+		const script = page.waitForResponse(
+			/\/assets\/vendor\/reuse-carousel\/carousel\.js/
+		);
+
+		await publishLoop(requestUtils, page, {
+			title: 'Carousel script address',
+			blockId: 'e2e-carousel-script',
+			layout: { layoutType: 'carousel' },
+		});
+
+		expect((await script).ok()).toBe(true);
+		expect(requests).not.toContain(other);
+	});
+
+	test('a page cached before the address moved to the config keeps its carousel', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+			const body = await response.text();
+
+			return route.fulfill({
+				response,
+				body: body.replace('"carouselSrc":', '"cached":'),
+			});
+		});
+
+		// The address of the list, without its query.
+		const script = page.waitForResponse(
+			/\/assets\/vendor\/reuse-carousel\/carousel\.js$/
+		);
+
+		await publishLoop(requestUtils, page, {
+			title: 'Carousel on a cached page',
+			blockId: 'e2e-carousel-cached',
+			layout: { layoutType: 'carousel' },
+		});
+
+		expect((await script).ok()).toBe(true);
+	});
 });

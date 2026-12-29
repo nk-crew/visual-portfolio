@@ -1,4 +1,4 @@
-import { getElement, store } from '@wordpress/interactivity';
+import { getConfig, getElement, store } from '@wordpress/interactivity';
 
 import {
 	getDotWindow,
@@ -1779,10 +1779,44 @@ function getCarouselGroup(list) {
 	return getGroupSize(list, getSlideTargets(list), 0);
 }
 
+/**
+ * Address of the carousel script.
+ *
+ * A page cached before the update has it on the list only, where nothing but
+ * the script of the plugin on this site is taken.
+ *
+ * @param {HTMLElement} list Item template list.
+ *
+ * @return {string} Address, or an empty string for a list without a carousel.
+ */
+function getCarouselSource(list) {
+	const { vpCarouselSrc } = list.dataset;
+
+	if (!vpCarouselSrc) {
+		return '';
+	}
+
+	const { carouselSrc } = getConfig('visual-portfolio/item-template');
+
+	if (carouselSrc) {
+		return carouselSrc;
+	}
+
+	const link = window.document.createElement('a');
+
+	link.href = vpCarouselSrc;
+	link.search = '';
+
+	return link.origin === window.location.origin &&
+		link.pathname.endsWith('/assets/vendor/reuse-carousel/carousel.js')
+		? link.href
+		: '';
+}
+
 function initCarousel(list, restore) {
 	const events = new window.AbortController();
 	const { signal } = events;
-	const source = list.dataset.vpCarouselSrc;
+	const source = getCarouselSource(list);
 	const root = getControlsRoot(list);
 	const loop = list.closest(LOOP_SELECTOR);
 	const delay = parseFloat(list.dataset.vpCarouselAutoplay) * 1000;
