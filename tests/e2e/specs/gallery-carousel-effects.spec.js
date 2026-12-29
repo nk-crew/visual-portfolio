@@ -482,4 +482,42 @@ test.describe('Carousel effects', () => {
 			await expect(list).not.toHaveClass(/vp-carousel-scripted/);
 		});
 	});
+
+	test('the carousel script comes from the plugin, whatever the list says', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/carousel.js';
+		const requests = [];
+
+		page.on('request', (request) => requests.push(request.url()));
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+
+			return route.fulfill({
+				response,
+				body: (await response.text()).replace(
+					/data-vp-carousel-src="[^"]*"/,
+					`data-vp-carousel-src="${other}"`
+				),
+			});
+		});
+
+		const script = page.waitForResponse(
+			/\/assets\/vendor\/reuse-carousel\/carousel\.js/
+		);
+
+		await publishLoop(requestUtils, page, {
+			title: 'Carousel script address',
+			blockId: 'e2e-carousel-script',
+			layout: { layoutType: 'carousel' },
+		});
+
+		expect((await script).ok()).toBe(true);
+		expect(requests).not.toContain(other);
+	});
 });
