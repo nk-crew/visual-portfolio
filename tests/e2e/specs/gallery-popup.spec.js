@@ -2323,6 +2323,134 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		}
 	});
 
+	test('Fancybox links open pictures, frames, blocks and pages, and HTML only from a script', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const note = '&lt;p class=e2e-note&gt;Note&lt;/p&gt;';
+		const link = (id, attributes) =>
+			`<a id="e2e-${id}" href="#" ${attributes}>Open</a>`;
+
+		await setVendor(admin, page, 'fancybox');
+
+		const target = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Popup - page to load',
+				status: 'publish',
+				content:
+					'<!-- wp:html --><p class="e2e-part">Part</p><!-- /wp:html -->',
+			},
+		});
+		const created = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Popup - Fancybox links',
+				status: 'publish',
+				content: [
+					`<!-- wp:visual-portfolio/block ${JSON.stringify({
+						block_id: 'e2e-popup-fancybox-links',
+						content_source: 'images',
+						items_click_action: 'popup_gallery',
+						images: images.slice(0, 1).map(({ id }) => ({ id })),
+					})} /-->`,
+					'<!-- wp:html --><div id="e2e-content" hidden>Block</div><p>',
+					link(
+						'image',
+						`data-fancybox data-src="${images[0].url}" data-options='{"baseTpl":"${note}","btnTpl":{"close":"${note}"},"baseClass":"e2e-own"}'`
+					),
+					link(
+						'frame',
+						`data-fancybox data-type="iframe" data-src="${target.link}"`
+					),
+					link('block', 'data-fancybox data-src="#e2e-content"'),
+					link(
+						'page',
+						`data-fancybox data-type="ajax" data-src="${target.link} .e2e-part"`
+					),
+					link(
+						'html',
+						`data-fancybox data-type="html" data-src="${note}"`
+					),
+					link(
+						'inline',
+						`data-fancybox data-type="inline" data-src="${note}"`
+					),
+					link(
+						'script',
+						'data-fancybox data-type="iframe" data-src="javascript:void 0"'
+					),
+					link(
+						'file',
+						`data-fancybox data-type="ajax" data-src="${images[0].url}"`
+					),
+					link('theme', `data-src="${note}"`),
+					link(
+						'group',
+						`data-fancybox="a&quot;],#e2e-plain,[b=&quot;" data-src="${images[0].url}"`
+					),
+					link(
+						'plain',
+						`data-src="${images[0].url}" data-caption="&lt;b onclick=alert()&gt;Ann&lt;/b&gt;"`
+					),
+					'</p><!-- /wp:html -->',
+				].join(''),
+			},
+		});
+
+		pageIds.push(target.id, created.id);
+		await page.goto(created.link);
+		await page.waitForFunction(() => !!window.jQuery?.fancybox);
+
+		const popup = page.locator('.fancybox-container');
+		const open = async (id) => {
+			await page.evaluate(() => window.jQuery.fancybox.close(true));
+			await expect(popup).toHaveCount(0);
+			await page.locator(`#e2e-${id}`).click();
+			await expect(popup).toBeVisible();
+		};
+
+		await open('image');
+		await expect(popup).toHaveClass(/e2e-own/);
+		await expect(popup.locator('.fancybox-image')).toBeVisible();
+		await expect(popup.locator('[data-fancybox-close]')).toBeVisible();
+		await expect(page.locator('.e2e-note')).toHaveCount(0);
+
+		await open('frame');
+		await expect(
+			popup.frameLocator('iframe').locator('.e2e-part')
+		).toBeVisible();
+
+		await open('block');
+		await expect(popup.locator('#e2e-content')).toBeVisible();
+
+		await open('page');
+		await expect(popup.locator('.e2e-part')).toBeVisible();
+
+		for (const id of ['html', 'inline', 'script', 'file']) {
+			await open(id);
+			await expect(popup.locator('.fancybox-error')).toBeVisible();
+			await expect(page.locator('.e2e-note')).toHaveCount(0);
+		}
+
+		// A group name with a quote, which Fancybox reads as a selector.
+		await open('group');
+		await expect(popup.locator('.fancybox-caption b')).toHaveText('Ann');
+		await expect(popup.locator('.fancybox-caption [onclick]')).toHaveCount(
+			0
+		);
+
+		// The code of a theme shows its HTML.
+		await page.evaluate(() =>
+			window.jQuery('#e2e-theme').fancybox({ type: 'html' })
+		);
+		await open('theme');
+		await expect(popup.locator('.e2e-note')).toHaveText('Note');
+	});
+
 	test('dragging a carousel slide leaves the lightbox closed', async ({
 		page,
 		requestUtils,
