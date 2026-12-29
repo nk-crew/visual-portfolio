@@ -495,6 +495,75 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A gallery that follows a layout its user may not read is read, changed
+	 * and detached as it is stored, the way the editor shows it.
+	 */
+	public function test_gallery_of_an_unreadable_layout_stays_as_stored() {
+		$this->register_saved_layout_post_type();
+
+		wp_set_current_user( self::$users['administrator'] );
+
+		$create = function ( $layout, $columns ) {
+			return Visual_Portfolio_Loop_Gallery::create(
+				$layout,
+				array(
+					'source'   => $this->images_source( array( 0 ) ),
+					'settings' => array( 'columns' => $columns ),
+				),
+				array()
+			);
+		};
+		$draft  = self::factory()->post->create(
+			array(
+				'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
+				'post_status'  => 'draft',
+				'post_content' => str_replace(
+					'<!-- /wp:visual-portfolio/item-template -->',
+					'<!-- wp:paragraph --><p>Unfinished note</p><!-- /wp:paragraph --><!-- /wp:visual-portfolio/item-template -->',
+					serialize_block( $create( 'visual-portfolio/gallery-masonry-classic', 4 ) )
+				),
+			)
+		);
+
+		$loop                         = $create( 'visual-portfolio/gallery-grid-classic', 3 );
+		$loop['attrs']['savedLayout'] = array( 'id' => $draft );
+
+		foreach ( $loop['innerBlocks'] as $k => $block ) {
+			$loop['innerBlocks'][ $k ]['attrs']['metadata']['vpSyncKey'] = 'block-' . $k;
+		}
+
+		$post_id = $this->create_post( serialize_block( $loop ), array( 'post_author' => self::$users['author'] ) );
+		$target  = array(
+			'post_id'    => $post_id,
+			'gallery_id' => $loop['attrs']['block_id'],
+		);
+
+		$this->assertSame( 'masonry', $this->run_ability( 'get-gallery', $target )['layout_type'] );
+
+		$gallery = $this->run_ability( 'get-gallery', $target, 'author' );
+
+		$this->assertSame( 'grid', $gallery['layout_type'] );
+		$this->assertSame( 3, $gallery['settings']['columns'] );
+
+		// The page follows a locked layout, also for a user who may not read it.
+		update_post_meta( $draft, Visual_Portfolio_Saved_Layouts::LOCK_META, true );
+
+		$this->assertSame( 'vpf_saved_layout_locked', $this->run_ability( 'update-gallery', $target + array( 'settings' => array( 'columns' => 2 ) ), 'author' )->get_error_code() );
+
+		$changed = $this->run_ability( 'update-gallery', $target + array( 'add_images' => array( array( 'id' => self::$image_ids[1] ) ) ), 'author' );
+
+		$this->assertSame( $draft, $changed['saved_layout']['id'] );
+		$this->assertCount( 2, $changed['source']['images'] );
+		$this->assertStringNotContainsString( 'Unfinished note', get_post( $post_id )->post_content );
+
+		$detached = $this->run_ability( 'update-gallery', $target + array( 'saved_layout' => null ), 'author' );
+
+		$this->assertNull( $detached['saved_layout'] );
+		$this->assertSame( 'grid', $detached['layout_type'] );
+		$this->assertStringNotContainsString( 'Unfinished note', get_post( $post_id )->post_content );
+	}
+
+	/**
 	 * The list holds galleries nested in other blocks, and only of posts the
 	 * user can edit.
 	 */

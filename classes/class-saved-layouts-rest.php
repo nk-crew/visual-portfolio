@@ -378,11 +378,40 @@ class Visual_Portfolio_Saved_Layouts_REST {
 				'id'      => $post->ID,
 				'title'   => html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' ),
 				'status'  => $post->post_status,
-				'content' => $post->post_content,
+				'content' => self::get_sync_content( $post ),
 				'locked'  => Visual_Portfolio_Saved_Layouts::is_locked( $post->ID ),
 				'editUrl' => current_user_can( 'edit_post', $post->ID ) ? (string) get_edit_post_link( $post->ID, 'raw' ) : '',
 			)
 		);
+	}
+
+	/**
+	 * Content of a layout for the editor of a synced gallery.
+	 *
+	 * A user who cannot edit a layout that holds a gallery password gets its
+	 * loop without the source settings, which a synced gallery never takes.
+	 * The item template stays whole: the editor saves a copy of it in the
+	 * page, and a gallery inside it would lose its password there.
+	 *
+	 * @param WP_Post $post - block-based layout.
+	 *
+	 * @return string
+	 */
+	private static function get_sync_content( $post ) {
+		$blocks = parse_blocks( $post->post_content );
+		$safe   = $blocks;
+
+		self::remove_block_passwords( $safe );
+
+		if ( $safe === $blocks || current_user_can( 'edit_post', $post->ID ) ) {
+			return $post->post_content;
+		}
+
+		$loop = Visual_Portfolio_Saved_Layouts::get_layout_loop( $post->ID );
+
+		$loop['attrs'] = array_diff_key( $loop['attrs'], array_flip( array( 'queryType', 'baseQuery', 'postsQuery', 'imagesQuery', 'sourceQuery' ) ) );
+
+		return serialize_block( $loop );
 	}
 
 	/**

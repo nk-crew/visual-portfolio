@@ -249,10 +249,7 @@ class Visual_Portfolio_Loop_Gallery {
 	 * @return array
 	 */
 	public static function describe( $loop ) {
-		if ( self::get_saved_layout_id( $loop ) ) {
-			$loop = Visual_Portfolio_Saved_Layouts::apply_layout( $loop );
-		}
-
+		$loop       = self::apply_saved_layout( $loop );
 		$attrs      = $loop['attrs'];
 		$query_type = $attrs['queryType'] ?? 'posts';
 		$template   = self::find_block( $loop['innerBlocks'], self::TEMPLATE );
@@ -492,7 +489,7 @@ class Visual_Portfolio_Loop_Gallery {
 		// page shows, each setting the layout provides that the call changed
 		// becoming an override.
 		$locked  = Visual_Portfolio_Saved_Layouts::is_locked( $id );
-		$merged  = Visual_Portfolio_Saved_Layouts::apply_layout( $loop, null, $locked );
+		$merged  = self::apply_saved_layout( $loop, $locked );
 		$changed = self::apply_input( $merged, $input, $action, $click_settings, $before );
 
 		if ( is_wp_error( $changed ) ) {
@@ -504,7 +501,7 @@ class Visual_Portfolio_Loop_Gallery {
 		// A locked layout hides the overrides on the page; their stored
 		// values stay for when it is unlocked.
 		if ( empty( $names ) ) {
-			return $locked ? self::with_synced_blocks( $changed, Visual_Portfolio_Saved_Layouts::apply_layout( $loop, null, false ) ) : $changed;
+			return $locked ? self::with_synced_blocks( $changed, self::apply_saved_layout( $loop, false ) ) : $changed;
 		}
 
 		if ( $locked ) {
@@ -1130,6 +1127,23 @@ class Visual_Portfolio_Loop_Gallery {
 	}
 
 	/**
+	 * A synced loop merged with its layout, as the page renders it. A user who
+	 * may not read the layout gets the loop as it is stored, as in the editor.
+	 *
+	 * @param array     $loop - loop block.
+	 * @param bool|null $locked - whether the layout is locked, read from the layout when omitted.
+	 *
+	 * @return array
+	 */
+	private static function apply_saved_layout( $loop, $locked = null ) {
+		$id = self::get_saved_layout_id( $loop );
+
+		return $id && Visual_Portfolio_Saved_Layouts_REST::can_read_for_sync( get_post( $id ) )
+			? Visual_Portfolio_Saved_Layouts::apply_layout( $loop, null, $locked )
+			: $loop;
+	}
+
+	/**
 	 * Title of a block-based Saved Layout, when the current user may read it
 	 * to sync with.
 	 *
@@ -1188,7 +1202,11 @@ class Visual_Portfolio_Loop_Gallery {
 		}
 
 		if ( ! $id ) {
-			return Visual_Portfolio_Saved_Layout_Usage::detach_loop( $loop, Visual_Portfolio_Saved_Layouts::get_layout_loop( $current ), Visual_Portfolio_Saved_Layouts::is_locked( $current ) );
+			$loop = self::apply_saved_layout( $loop );
+
+			unset( $loop['attrs']['savedLayout'] );
+
+			return $loop;
 		}
 
 		$layout = Visual_Portfolio_Saved_Layouts::get_layout_loop( $id );

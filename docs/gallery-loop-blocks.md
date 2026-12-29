@@ -1290,8 +1290,7 @@ loop takes the layout's item template and lightbox with no overrides, and
 keeps its own source, items per page and images. A gallery inside a Saved
 Layout syncs with none, and neither does one whose item template sits inside
 another block, which the layout's merge does not reach.
-`saved_layout: null` on `update-gallery` detaches it through
-`Visual_Portfolio_Saved_Layout_Usage::detach_loop()`, so it keeps its current
+`saved_layout: null` on `update-gallery` detaches it, and it keeps its current
 look; a query string carries no `null`, so `0` does the same there. The rest of
 the call applies after the sync or the detach.
 
@@ -1307,7 +1306,9 @@ click action, as it does in the editor. A locked layout refuses such a change
 with `vpf_saved_layout_locked`, and keeps the values of the overrides already
 stored for when it is unlocked. `layout` on a synced gallery is refused with
 `vpf_synced_layout` unless the same call passes `saved_layout: null`. An error
-names a layout the user may not read by its id alone.
+names a layout the user may not read by its id alone, and a gallery that follows
+such a layout is read, changed and detached as it is stored in the page, as in
+the editor.
 
 ### Extending the vocabulary
 

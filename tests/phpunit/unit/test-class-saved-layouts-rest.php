@@ -299,6 +299,63 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A user who cannot edit a password-protected layout syncs with what a
+	 * gallery takes from it, the item template and the lightbox. Its editors
+	 * read it whole, and so does everyone when no password is involved.
+	 */
+	public function test_sync_source_keeps_the_password_with_the_layouts_editors() {
+		// Saved Layouts have capabilities of their own, which editors lack.
+		register_post_type(
+			'vp_lists',
+			array(
+				'map_meta_cap'    => true,
+				'capability_type' => 'vp_list',
+			)
+		);
+
+		// Given to the user: tests of the roles take these from the role.
+		wp_get_current_user()->add_cap( 'edit_vp_lists' );
+		wp_get_current_user()->add_cap( 'edit_published_vp_lists' );
+
+		$images   = '"imagesQuery":{"images":[{"imgUrl":"https://example.com/a.jpg"}]}';
+		$template = '<!-- wp:visual-portfolio/item-template {"layoutType":"justified","metadata":{"vpSyncKey":"template"}} --><!-- wp:visual-portfolio/item-title {"metadata":{"vpSyncKey":"title"}} /--><!-- /wp:visual-portfolio/item-template -->';
+		$create   = static function ( $attrs ) use ( $template ) {
+			return self::factory()->post->create(
+				array(
+					'post_type'    => 'vp_lists',
+					'post_content' => wp_slash( '<!-- wp:visual-portfolio/loop {' . $attrs . '} --><div class="wp-block-visual-portfolio-loop alignwide vp-block-loop">' . $template . '</div><!-- /wp:visual-portfolio/loop -->' ),
+				)
+			);
+		};
+		$read     = function ( $id ) {
+			return $this->request( 'GET', '/visual-portfolio/v1/saved-layouts/' . $id . '/sync-source' )->get_data()['content'];
+		};
+		$locked   = $create( '"queryType":"images",' . $images . ',"sourceQuery":{"protection":{"password":true,"passwordText":"open-sesame"}},"lightbox":{"captions":false},"align":"wide"' );
+		$open     = $create( '"queryType":"images",' . $images . ',"sourceQuery":{"protection":{"rightClick":true}}' );
+
+		$this->assertSame( get_post( $locked )->post_content, $read( $locked ) );
+
+		foreach ( array( 'editor', 'contributor' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+
+			$content = $read( $locked );
+			$loop    = parse_blocks( $content )[0];
+
+			$this->assertStringNotContainsString( 'open-sesame', $content );
+			$this->assertStringNotContainsString( 'example.com', $content );
+			$this->assertStringContainsString( $template, $content );
+			$this->assertSame(
+				array(
+					'lightbox' => array( 'captions' => false ),
+					'align'    => 'wide',
+				),
+				$loop['attrs']
+			);
+			$this->assertSame( get_post( $open )->post_content, $read( $open ) );
+		}
+	}
+
+	/**
 	 * Restore brings a layout back with the status it had.
 	 */
 	public function test_restore_keeps_the_previous_status() {
