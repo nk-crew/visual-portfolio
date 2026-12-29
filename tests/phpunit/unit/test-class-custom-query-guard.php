@@ -296,21 +296,52 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 	}
 
 	/**
+	 * `any` stands for the post types a search looks in, which can hold one
+	 * without pages. An author's gallery of `any` leaves that one out.
+	 *
+	 * @return void
+	 */
+	public function test_an_authors_gallery_of_any_type_leaves_internal_types_out() {
+		$this->create_internal_post();
+		get_post_type_object( 'vpf_internal' )->exclude_from_search = false;
+		self::factory()->post->create( array( 'post_title' => 'Public record' ) );
+
+		foreach ( array( 's=record', 'post_type=any&s=record' ) as $query ) {
+			$this->assertSame( array( 'Public record' ), $this->shown_titles_of_query( $query, 'author' ), $query );
+			$this->assertEqualSets( array( 'Internal record', 'Public record' ), $this->shown_titles_of_query( $query, 'editor' ), $query );
+		}
+	}
+
+	/**
 	 * An editor's and an administrator's gallery of an internal type shows its
-	 * posts to visitors, and so does its filter.
+	 * posts to visitors.
 	 *
 	 * @return void
 	 */
 	public function test_an_editors_gallery_of_an_internal_type_is_shown_to_visitors() {
 		$record = $this->create_internal_post();
-		$term   = self::factory()->category->create( array( 'name' => 'Records' ) );
-
-		wp_set_object_terms( $record, $term, 'category' );
 
 		foreach ( array( 'editor', 'administrator' ) as $role ) {
 			$this->assertSame( array( 'Internal record' ), $this->shown_titles_of_query( 'post_type=vpf_internal', $role ) );
 			$this->assertSame( array( 'Internal record' ), $this->shown_titles_of_query( 'post_type=vpf_internal&p=' . $record, $role ) );
 		}
+
+	}
+
+	/**
+	 * The filter of such a gallery lists the terms of its posts.
+	 *
+	 * @return void
+	 */
+	public function test_the_filter_of_an_internal_type_is_shown_to_visitors() {
+		if ( ! visual_portfolio()->supports_loop_blocks() ) {
+			$this->markTestSkipped( 'The Gallery Loop block family is not registered on this WordPress version.' );
+		}
+
+		$record = $this->create_internal_post();
+		$term   = self::factory()->category->create( array( 'name' => 'Records' ) );
+
+		wp_set_object_terms( $record, $term, 'category' );
 
 		$terms = Visual_Portfolio_Filter_Terms::get(
 			array(
@@ -365,8 +396,11 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 			}
 		}
 
-		$stored = $this->stored_queries( $this->save_as( $this->loop_block( 'post_status=draft&s=R&#37;26D, 50&#37; 日本&tax_query[0][terms][]=a.b' ), 'author' ) )[0];
+		$stored = $this->stored_queries( $this->save_as( $this->loop_block( 'post_status=draft&s=R&#37;26D, 50&#37; 日本&meta_value=ABC &tax_query[0][terms][]=a.b' ), 'author' ) )[0];
 		$vars   = array();
+
+		// As a gallery reads it.
+		$stored = Visual_Portfolio_Security::sanitize_attributes( array( 'posts_custom_query' => $stored ) )['posts_custom_query'];
 
 		parse_str( html_entity_decode( $stored ), $vars );
 
@@ -374,6 +408,7 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 			array(
 				'post_status' => 'publish',
 				's'           => 'R&D, 50% 日本',
+				'meta_value'  => 'ABC ',
 				'tax_query'   => array( array( 'terms' => array( 'a.b' ) ) ),
 			),
 			$vars

@@ -68,7 +68,8 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 */
 	public static function restrict_args( $args ) {
 		if ( ! empty( $args['post_type'] ) ) {
-			$types = self::get_types( $args );
+			// The types a search looks in, which can hold one without pages.
+			$types = 'any' === $args['post_type'] ? array_values( get_post_types( array( 'exclude_from_search' => false ) ) ) : self::get_types( $args );
 			$kept  = array_filter( $types, array( __CLASS__, 'can_show_type' ) );
 
 			if ( $kept !== $types ) {
@@ -287,7 +288,8 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 * Text that comes out of the reading of a custom query as it went in.
 	 *
 	 * The percent sign is an entity, because the sanitizing before the query
-	 * is decoded drops every `%XX` sequence.
+	 * is decoded drops every `%XX` sequence. It trims and joins spaces too, so
+	 * a space is a plus sign.
 	 *
 	 * @param string $text - name or value of a query var.
 	 *
@@ -295,9 +297,9 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 */
 	private static function encode( $text ) {
 		return preg_replace_callback(
-			'/[^\w .,:\/\x80-\xff-]/',
+			'/[^\w.,:\/\x80-\xff-]/',
 			static function ( $found ) {
-				return '&#37;' . bin2hex( $found[0] );
+				return ' ' === $found[0] ? '+' : '&#37;' . bin2hex( $found[0] );
 			},
 			$text
 		);
@@ -454,12 +456,12 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 * Others need a user who edits other users' posts, or reads the private
 	 * ones of that type.
 	 *
-	 * @param string $type - post type; `any` and none at all stand for public ones.
+	 * @param string $type - post type.
 	 *
 	 * @return bool
 	 */
 	private static function can_show_type( $type ) {
-		if ( '' === $type || 'any' === $type || current_user_can( 'edit_others_posts' ) ) {
+		if ( current_user_can( 'edit_others_posts' ) ) {
 			return true;
 		}
 
