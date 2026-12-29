@@ -36,22 +36,32 @@ class Visual_Portfolio_Fancybox {
 		wp_add_inline_script(
 			$fancybox_handler,
 			'(function($){
-				const defaults = $ && $.fancybox && $.fancybox.defaults;
-
-				if (!defaults) {
+				if (!$) {
 					return;
 				}
 
-				// Fancybox calls it for an item without a caption too, which then has this function for one.
-				defaults.caption = function (instance, item) {
-					const { $orig, caption } = item.opts;
+				// Captions are ready here and not shown yet. One that a theme builds keeps the markup of the theme.
+				$(document).on("onInit.fb", function (e, instance) {
+					$.each(instance.group, function (index, { opts }) {
+						const $link = opts.$orig;
 
-					if ("function" === typeof caption) {
-						return "";
-					}
+						if (!$link || !$link.is("[data-fancybox]") || "string" !== typeof opts.caption) {
+							return;
+						}
 
-					return $orig && "string" === typeof caption ? $("<i>").text(caption).html() : caption;
-				};
+						const { caption, options } = $link.data();
+
+						// jQuery reads a caption such as {"a":1} as an object, so its text comes from the attribute.
+						[
+							[options && options.caption, options && options.caption],
+							[caption, $link.attr("data-caption")]
+						].forEach(function ([value, text]) {
+							if (value && text) {
+								opts.caption = opts.caption.split(String(value)).join($("<i>").text(text).html());
+							}
+						});
+					});
+				});
 			}(window.jQuery));'
 		);
 	}

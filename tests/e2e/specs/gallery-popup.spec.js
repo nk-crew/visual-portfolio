@@ -2168,6 +2168,8 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 					link(
 						`data-fancybox data-options='{"caption":"${escaped}"}'`
 					),
+					link(`data-fancybox data-caption='{"Photo":"Ann"}'`),
+					link('id="e2e-script" data-caption="<b>Ann</b>"'),
 					'</p><!-- /wp:html -->',
 				].join(''),
 			},
@@ -2202,6 +2204,33 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		await open(() => links.nth(2).click());
 		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
 		await close();
+
+		await open(() => links.nth(3).click());
+		await expect(shown).toHaveText('{"Photo":"Ann"}');
+		await close();
+
+		// A link a script opens keeps its markup.
+		await open(() =>
+			page.evaluate(() =>
+				window.jQuery.fancybox.open(window.jQuery('#e2e-script'))
+			)
+		);
+		await expect(shown.locator('b')).toHaveText('Ann');
+		await close();
+
+		// So does a caption a theme builds, around the text of the link.
+		await page.evaluate(() => {
+			window.jQuery.fancybox.defaults.caption = function () {
+				return `<em>Photo</em> ${window.jQuery(this).data('caption')}`;
+			};
+		});
+		await open(() => links.nth(1).click());
+		await expect(shown).toHaveText('Photo Tom &amp; <b>Ann</b>');
+		await expect(shown.locator('em')).toHaveText('Photo');
+		await close();
+		await page.evaluate(() => {
+			delete window.jQuery.fancybox.defaults.caption;
+		});
 
 		await open(() =>
 			page.evaluate(
