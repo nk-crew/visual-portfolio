@@ -172,8 +172,14 @@ class Visual_Portfolio_Custom_Post_Meta {
 				'width'           => array(),
 				'frameborder'     => array(),
 				'allowfullscreen' => array(),
+				'sandbox'         => array(),
+				'security'        => array(),
+				'data-secret'     => array(),
 			),
 		);
+
+		// The script of WordPress that shows the players of sites it does not know.
+		wp_enqueue_script( 'wp-embed' );
 
 		if ( $video_url ) {
 			$oembed = visual_portfolio()->get_oembed_data( $video_url );

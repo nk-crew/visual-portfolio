@@ -255,10 +255,20 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 		add_filter( 'pre_http_request', $mock, 10, 3 );
 		$unknown = visual_portfolio()->get_oembed_data( 'https://example.com/video' );
 		$known   = visual_portfolio()->get_oembed_data( 'https://www.youtube.com/watch?v=aaaaaaaaaaa' );
+		$post_id = self::factory()->post->create( array( 'meta_input' => array( '_vp_format_video_url' => 'https://example.com/video' ) ) );
+		$metabox = get_echo( array( 'Visual_Portfolio_Custom_Post_Meta', 'add_video_format_metabox' ), array( get_post( $post_id ) ) );
 		remove_filter( 'pre_http_request', $mock, 10 );
 
 		$this->assertStringContainsString( 'src="https://example.com/player', $unknown['html'] );
 		$this->assertStringNotContainsString( 'Note', $unknown['html'] );
 		$this->assertStringContainsString( '<p>Note</p><iframe src="https://example.com/player"', $known['html'] );
+
+		// The saved post shows the same player, in the same sandbox.
+		$frame = new WP_HTML_Tag_Processor( $metabox );
+
+		$this->assertTrue( $frame->next_tag( 'iframe' ) );
+		$this->assertSame( 'allow-scripts', $frame->get_attribute( 'sandbox' ) );
+		$this->assertStringStartsWith( 'https://example.com/player', $frame->get_attribute( 'src' ) );
+		$this->assertTrue( wp_script_is( 'wp-embed' ) );
 	}
 }
