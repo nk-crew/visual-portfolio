@@ -368,7 +368,8 @@ class VP {
 		}
 		// The same text again would make the browser restyle the page.
 		if ($style.text() !== stylesString) {
-			$style.html(stylesString);
+			// Text, as `html()` parses a value that holds a tag.
+			$style.text(stylesString);
 		}
 
 		this.emitEvent('renderStyle', [stylesString, this.stylesList, $style]);

@@ -857,4 +857,28 @@ test.describe('Classic gallery resilience', () => {
 
 		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(3);
 	});
+
+	test('a custom style is written as text', async ({
+		page,
+		requestUtils,
+	}) => {
+		const value = '10px<style></style><i id="vp-parsed"></i>';
+
+		await page.goto(await publishClassic(requestUtils, 'load-more'), {
+			waitUntil: 'load',
+		});
+		await page.evaluate((height) => {
+			const { vpf } = document.querySelector('.vp-portfolio');
+
+			vpf.addStyle('.vp-portfolio__item', { 'min-height': height });
+			vpf.addStyle('.vp-portfolio__items', { opacity: '0.5' });
+			vpf.renderStyle();
+		}, value);
+
+		await expect(page.locator('#vp-parsed')).toHaveCount(0);
+		await expect(page.locator('.vp-portfolio__items')).toHaveCSS(
+			'opacity',
+			'0.5'
+		);
+	});
 });
