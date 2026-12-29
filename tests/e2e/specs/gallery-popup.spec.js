@@ -2281,6 +2281,46 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			)
 		);
 		await expect(shown.locator('b')).toHaveText('Ann');
+
+		// Optimizers load Fancybox later than the scripts after it.
+		for (const attribute of ['defer', 'async']) {
+			await page.unrouteAll();
+			await page.route('**/*', async (route) => {
+				const request = route.request();
+
+				if (request.url().includes('/jquery.fancybox.')) {
+					// Past the ready event of jQuery, for `async`.
+					if ('async' === attribute) {
+						await new Promise((resolve) =>
+							setTimeout(resolve, 1000)
+						);
+					}
+
+					return route.fallback();
+				}
+
+				if (!request.isNavigationRequest()) {
+					return route.fallback();
+				}
+
+				const response = await route.fetch();
+				const body = await response.text();
+
+				expect(body).toContain('id="fancybox-js"');
+
+				return route.fulfill({
+					response,
+					body: body.replace(
+						'id="fancybox-js"',
+						`${attribute} id="fancybox-js"`
+					),
+				});
+			});
+			await page.goto(created.link);
+			await page.waitForFunction(() => !!window.jQuery?.fancybox);
+			await open(() => links.nth(1).click());
+			await isFormatted();
+		}
 	});
 
 	test('dragging a carousel slide leaves the lightbox closed', async ({
