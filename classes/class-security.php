@@ -574,7 +574,9 @@ class Visual_Portfolio_Security {
 	 * @return array
 	 */
 	public static function sanitize_gallery( $attribute ) {
-		if ( isset( $attribute ) && ! empty( $attribute ) ) {
+		if ( ! empty( $attribute ) && is_array( $attribute ) ) {
+			$attribute = array_filter( $attribute, 'is_array' );
+
 			foreach ( $attribute as $key => $gallery_item ) {
 				if ( isset( $gallery_item ) && ! empty( $gallery_item ) ) {
 					foreach ( $gallery_item as $attribute_key => $media_attribute ) {

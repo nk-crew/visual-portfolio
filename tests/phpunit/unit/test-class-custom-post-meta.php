@@ -134,6 +134,7 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 		return array(
 			'list as an address'  => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => array( 'https://example.org/a.jpg' ) ) ) ) ),
 			'text as focal point' => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => 'https://example.org/a.jpg', 'focalPoint' => 'x' ) ) ) ),
+			'text as an image'    => $get_gallery( array( 'images' => array( 'x', 5 ) ) ),
 			'no items on a page'  => $get_gallery( array( 'items_count' => 0 ) ),
 			'list as an element'  => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( array( 'x' ) ) ) ) ) ),
 			'unknown element'     => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( 'x' ) ) ) ) ),
