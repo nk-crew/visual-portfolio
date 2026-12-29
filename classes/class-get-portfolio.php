@@ -1719,6 +1719,9 @@ class Visual_Portfolio_Get {
 					}
 				}
 
+				// A query with a page of its own has items whatever page the address names.
+				$args['start_page'] = min( $args['start_page'], $args['max_pages'] );
+
 				// parse html string and make arrays.
 				$filtered_links = self::get_pagination_links( $args, $vp_options );
 
