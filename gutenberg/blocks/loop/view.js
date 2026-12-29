@@ -99,11 +99,27 @@ function refreshLayout(list) {
 }
 
 /**
+ * Absolute address of a page of this site.
+ *
+ * @param {?string} href Address.
+ *
+ * @return {string} Address, or an empty string for none or one of another site.
+ */
+function getOwnUrl(href) {
+	const link = window.document.createElement('a');
+
+	link.href = href || '';
+
+	return href && link.origin === window.location.origin ? link.href : '';
+}
+
+/**
  * Target of a control.
  *
  * @param {HTMLElement} element Control element.
  *
- * @return {string} URL, or an empty string when the control leads nowhere.
+ * @return {string} URL, or an empty string when the control leads nowhere or to
+ *                  another site, which the browser opens on its own.
  */
 function getControlUrl(element) {
 	// A sort or a filter shown as a dropdown is a `<select>`, every other
@@ -111,12 +127,34 @@ function getControlUrl(element) {
 	if (element instanceof window.HTMLSelectElement) {
 		const selected = element.selectedOptions[0];
 
-		return selected ? selected.dataset.vpUrl || '' : '';
+		return selected ? getOwnUrl(selected.dataset.vpUrl) : '';
 	}
 
 	const href = element.getAttribute('href');
 
-	return !href || '#' === href ? '' : element.href;
+	return '#' === href ? '' : getOwnUrl(href);
+}
+
+/**
+ * Open the page of an option that leads to another site, such as the address
+ * of another language.
+ *
+ * @param {?HTMLOptionElement} option Option.
+ */
+function followOption(option) {
+	const url = option?.dataset.vpUrl;
+
+	if (!url) {
+		return;
+	}
+
+	const link = window.document.createElement('a');
+
+	link.href = url;
+
+	if (/^https?:$/.test(link.protocol)) {
+		window.location.assign(link.href);
+	}
 }
 
 /**
@@ -252,9 +290,14 @@ window.addEventListener('popstate', () => {
  * @return {Promise<string>} HTML.
  */
 async function fetchPageHtml(href, signal) {
-	const response = await window.fetch(href, { signal });
+	const response = await window.fetch(href, { mode: 'same-origin', signal });
 
-	if (!response.ok) {
+	if (
+		!response.ok ||
+		!/^(text\/html|application\/xhtml\+xml)\s*([;,]|$)/i.test(
+			response.headers.get('content-type')
+		)
+	) {
 		throw new Error(response.statusText);
 	}
 
@@ -845,6 +888,11 @@ store('visual-portfolio/loop', {
 			const href = getControlUrl(ref);
 
 			if (!href || !isPlainActivation(event)) {
+				// The browser follows a link on its own, and an option it does not.
+				if (ref instanceof window.HTMLSelectElement) {
+					followOption(ref.selectedOptions[0]);
+				}
+
 				return;
 			}
 

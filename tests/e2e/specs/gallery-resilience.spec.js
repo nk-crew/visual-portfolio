@@ -580,6 +580,84 @@ test.describe('Gallery Loop resilience', () => {
 			await page.evaluate(() => window.__vpSameDocument)
 		).toBeUndefined();
 	});
+
+	test('a load more that leads to another site is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/more';
+		const requests = [];
+
+		await publish(
+			requestUtils,
+			page,
+			'Resilience - load more to another site',
+			getLoopMarkup({
+				queryId: 1,
+				images,
+				perPage: 2,
+				controls: [getPagination(['loop-pagination-trigger'])],
+			})
+		);
+		await page.route(other, (route) => {
+			requests.push(route.request().resourceType());
+
+			return route.fulfill({
+				contentType: 'text/html',
+				headers: { 'access-control-allow-origin': '*' },
+				body: '<p>Another site</p>',
+			});
+		});
+		await page.locator(LOAD_MORE).evaluate((link, href) => {
+			link.href = href;
+		}, other);
+		await page.locator(LOAD_MORE).click();
+
+		await expect(page.getByText('Another site')).toBeVisible();
+		expect(requests).toEqual(['document']);
+	});
+
+	test('a sort option that leads to another site opens it', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/sorted';
+
+		await publish(
+			requestUtils,
+			page,
+			'Resilience - sort on another site',
+			getLoopMarkup({
+				queryId: 1,
+				images,
+				controls: ['<!-- wp:visual-portfolio/loop-sort /-->'],
+			})
+		);
+		await page.route(other, (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: '<p>Another site</p>',
+			})
+		);
+
+		const select = page.locator(`${SORT} select`);
+		const last = (await select.locator('option').count()) - 1;
+
+		await select.evaluate((element, href) => {
+			const options = Array.from(element.options);
+
+			options.at(-1).dataset.vpUrl = href;
+			// An option without an address does nothing.
+			options.at(-2).dataset.vpUrl = '';
+		}, other);
+		await markDocument(page);
+		await select.selectOption({ index: last - 1 });
+		await page.waitForTimeout(500);
+		expect(await page.evaluate(() => window.__vpSameDocument)).toBe(true);
+
+		await select.selectOption({ index: last });
+		await expect(page).toHaveURL(other);
+	});
 });
 
 test.describe('Classic gallery resilience', () => {
@@ -880,5 +958,78 @@ test.describe('Classic gallery resilience', () => {
 			'opacity',
 			'0.5'
 		);
+	});
+
+	test('a control that leads to another site is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/more';
+		const requests = [];
+
+		await page.route(`${other}**`, (route) => {
+			requests.push(route.request().method());
+
+			return route.fulfill({
+				contentType: 'text/html',
+				headers: { 'access-control-allow-origin': '*' },
+				body: '<p>Another site</p>',
+			});
+		});
+		await page.goto(await publishClassic(requestUtils, 'load-more'), {
+			waitUntil: 'load',
+		});
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(1);
+		await page.locator(CLASSIC_LOAD_MORE).evaluate((link, href) => {
+			link.href = href;
+		}, other);
+		await page.locator(CLASSIC_LOAD_MORE).click();
+
+		await expect(page.getByText('Another site')).toBeVisible();
+		expect(page.url()).toBe(other);
+		expect(requests).toEqual(['GET']);
+	});
+
+	test('a load more answered with no page is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.goto(await publishClassic(requestUtils, 'load-more'), {
+			waitUntil: 'load',
+		});
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(1);
+
+		const next = await page
+			.locator(CLASSIC_LOAD_MORE)
+			.evaluate((link) => link.href);
+
+		// A server can name the type of a page twice.
+		await page.route(next, async (route) => {
+			const response = await route.fetch();
+
+			await route.fulfill({
+				response,
+				headers: {
+					...response.headers(),
+					'content-type': 'text/html, text/html; charset=UTF-8',
+				},
+			});
+		});
+		await page.locator(CLASSIC_LOAD_MORE).click();
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(2);
+
+		await page.reload({ waitUntil: 'load' });
+		await page.unroute(next);
+		await page.route(next, (route) =>
+			'POST' === route.request().method()
+				? route.fulfill({
+						contentType: 'text/plain; name="page.html"',
+						body: 'Busy',
+					})
+				: route.fallback()
+		);
+		await page.locator(CLASSIC_LOAD_MORE).click();
+
+		await expect(page).toHaveURL(next);
 	});
 });
