@@ -249,6 +249,7 @@ class Visual_Portfolio_Get {
 		$next_page_url   = $query['next_page_url'];
 
 		$options['start_page']    = $start_page;
+		$options['query_page']    = (int) ( $query_opts['paged'] ?? 0 );
 		$options['max_pages']     = $max_pages;
 		$options['next_page_url'] = $next_page_url;
 
@@ -1720,7 +1721,9 @@ class Visual_Portfolio_Get {
 				}
 
 				// A query with a page of its own has items whatever page the address names.
-				$args['start_page'] = min( $args['start_page'], $args['max_pages'] );
+				if ( $args['start_page'] > $args['max_pages'] ) {
+					$args['start_page'] = min( max( 1, $vp_options['query_page'] ?? 1 ), $args['max_pages'] );
+				}
 
 				// parse html string and make arrays.
 				$filtered_links = self::get_pagination_links( $args, $vp_options );

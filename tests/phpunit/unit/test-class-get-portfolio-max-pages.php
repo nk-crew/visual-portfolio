@@ -241,14 +241,13 @@ class ClassGetPortfolioMaxPages extends WP_UnitTestCase {
 		$this->assertSame( array( 3, 3, array( 2, 1, 2 ) ), $this->get_numbered_pagination( 'vp_page=3', $posts ) );
 
 		// Both keep their items on any `vp_page`: the query sets its own page.
-		$last_page    = array( 3, 3, array( 2, 1, 2 ) );
 		$custom_query = array(
 			'posts_source'       => 'custom_query',
 			'posts_custom_query' => 'post_type=post&paged=1',
 		);
 
-		$this->assertSame( $last_page, $this->get_numbered_pagination( 'vp_page=50', $custom_query ) );
-		$this->assertSame( $last_page, $this->get_numbered_pagination( "cat=$category&paged=2&vp_page=50", array( 'posts_source' => 'current_query' ) ) );
+		$this->assertSame( array( 3, 1, array( 2, 3, 2 ) ), $this->get_numbered_pagination( 'vp_page=50', $custom_query ) );
+		$this->assertSame( array( 3, 2, array( 1, 1, 3, 3 ) ), $this->get_numbered_pagination( "cat=$category&paged=2&vp_page=50", array( 'posts_source' => 'current_query' ) ) );
 	}
 
 	/**
