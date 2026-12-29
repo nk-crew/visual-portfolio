@@ -416,6 +416,49 @@ test.describe('selector control attribute values validation', () => {
 		}
 	});
 
+	test('a tiles value styles its own preview only', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			postType: 'page',
+			showWelcomeGuide: false,
+		});
+		await editor.insertBlock({
+			name: 'visual-portfolio/block',
+			attributes: {
+				setup_wizard: 'false',
+				content_source: 'images',
+				layout: 'tiles',
+				tiles_type:
+					'2|1,1|"] {} body { outline: thick dashed red; } x[a="',
+			},
+		});
+		await editor.openDocumentSettingsSidebar();
+
+		const items = page
+			.locator(
+				'.vpf-component-elements-selector-control-location-options-item'
+			)
+			.filter({ hasText: 'Items' })
+			.first();
+
+		if (!(await items.isVisible())) {
+			await page
+				.getByRole('button', { name: 'Layout', exact: true })
+				.click();
+		}
+		await items.click();
+
+		const preview = page.locator(
+			'.vpf-component-tiles-selector > .vpf-tiles-preview-button [data-tiles-preview]'
+		);
+
+		await expect(preview).toHaveAttribute('data-tiles-preview', '2|1,1|');
+		await expect(page.locator('body')).toHaveCSS('outline-style', 'none');
+	});
+
 	// =========================================================================
 	// Test Case 4: Block rendering with invalid and valid values.
 	// =========================================================================
