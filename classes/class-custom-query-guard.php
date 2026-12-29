@@ -70,7 +70,7 @@ class Visual_Portfolio_Custom_Query_Guard {
 		if ( ! empty( $args['post_type'] ) ) {
 			$types = self::get_types( $args );
 
-			if ( array( 'any' ) === $types && ! is_array( $args['post_type'] ) ) {
+			if ( array( 'any' ) === $types ) {
 				// The types a search looks in, which can hold one without pages.
 				$types = array_values( get_post_types( array( 'exclude_from_search' => false ) ) );
 			}
@@ -499,7 +499,7 @@ class Visual_Portfolio_Custom_Query_Guard {
 		$one_attachment = array_filter( array_intersect_key( $args, array_flip( self::ATTACHMENT_VARS ) ) );
 
 		// Revisions have that status too.
-		if ( array( 'attachment' ) === array_values( array_unique( $types ) ) || ( $one_attachment && array_intersect( $types, array( 'attachment', 'any' ) ) && ! in_array( 'revision', $types, true ) ) ) {
+		if ( array( 'attachment' ) === array_values( array_unique( $types ) ) || ( $one_attachment && ( ! $types || array_intersect( $types, array( 'attachment', 'any' ) ) ) && ! in_array( 'revision', $types, true ) ) ) {
 			$allowed[] = 'inherit';
 		}
 

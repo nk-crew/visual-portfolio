@@ -306,7 +306,7 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 		get_post_type_object( 'vpf_internal' )->exclude_from_search = false;
 		self::factory()->post->create( array( 'post_title' => 'Public record' ) );
 
-		foreach ( array( 's=record', 'post_type=any&s=record', 'post_type=Any&s=record', 'post_type=ANY&s=record' ) as $query ) {
+		foreach ( array( 's=record', 'post_type=any&s=record', 'post_type=Any&s=record', 'post_type=ANY&s=record', 'post_type[]=any&s=record' ) as $query ) {
 			$this->assertSame( array( 'Public record' ), $this->shown_titles_of_query( $query, 'author' ), $query );
 			$this->assertEqualSets( array( 'Internal record', 'Public record' ), $this->shown_titles_of_query( $query, 'editor' ), $query );
 		}
@@ -314,7 +314,7 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 		// One attachment is still shown in the status it inherits, also when the post is saved another time.
 		$attachment = self::factory()->attachment->create( array( 'post_title' => 'Photo' ) );
 
-		foreach ( array( 'attachment_id=' . $attachment, 'post_type=any&attachment_id=' . $attachment ) as $query ) {
+		foreach ( array( 'attachment_id=' . $attachment, 'post_type=any&attachment_id=' . $attachment, 'post_type=&attachment_id=' . $attachment ) as $query ) {
 			$stored = $this->stored_queries( $this->save_as( $this->save_as( $this->loop_block( $query ), 'author' ), 'author' ) )[0];
 
 			$this->assertSame(
