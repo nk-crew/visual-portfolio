@@ -582,7 +582,7 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 		 * @return array|bool|false|object
 		 */
 		public function get_oembed_data( $url, $width = null, $height = null ) {
-			$cache_name = 'vp_oembed_data_' . $url . ( $width ? $width : '' ) . ( $height ? $height : '' );
+			$cache_name = 'vp_oembed_html_' . $url . ( $width ? $width : '' ) . ( $height ? $height : '' );
 			$cached     = get_transient( $cache_name );
 
 			if ( $cached ) {
@@ -610,6 +610,11 @@ if ( ! class_exists( 'Visual_Portfolio' ) ) :
 			$data     = $oembed->fetch( $provider, $url, $args );
 
 			if ( $data ) {
+				// `fetch()` skips the filters WordPress runs on the HTML of a provider.
+				if ( isset( $data->html ) ) {
+					$data->html = $oembed->data2html( $data, $url );
+				}
+
 				$data = (array) $data;
 				if ( ! isset( $data['url'] ) ) {
 					$data['url'] = $url;
