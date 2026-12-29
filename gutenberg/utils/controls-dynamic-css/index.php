@@ -54,10 +54,10 @@ class Visual_Portfolio_Controls_Dynamic_CSS {
 
 					// Prepare Aspect Ratio control value.
 					if ( isset( $control['type'] ) && 'aspect_ratio' === $control['type'] && $val ) {
-						$ratio_array = explode( ':', $val );
+						list( $width, $height ) = array_map( 'floatval', explode( ':', $val . ':' ) );
 
-						if ( isset( $ratio_array[0] ) && $ratio_array[0] && isset( $ratio_array[1] ) && $ratio_array[1] ) {
-							$val = ( 100 * $ratio_array[1] / $ratio_array[0] ) . '%';
+						if ( $width > 0 && $height > 0 ) {
+							$val = ( 100 * $height / $width ) . '%';
 						}
 					}
 

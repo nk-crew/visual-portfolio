@@ -90,4 +90,135 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 
 		$this->assertSame( 0, Visual_Portfolio_Custom_Post_Meta::calculate_words_count( $post_id ) );
 	}
+
+	/**
+	 * A page shows its galleries when an attribute or a field holds a value of
+	 * a type the plugin does not write.
+	 *
+	 * @dataProvider unexpected_contents
+	 * @param string $content - content of the post.
+	 */
+	public function test_a_page_opens_with_an_unexpected_value_in_a_gallery( $content ) {
+		$post_id = self::factory()->post->create( array( 'post_content' => $content ) );
+
+		$this->go_to( get_permalink( $post_id ) );
+
+		$assets = new Visual_Portfolio_Assets();
+		$assets->maybe_parse_shortcodes_from_content();
+		$assets->maybe_parse_blocks_from_content( parse_blocks( $content ) );
+
+		$this->assertStringContainsString( 'Text after', apply_filters( 'the_content', get_post_field( 'post_content', $post_id ) ) );
+	}
+
+	/**
+	 * Contents with a value of another type.
+	 *
+	 * @return array
+	 */
+	public static function unexpected_contents() {
+		$get_gallery = static function ( $attributes ) {
+			$attributes += array(
+				'content_source' => 'images',
+				'block_id'       => 'a',
+				'images'         => array(
+					array(
+						'id'     => 0,
+						'imgUrl' => 'https://example.org/a.jpg',
+					),
+				),
+			);
+
+			return array( '<!-- wp:visual-portfolio/block ' . wp_json_encode( $attributes ) . ' /--><p>Text after</p>' );
+		};
+
+		return array(
+			'list as an address'  => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => array( 'https://example.org/a.jpg' ) ) ) ) ),
+			'text as focal point' => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => 'https://example.org/a.jpg', 'focalPoint' => 'x' ) ) ) ),
+			'text as an image'    => $get_gallery( array( 'images' => array( 'x', 5 ) ) ),
+			'no items on a page'  => $get_gallery( array( 'items_count' => 0 ) ),
+			'list as an element'  => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( array( 'x' ) ) ) ) ) ),
+			'unknown element'     => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( 'x' ) ) ) ) ),
+			'list in a shortcode' => array( '[visual_portfolio id%5B%5D=5] Text after' ),
+			'list in a block'     => array( '<!-- wp:visual-portfolio/saved {"id":[5]} /--><p>Text after</p>' ),
+			'list as a block id'  => array( '<!-- wp:visual-portfolio/block {"content_source":"images","block_id":["a"]} /--><p>Text after</p>' ),
+			'ratio with a zero'   => array( '<!-- wp:visual-portfolio/block {"content_source":"images","block_id":"a","layout":"masonry","masonry_images_aspect_ratio":"00:1"} /--><p>Text after</p>' ),
+		);
+	}
+
+	/**
+	 * An unexpected value takes no place on a page, and the images around it
+	 * keep their keys, by which an extension finds what belongs to them.
+	 */
+	public function test_images_fill_the_pages_without_an_unexpected_value() {
+		$images = array( 'x' );
+
+		foreach ( array( 'a', 'b', 'c' ) as $name ) {
+			$images[] = array(
+				'id'     => 0,
+				'imgUrl' => 'https://example.org/' . $name . '.jpg',
+			);
+		}
+
+		$images = Visual_Portfolio_Security::sanitize_gallery( $images );
+
+		$this->assertSame( array( 1, 2, 3 ), array_keys( $images ) );
+
+		$options = Visual_Portfolio_Query::get_options(
+			array(
+				'block_id'       => 'places',
+				'content_source' => 'images',
+				'items_count'    => 2,
+				'images'         => $images,
+			)
+		);
+		$pages   = array();
+
+		foreach ( array( 1, 2 ) as $page ) {
+			$_GET['vp_page'] = $page;
+			$pages[]         = wp_list_pluck( Visual_Portfolio_Query::get_query_params( $options )['images'], 'imgUrl' );
+		}
+
+		unset( $_GET['vp_page'] );
+
+		$this->assertSame(
+			array(
+				array( 'https://example.org/a.jpg', 'https://example.org/b.jpg' ),
+				array( 'https://example.org/c.jpg' ),
+			),
+			$pages
+		);
+	}
+
+	/**
+	 * An aspect ratio is written as the height in percent.
+	 */
+	public function test_an_aspect_ratio_becomes_a_height() {
+		$get_css = static function ( $ratio ) {
+			return Visual_Portfolio_Controls_Dynamic_CSS::get(
+				Visual_Portfolio_Query::get_options(
+					array(
+						'block_id'                    => 'ratio',
+						'layout'                      => 'masonry',
+						'masonry_images_aspect_ratio' => $ratio,
+					)
+				)
+			);
+		};
+
+		$this->assertStringContainsString( '56.25%', $get_css( '16:9' ) );
+		$this->assertStringContainsString( '100%', $get_css( '1:1' ) );
+	}
+
+	/**
+	 * The address of a video is a string, whatever the field holds.
+	 */
+	public function test_the_address_of_a_video_is_a_string() {
+		$post_id = self::factory()->post->create();
+
+		update_post_meta( $post_id, '_vp_format_video_url', array( 'x' ) );
+		$this->assertSame( '', Visual_Portfolio_Custom_Post_Meta::get_video_format_url( $post_id ) );
+
+		update_post_meta( $post_id, '_vp_format_video_url', 'https://vimeo.com/1' );
+		$this->assertSame( 'https://vimeo.com/1', Visual_Portfolio_Custom_Post_Meta::get_video_format_url( $post_id ) );
+	}
 }

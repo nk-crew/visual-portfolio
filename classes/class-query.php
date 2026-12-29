@@ -120,7 +120,8 @@ class Visual_Portfolio_Query {
 		$id       = isset( $atts['id'] ) ? $atts['id'] : false;
 		$block_id = isset( $atts['block_id'] ) ? $atts['block_id'] : false;
 
-		if ( ! $id && ! $block_id ) {
+		// An attribute of a block can hold a value of any type.
+		if ( ( ! $id && ! $block_id ) || ! is_scalar( $id ) || ! is_scalar( $block_id ) ) {
 			return false;
 		}
 
@@ -626,6 +627,8 @@ class Visual_Portfolio_Query {
 
 			if ( $count < 0 ) {
 				$count = 99999;
+			} elseif ( 0 === $count ) {
+				$count = 6;
 			}
 
 			// Load certain taxonomies.
@@ -645,7 +648,8 @@ class Visual_Portfolio_Query {
 					}
 				}
 			} else {
-				$images = $options['images'];
+				// The pages below are filled by the place of an image.
+				$images = array_values( $options['images'] );
 			}
 
 			// order.
