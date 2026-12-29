@@ -269,8 +269,9 @@ class Test_Class_Get_Portfolio_Item_Excerpt extends WP_UnitTestCase {
 	 */
 	public function test_a_loop_keeps_its_excerpts_after_it_is_shown_in_one() {
 		$atts    = array(
-			'block_id'       => 'excerpt-loop',
-			'content_source' => 'post-based',
+			'block_id'                    => 'excerpt-loop',
+			'content_source'              => 'post-based',
+			'posts_avoid_duplicate_posts' => true,
 			'posts_source'   => 'ids',
 			'posts_ids'      => array(
 				self::factory()->post->create(

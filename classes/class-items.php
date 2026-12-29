@@ -28,6 +28,14 @@ class Visual_Portfolio_Items {
 	private static $is_rendering_excerpt = false;
 
 	/**
+	 * Keys of the cached loops that were resolved inside an excerpt, where the
+	 * excerpts of their items have no shortcodes.
+	 *
+	 * @var array
+	 */
+	private static $loops_in_excerpts = array();
+
+	/**
 	 * Allow taxonomies to show in Filter
 	 *
 	 * @param string $taxonomy taxonomy name.
@@ -365,11 +373,7 @@ class Visual_Portfolio_Items {
 	 */
 	private static function get_loop_items_cache_key( $atts, $query_id = null ) {
 		$query_id = Visual_Portfolio_Request::sanitize_query_id( $query_id );
-		$state    = array(
-			'query_id'   => $query_id,
-			// Items inside an excerpt have shorter excerpts of their own.
-			'in_excerpt' => self::$is_rendering_excerpt,
-		);
+		$state    = array( 'query_id' => $query_id );
 
 		// Read where the pipeline reads it. `$_REQUEST` also carries the body of
 		// a POST - the REST preview is one - so the key would vary while the
@@ -492,6 +496,18 @@ class Visual_Portfolio_Items {
 			// to re-establish it or a later gallery sees nothing to avoid.
 			Visual_Portfolio_Query::record_used_posts( self::$loop_items_cache[ $cache_key ] );
 
+			if ( ! self::$is_rendering_excerpt && isset( self::$loops_in_excerpts[ $cache_key ] ) ) {
+				unset( self::$loops_in_excerpts[ $cache_key ] );
+
+				foreach ( self::$loop_items_cache[ $cache_key ]['items'] as $k => $item ) {
+					if ( empty( $item['post_id'] ) ) {
+						continue;
+					}
+
+					self::$loop_items_cache[ $cache_key ]['items'][ $k ]['excerpt'] = self::get_item_excerpt( array_merge( $item, array( 'excerpt' => '' ) ) );
+				}
+			}
+
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
@@ -554,6 +570,10 @@ class Visual_Portfolio_Items {
 
 		if ( false !== $cache_key ) {
 			self::$loop_items_cache[ $cache_key ] = $result;
+
+			if ( self::$is_rendering_excerpt ) {
+				self::$loops_in_excerpts[ $cache_key ] = true;
+			}
 		}
 
 		return $result;
@@ -893,16 +913,12 @@ class Visual_Portfolio_Items {
 
 		if ( $post_id ) {
 			// A post can hold the gallery that lists it. Shortcodes run in the
-			// excerpts of a page, and not in the excerpts inside those. A theme
-			// can run them in `get_the_excerpt()` too.
-			if ( self::$is_rendering_excerpt ) {
-				$raw = $args['content'] ?? '';
+			// excerpts of a page, and are left out of the excerpts inside those,
+			// also when a theme runs them in `get_the_excerpt()`.
+			$is_nested = self::$is_rendering_excerpt;
 
-				if ( has_excerpt( $post_id ) ) {
-					$raw = post_password_required( $post_id ) ? '' : get_post_field( 'post_excerpt', $post_id );
-				}
-
-				return wp_trim_words( strip_shortcodes( $raw ), $words_count, '...' );
+			if ( $is_nested ) {
+				add_filter( 'pre_do_shortcode_tag', '__return_empty_string', PHP_INT_MAX );
 			}
 
 			self::$is_rendering_excerpt = true;
@@ -912,7 +928,11 @@ class Visual_Portfolio_Items {
 
 				return $raw ? wp_trim_words( do_shortcode( $raw ), $words_count, '...' ) : '';
 			} finally {
-				self::$is_rendering_excerpt = false;
+				if ( $is_nested ) {
+					remove_filter( 'pre_do_shortcode_tag', '__return_empty_string', PHP_INT_MAX );
+				} else {
+					self::$is_rendering_excerpt = false;
+				}
 			}
 		}
 
