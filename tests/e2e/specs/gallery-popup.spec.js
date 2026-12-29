@@ -2183,6 +2183,10 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		const open = async (action) => {
 			await action();
 			await expect(page.locator('.fancybox-container')).toBeVisible();
+			// Escape during the opening leaves the lightbox behind.
+			await page.waitForFunction(
+				() => window.jQuery.fancybox.getInstance()?.current.isComplete
+			);
 		};
 		const close = async () => {
 			await page.keyboard.press('Escape');
@@ -2207,6 +2211,32 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 
 		await open(() => links.nth(3).click());
 		await expect(shown).toHaveText('{"Photo":"Ann"}');
+		await close();
+
+		// Captions that jQuery reads as lists, and a button that opens the group.
+		await page.evaluate((src) => {
+			document.body.insertAdjacentHTML(
+				'afterbegin',
+				`<p>
+					<a id="e2e-list" href="${src}" data-fancybox data-caption='["a","&lt;b&gt;Ann&lt;/b&gt;"]' data-options='{"caption":["b"]}'>List</a>
+					<button type="button" id="e2e-trigger" data-fancybox-trigger="group" data-fancybox-index="1"><img src="${src}" alt="" width="40"></button>
+				</p>`
+			);
+		}, images[0].url);
+		await open(() => page.locator('#e2e-list').click());
+		await expect(shown).toHaveText('b,<b>Ann</b>');
+		await close();
+
+		await open(() => page.locator('#e2e-trigger').click());
+		await expect(shown).toHaveText('Tom &amp; <b>Ann</b>');
+		await close();
+
+		// A caption a script has changed.
+		await page.evaluate(() =>
+			window.jQuery('.e2e-link').eq(0).data('caption', '<b>New</b>')
+		);
+		await open(() => links.nth(0).click());
+		await expect(shown).toHaveText('<b>New</b>');
 		await close();
 
 		// A link a script opens keeps its markup.

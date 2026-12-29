@@ -43,21 +43,34 @@ class Visual_Portfolio_Fancybox {
 				// Captions are ready here and not shown yet. One that a theme builds keeps the markup of the theme.
 				$(document).on("onInit.fb", function (e, instance) {
 					$.each(instance.group, function (index, { opts }) {
-						const $link = opts.$orig;
+						const { $trigger } = opts;
+						let $link = opts.$orig;
+
+						// Fancybox puts a button with an image that opens the group in place of the link.
+						if ($link && $link.is($trigger)) {
+							$link = $("[data-fancybox]").filter(function () {
+								return $(this).attr("data-fancybox") === $trigger.attr("data-fancybox-trigger");
+							}).eq($trigger.attr("data-fancybox-index") || 0);
+						}
 
 						if (!$link || !$link.is("[data-fancybox]") || "string" !== typeof opts.caption) {
 							return;
 						}
 
-						const { caption, options } = $link.data();
-
+						const data = $link.data();
 						// jQuery reads a caption such as {"a":1} as an object, so its text comes from the attribute.
-						[
-							[options && options.caption, options && options.caption],
-							[caption, $link.attr("data-caption")]
-						].forEach(function ([value, text]) {
+						const captions = [[data.caption, "object" === typeof data.caption ? $link.attr("data-caption") : data.caption]];
+
+						if (data.options && data.options.caption) {
+							// Fancybox joins two lists.
+							const { caption } = $.extend(true, {}, data, data.options);
+
+							captions.unshift([caption, caption]);
+						}
+
+						captions.forEach(function ([value, text]) {
 							if (value && text) {
-								opts.caption = opts.caption.split(String(value)).join($("<i>").text(text).html());
+								opts.caption = opts.caption.split(String(value)).join($("<i>").text(String(text)).html());
 							}
 						});
 					});
