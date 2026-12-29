@@ -21,6 +21,13 @@ class Visual_Portfolio_Items {
 	private static $loop_items_cache = array();
 
 	/**
+	 * Whether the excerpt of an item is being rendered.
+	 *
+	 * @var bool
+	 */
+	private static $is_rendering_excerpt = false;
+
+	/**
 	 * Allow taxonomies to show in Filter
 	 *
 	 * @param string $taxonomy taxonomy name.
@@ -358,7 +365,11 @@ class Visual_Portfolio_Items {
 	 */
 	private static function get_loop_items_cache_key( $atts, $query_id = null ) {
 		$query_id = Visual_Portfolio_Request::sanitize_query_id( $query_id );
-		$state    = array( 'query_id' => $query_id );
+		$state    = array(
+			'query_id'   => $query_id,
+			// Items inside an excerpt have shorter excerpts of their own.
+			'in_excerpt' => self::$is_rendering_excerpt,
+		);
 
 		// Read where the pipeline reads it. `$_REQUEST` also carries the body of
 		// a POST - the REST preview is one - so the key would vary while the
@@ -867,8 +878,6 @@ class Visual_Portfolio_Items {
 	 * @return string
 	 */
 	public static function get_item_excerpt( $args ) {
-		static $is_rendering = false;
-
 		$words_count = isset( $args['opts']['excerpt_words_count'] ) ? (int) $args['opts']['excerpt_words_count'] : 15;
 
 		if ( $words_count < 1 ) {
@@ -883,24 +892,27 @@ class Visual_Portfolio_Items {
 		$post_id = isset( $args['post_id'] ) ? (int) $args['post_id'] : 0;
 
 		if ( $post_id ) {
-			$raw = has_excerpt( $post_id ) ? get_the_excerpt( $post_id ) : ( $args['content'] ?? '' );
-
-			if ( ! $raw ) {
-				return '';
-			}
-
 			// A post can hold the gallery that lists it. Shortcodes run in the
-			// excerpts of a page, and not in the excerpts inside those.
-			if ( $is_rendering ) {
+			// excerpts of a page, and not in the excerpts inside those. A theme
+			// can run them in `get_the_excerpt()` too.
+			if ( self::$is_rendering_excerpt ) {
+				$raw = $args['content'] ?? '';
+
+				if ( has_excerpt( $post_id ) ) {
+					$raw = post_password_required( $post_id ) ? '' : get_post_field( 'post_excerpt', $post_id );
+				}
+
 				return wp_trim_words( strip_shortcodes( $raw ), $words_count, '...' );
 			}
 
-			$is_rendering = true;
+			self::$is_rendering_excerpt = true;
 
 			try {
-				return wp_trim_words( do_shortcode( $raw ), $words_count, '...' );
+				$raw = has_excerpt( $post_id ) ? get_the_excerpt( $post_id ) : ( $args['content'] ?? '' );
+
+				return $raw ? wp_trim_words( do_shortcode( $raw ), $words_count, '...' ) : '';
 			} finally {
-				$is_rendering = false;
+				self::$is_rendering_excerpt = false;
 			}
 		}
 
