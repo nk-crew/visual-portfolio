@@ -627,6 +627,8 @@ class Visual_Portfolio_Query {
 
 			if ( $count < 0 ) {
 				$count = 99999;
+			} elseif ( 0 === $count ) {
+				$count = 6;
 			}
 
 			// Load certain taxonomies.

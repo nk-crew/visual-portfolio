@@ -116,7 +116,27 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public static function unexpected_contents() {
+		$get_gallery = static function ( $attributes ) {
+			$attributes += array(
+				'content_source' => 'images',
+				'block_id'       => 'a',
+				'images'         => array(
+					array(
+						'id'     => 0,
+						'imgUrl' => 'https://example.org/a.jpg',
+					),
+				),
+			);
+
+			return array( '<!-- wp:visual-portfolio/block ' . wp_json_encode( $attributes ) . ' /--><p>Text after</p>' );
+		};
+
 		return array(
+			'list as an address'  => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => array( 'https://example.org/a.jpg' ) ) ) ) ),
+			'text as focal point' => $get_gallery( array( 'images' => array( array( 'id' => 0, 'imgUrl' => 'https://example.org/a.jpg', 'focalPoint' => 'x' ) ) ) ),
+			'no items on a page'  => $get_gallery( array( 'items_count' => 0 ) ),
+			'list as an element'  => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( array( 'x' ) ) ) ) ) ),
+			'unknown element'     => $get_gallery( array( 'layout_elements' => array( 'top' => array( 'elements' => array( 'x' ) ) ) ) ),
 			'list in a shortcode' => array( '[visual_portfolio id%5B%5D=5] Text after' ),
 			'list in a block'     => array( '<!-- wp:visual-portfolio/saved {"id":[5]} /--><p>Text after</p>' ),
 			'list as a block id'  => array( '<!-- wp:visual-portfolio/block {"content_source":"images","block_id":["a"]} /--><p>Text after</p>' ),

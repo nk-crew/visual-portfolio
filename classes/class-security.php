@@ -543,10 +543,7 @@ class Visual_Portfolio_Security {
 								is_array( $location )
 							) {
 								foreach ( $location as $item_key => $item ) {
-									if (
-										false !== array_search( $locations_key, $controls[ $key ]['options'][ $item ]['allowed_locations'], true ) &&
-										isset( $controls[ $key ]['options'][ $item ]['allowed_locations'] )
-									) {
+									if ( is_string( $item ) && in_array( $locations_key, $controls[ $key ]['options'][ $item ]['allowed_locations'] ?? array(), true ) ) {
 										$attribute[ $locations_key ][ $location_key ][ $item_key ] = sanitize_text_field( wp_unslash( $item ) );
 									} else {
 										unset( $attribute[ $locations_key ][ $location_key ][ $item_key ] );
@@ -588,11 +585,11 @@ class Visual_Portfolio_Security {
 							case 'author_url':
 							case 'post_url':
 							case 'url':
-								$attribute[ $key ][ $attribute_key ] = esc_url_raw( wp_unslash( $media_attribute ) );
+								$attribute[ $key ][ $attribute_key ] = is_array( $media_attribute ) ? '' : esc_url_raw( wp_unslash( $media_attribute ) );
 								break;
 							case 'hover_image_focal_point':
 							case 'focalPoint':
-								if ( isset( $media_attribute ) && ! empty( $media_attribute ) ) {
+								if ( ! empty( $media_attribute ) && is_array( $media_attribute ) ) {
 									foreach ( $media_attribute as $focal_key => $focal_point ) {
 										$attribute[ $key ][ $attribute_key ][ $focal_key ] = self::sanitize_number( $focal_point );
 									}
