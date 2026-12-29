@@ -21,6 +21,21 @@ class Visual_Portfolio_Items {
 	private static $loop_items_cache = array();
 
 	/**
+	 * Whether the excerpt of an item is being rendered.
+	 *
+	 * @var bool
+	 */
+	private static $is_rendering_excerpt = false;
+
+	/**
+	 * Keys of the cached loops that were resolved inside an excerpt, where the
+	 * excerpts of their items have no shortcodes.
+	 *
+	 * @var array
+	 */
+	private static $loops_in_excerpts = array();
+
+	/**
 	 * Allow taxonomies to show in Filter
 	 *
 	 * @param string $taxonomy taxonomy name.
@@ -483,6 +498,18 @@ class Visual_Portfolio_Items {
 			// to re-establish it or a later gallery sees nothing to avoid.
 			Visual_Portfolio_Query::record_used_posts( self::$loop_items_cache[ $cache_key ] );
 
+			if ( ! self::$is_rendering_excerpt && isset( self::$loops_in_excerpts[ $cache_key ] ) ) {
+				unset( self::$loops_in_excerpts[ $cache_key ] );
+
+				foreach ( self::$loop_items_cache[ $cache_key ]['items'] as $k => $item ) {
+					if ( empty( $item['post_id'] ) ) {
+						continue;
+					}
+
+					self::$loop_items_cache[ $cache_key ]['items'][ $k ]['excerpt'] = self::get_item_excerpt( array_merge( $item, array( 'excerpt' => '' ) ) );
+				}
+			}
+
 			return self::$loop_items_cache[ $cache_key ];
 		}
 
@@ -545,6 +572,10 @@ class Visual_Portfolio_Items {
 
 		if ( false !== $cache_key ) {
 			self::$loop_items_cache[ $cache_key ] = $result;
+
+			if ( self::$is_rendering_excerpt ) {
+				self::$loops_in_excerpts[ $cache_key ] = true;
+			}
 		}
 
 		return $result;
@@ -883,13 +914,28 @@ class Visual_Portfolio_Items {
 		$post_id = isset( $args['post_id'] ) ? (int) $args['post_id'] : 0;
 
 		if ( $post_id ) {
-			$raw = has_excerpt( $post_id ) ? get_the_excerpt( $post_id ) : ( $args['content'] ?? '' );
+			// A post can hold the gallery that lists it. Shortcodes run in the
+			// excerpts of a page, and are left out of the excerpts inside those,
+			// also when a theme runs them in `get_the_excerpt()`.
+			$is_nested = self::$is_rendering_excerpt;
 
-			if ( $raw ) {
-				return wp_trim_words( do_shortcode( $raw ), $words_count, '...' );
+			if ( $is_nested ) {
+				add_filter( 'pre_do_shortcode_tag', '__return_empty_string', PHP_INT_MAX );
 			}
 
-			return '';
+			self::$is_rendering_excerpt = true;
+
+			try {
+				$raw = has_excerpt( $post_id ) ? get_the_excerpt( $post_id ) : ( $args['content'] ?? '' );
+
+				return $raw ? wp_trim_words( do_shortcode( $raw ), $words_count, '...' ) : '';
+			} finally {
+				if ( $is_nested ) {
+					remove_filter( 'pre_do_shortcode_tag', '__return_empty_string', PHP_INT_MAX );
+				} else {
+					self::$is_rendering_excerpt = false;
+				}
+			}
 		}
 
 		if ( ! empty( $args['content'] ) ) {
