@@ -68,9 +68,14 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 */
 	public static function restrict_args( $args ) {
 		if ( ! empty( $args['post_type'] ) ) {
-			// The types a search looks in, which can hold one without pages.
-			$types = 'any' === $args['post_type'] ? array_values( get_post_types( array( 'exclude_from_search' => false ) ) ) : self::get_types( $args );
-			$kept  = array_filter( $types, array( __CLASS__, 'can_show_type' ) );
+			$types = self::get_types( $args );
+
+			if ( array( 'any' ) === $types && ! is_array( $args['post_type'] ) ) {
+				// The types a search looks in, which can hold one without pages.
+				$types = array_values( get_post_types( array( 'exclude_from_search' => false ) ) );
+			}
+
+			$kept = array_filter( $types, array( __CLASS__, 'can_show_type' ) );
 
 			if ( $kept !== $types ) {
 				$args['post_type'] = empty( $kept ) ? self::NO_TYPE : array_values( $kept );
@@ -88,9 +93,9 @@ class Visual_Portfolio_Custom_Query_Guard {
 	 * spellings into `post_status`. A user who can read other users' private
 	 * posts of every post type the query names keeps it as written. Anyone
 	 * else gets the public statuses they asked for, and `inherit` when the
-	 * query names attachments alone; a query that asked for none of them, or
-	 * for no status at all, is given them all. A query for one post by id or
-	 * slug checks no status unless it is given one.
+	 * query names attachments alone or asks for one attachment; a query that
+	 * asked for none of them, or for no status at all, is given them all. A
+	 * query for one post by id or slug checks no status unless it is given one.
 	 *
 	 * @param array $args - `WP_Query` arguments.
 	 *
@@ -493,7 +498,8 @@ class Visual_Portfolio_Custom_Query_Guard {
 		$allowed        = array_values( get_post_stati( array( 'public' => true ) ) );
 		$one_attachment = array_filter( array_intersect_key( $args, array_flip( self::ATTACHMENT_VARS ) ) );
 
-		if ( array( 'attachment' ) === array_values( array_unique( $types ) ) || ( $one_attachment && ! array_diff( $types, array( 'attachment', 'any' ) ) ) ) {
+		// Revisions have that status too.
+		if ( array( 'attachment' ) === array_values( array_unique( $types ) ) || ( $one_attachment && array_intersect( $types, array( 'attachment', 'any' ) ) && ! in_array( 'revision', $types, true ) ) ) {
 			$allowed[] = 'inherit';
 		}
 

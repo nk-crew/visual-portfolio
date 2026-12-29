@@ -306,9 +306,27 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 		get_post_type_object( 'vpf_internal' )->exclude_from_search = false;
 		self::factory()->post->create( array( 'post_title' => 'Public record' ) );
 
-		foreach ( array( 's=record', 'post_type=any&s=record' ) as $query ) {
+		foreach ( array( 's=record', 'post_type=any&s=record', 'post_type=Any&s=record', 'post_type=ANY&s=record' ) as $query ) {
 			$this->assertSame( array( 'Public record' ), $this->shown_titles_of_query( $query, 'author' ), $query );
 			$this->assertEqualSets( array( 'Internal record', 'Public record' ), $this->shown_titles_of_query( $query, 'editor' ), $query );
+		}
+
+		// One attachment is still shown in the status it inherits, also when the post is saved another time.
+		$attachment = self::factory()->attachment->create( array( 'post_title' => 'Photo' ) );
+
+		foreach ( array( 'attachment_id=' . $attachment, 'post_type=any&attachment_id=' . $attachment ) as $query ) {
+			$stored = $this->stored_queries( $this->save_as( $this->save_as( $this->loop_block( $query ), 'author' ), 'author' ) )[0];
+
+			$this->assertSame(
+				array( 'Photo' ),
+				$this->shown_titles(
+					array(
+						'posts_source'       => 'custom_query',
+						'posts_custom_query' => $stored,
+					)
+				),
+				$query
+			);
 		}
 	}
 
@@ -396,7 +414,8 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 			}
 		}
 
-		$stored = $this->stored_queries( $this->save_as( $this->loop_block( 'post_status=draft&s=R&#37;26D, 50&#37; 日本&meta_value=ABC &tax_query[0][terms][]=a.b' ), 'author' ) )[0];
+		// The status is written first, which leaves the value with a space at the end.
+		$stored = $this->stored_queries( $this->save_as( $this->loop_block( 's=R&#37;26D, 50&#37; 日本&tax_query[0][terms][]=a.b&meta_value=ABC &post_status=draft' ), 'author' ) )[0];
 		$vars   = array();
 
 		// As a gallery reads it.
@@ -408,8 +427,8 @@ class ClassCustomQueryGuard extends WP_UnitTestCase {
 			array(
 				'post_status' => 'publish',
 				's'           => 'R&D, 50% 日本',
-				'meta_value'  => 'ABC ',
 				'tax_query'   => array( array( 'terms' => array( 'a.b' ) ) ),
+				'meta_value'  => 'ABC ',
 			),
 			$vars
 		);
