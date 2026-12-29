@@ -172,7 +172,7 @@ class Visual_Portfolio_Filter_Terms {
 		// Asked for ids, `WP_Query` skips the status check it makes on a query
 		// for one post, so such a query is given the statuses the viewer reads.
 		if ( empty( $args['post_status'] ) && array_filter( array_intersect_key( $args, array_flip( Visual_Portfolio_Custom_Query_Guard::SINGLE_POST_VARS ) ) ) ) {
-			$args = Visual_Portfolio_Custom_Query_Guard::restrict_args( $args );
+			$args = Visual_Portfolio_Custom_Query_Guard::restrict_statuses( $args );
 		}
 
 		$taxonomies = array_values( array_filter( get_taxonomies(), array( 'Visual_Portfolio_Items', 'allow_taxonomies_for_filter' ) ) );
