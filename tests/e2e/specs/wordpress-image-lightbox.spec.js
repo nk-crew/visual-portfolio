@@ -153,8 +153,21 @@ test.describe('Lightbox for WordPress images', () => {
 			const standalone = page.locator(
 				'.wp-block-image > a:not(.wp-block-gallery a)'
 			);
+			if (vendor === 'fancybox') {
+				// The thumbnails hold the address in CSS, where a bracket ends it.
+				await standalone.evaluate((link) => {
+					link.href = '/photo%20(1).jpg';
+				});
+			}
 			await standalone.click();
 			await expect(lightbox).toBeVisible();
+			if (vendor === 'fancybox') {
+				expect(
+					await page.evaluate(
+						() => window.jQuery.fancybox.getInstance().current.src
+					)
+				).toMatch(/\/photo%20%281%29\.jpg$/);
+			}
 			if (!vendor) {
 				await expect(
 					lightbox.locator('.re-lightbox-slide')
