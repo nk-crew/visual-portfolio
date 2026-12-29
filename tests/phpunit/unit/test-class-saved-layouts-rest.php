@@ -313,6 +313,10 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 			)
 		);
 
+		// Given to the user: tests of the roles take these from the role.
+		wp_get_current_user()->add_cap( 'edit_vp_lists' );
+		wp_get_current_user()->add_cap( 'edit_published_vp_lists' );
+
 		$images   = '"imagesQuery":{"images":[{"imgUrl":"https://example.com/a.jpg"}]}';
 		$template = '<!-- wp:visual-portfolio/item-template {"layoutType":"justified","metadata":{"vpSyncKey":"template"}} --><!-- wp:visual-portfolio/item-title {"metadata":{"vpSyncKey":"title"}} /--><!-- /wp:visual-portfolio/item-template -->';
 		$create   = static function ( $attrs ) use ( $template ) {

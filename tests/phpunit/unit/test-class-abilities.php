@@ -541,6 +541,11 @@ class Test_Class_Abilities extends WP_UnitTestCase {
 		$this->assertSame( 'grid', $gallery['layout_type'] );
 		$this->assertSame( 3, $gallery['settings']['columns'] );
 
+		// The editor shows no lock of a layout its user may not read.
+		update_post_meta( $draft, Visual_Portfolio_Saved_Layouts::LOCK_META, true );
+
+		$this->assertSame( 2, $this->run_ability( 'update-gallery', $target + array( 'settings' => array( 'columns' => 2 ) ), 'author' )['settings']['columns'] );
+
 		$changed = $this->run_ability( 'update-gallery', $target + array( 'add_images' => array( array( 'id' => self::$image_ids[1] ) ) ), 'author' );
 
 		$this->assertSame( $draft, $changed['saved_layout']['id'] );

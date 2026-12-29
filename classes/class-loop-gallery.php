@@ -488,7 +488,7 @@ class Visual_Portfolio_Loop_Gallery {
 		// A synced loop changes the way the editor changes it: on what the
 		// page shows, each setting the layout provides that the call changed
 		// becoming an override.
-		$locked  = Visual_Portfolio_Saved_Layouts::is_locked( $id );
+		$locked  = Visual_Portfolio_Saved_Layouts_REST::can_read_for_sync( get_post( $id ) ) && Visual_Portfolio_Saved_Layouts::is_locked( $id );
 		$merged  = self::apply_saved_layout( $loop, $locked );
 		$changed = self::apply_input( $merged, $input, $action, $click_settings, $before );
 
