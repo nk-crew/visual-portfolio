@@ -239,6 +239,21 @@ const VPPopupAPI = {
 	},
 
 	/**
+	 * Escape a value for an attribute of the embed markup.
+	 *
+	 * @param {string} value - attribute value.
+	 *
+	 * @return {string}
+	 */
+	escapeAttribute(value) {
+		return value
+			.replace(/&/g, '&amp;')
+			.replace(/"/g, '&quot;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;');
+	},
+
+	/**
 	 * Prepare data for embed.
 	 *
 	 * @param {Object}           vendorData current video vendor data.
@@ -267,7 +282,7 @@ const VPPopupAPI = {
 		return {
 			vendor: vendorData.vendor,
 			id: videoId,
-			embed: `<iframe width="${width}" height="${height}" src="${embedUrl}" scrolling="no" frameborder="0" allowTransparency="true" allow="accelerometer; autoplay; clipboard-write; fullscreen; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`,
+			embed: `<iframe width="${width}" height="${height}" src="${VPPopupAPI.escapeAttribute(embedUrl)}" scrolling="no" frameborder="0" allowTransparency="true" allow="accelerometer; autoplay; clipboard-write; fullscreen; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`,
 			embedUrl,
 			url,
 			width,
@@ -313,8 +328,12 @@ const VPPopupAPI = {
 			}
 		});
 
-		// Unknown vendor.
-		if (!result) {
+		const link = document.createElement('a');
+
+		link.href = url;
+
+		// Unknown vendor, any web address.
+		if (!result && /^https?:$/.test(link.protocol)) {
 			result = VPPopupAPI.embedCallback(
 				{
 					vendor: 'unknown',

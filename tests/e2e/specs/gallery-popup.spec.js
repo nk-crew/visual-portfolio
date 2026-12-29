@@ -2313,6 +2313,51 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		);
 	});
 
+	test('a video address stays one attribute of its player', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - video address',
+			blockId: 'e2e-popup-video-address',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+
+		const parse = (url) =>
+			page.evaluate((address) => {
+				const video = window.VPPopupAPI.parseVideo(address);
+
+				if (!video) {
+					return video;
+				}
+
+				const template = document.createElement('template');
+
+				template.innerHTML = video.embed;
+
+				const player = template.content.firstElementChild;
+
+				return {
+					matches: player.getAttribute('src') === video.embedUrl,
+					names: player.getAttributeNames().join(' '),
+					title: new URL(video.embedUrl).searchParams.get('title'),
+				};
+			}, url);
+		const plain = await parse('https://youtu.be/aaaaaaaaaaa?title=A');
+
+		expect(plain).toMatchObject({ matches: true, title: 'A' });
+		expect(
+			await parse('https://youtu.be/aaaaaaaaaaa?title=%22A%22%20b')
+		).toEqual({ ...plain, title: '"A" b' });
+		expect(await parse('https://example.com/video?a=1&b=2')).toMatchObject({
+			matches: true,
+			names: plain.names,
+		});
+		expect(await parse('about:blank')).toBe(false);
+	});
+
 	test.describe('with PhotoSwipe chosen in Settings', () => {
 		test.beforeEach(async ({ admin, page }) => {
 			await setVendor(admin, page, 'photoswipe');
