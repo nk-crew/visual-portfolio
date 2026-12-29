@@ -1015,8 +1015,13 @@ class Visual_Portfolio_Archive_Mapping {
 				$query->set( 'vp_filter', 'portfolio_category:' . $query->query['vp_category'] );
 			}
 
-			// WordPress checks the status of an unpublished page only while the query is for a page.
-			$can_view = is_post_publicly_viewable( $post_id ) || current_user_can( 'read_post', $post_id );
+			// WordPress checks the status of an unpublished page only while the query is for a page, so this is the same check.
+			$status   = get_post_status_object( (string) get_post_status( $post_id ) );
+			$can_view = $status && (
+				$status->public ||
+				( $status->protected && current_user_can( 'edit_post', $post_id ) ) ||
+				( $status->private && current_user_can( 'read_post', $post_id ) )
+			);
 
 			if ( $can_view && isset( $query->query['portfolio_tag'] ) && isset( $query->query['vp_page_archive'] ) ) {
 				/**

@@ -339,9 +339,10 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	 * @param string $status - Status of the archive page.
 	 * @param string $role   - Role of the user, empty for a visitor.
 	 * @param bool   $shown  - Whether the page is shown.
+	 * @param bool   $is_own - Whether the user is the author of the page.
 	 * @return void
 	 */
-	public function test_term_address_shows_the_archive_page_to_its_readers( $status, $role, $shown ) {
+	public function test_term_address_shows_the_archive_page_to_its_readers( $status, $role, $shown, $is_own = false ) {
 		global $wp_rewrite;
 
 		$previous_rewrite = $wp_rewrite;
@@ -377,6 +378,15 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 
 			wp_set_current_user( $role ? self::factory()->user->create( array( 'role' => $role ) ) : 0 );
 
+			if ( $is_own ) {
+				wp_update_post(
+					array(
+						'ID'          => $archive,
+						'post_author' => get_current_user_id(),
+					)
+				);
+			}
+
 			foreach ( array( '/portfolio-category/wildlife/', '/portfolio-tag/red/', '/portfolio-tag/red/page/2/' ) as $address ) {
 				$this->go_to( home_url( $address ) );
 
@@ -402,6 +412,7 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 			'private, subscriber' => array( 'private', 'subscriber', false ),
 			'draft, editor'       => array( 'draft', 'editor', true ),
 			'private, editor'     => array( 'private', 'editor', true ),
+			'draft, its author who can no longer edit' => array( 'draft', 'subscriber', false, true ),
 		);
 	}
 
