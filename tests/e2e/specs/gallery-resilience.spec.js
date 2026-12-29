@@ -580,6 +580,42 @@ test.describe('Gallery Loop resilience', () => {
 			await page.evaluate(() => window.__vpSameDocument)
 		).toBeUndefined();
 	});
+
+	test('a load more that leads to another site is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/more';
+		const requests = [];
+
+		await publish(
+			requestUtils,
+			page,
+			'Resilience - load more to another site',
+			getLoopMarkup({
+				queryId: 1,
+				images,
+				perPage: 2,
+				controls: [getPagination(['loop-pagination-trigger'])],
+			})
+		);
+		await page.route(other, (route) => {
+			requests.push(route.request().resourceType());
+
+			return route.fulfill({
+				contentType: 'text/html',
+				headers: { 'access-control-allow-origin': '*' },
+				body: '<p>Another site</p>',
+			});
+		});
+		await page.locator(LOAD_MORE).evaluate((link, href) => {
+			link.href = href;
+		}, other);
+		await page.locator(LOAD_MORE).click();
+
+		await expect(page.getByText('Another site')).toBeVisible();
+		expect(requests).toEqual(['document']);
+	});
 });
 
 test.describe('Classic gallery resilience', () => {
@@ -880,5 +916,35 @@ test.describe('Classic gallery resilience', () => {
 			'opacity',
 			'0.5'
 		);
+	});
+
+	test('a control that leads to another site is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/more';
+		const requests = [];
+
+		await page.route(`${other}**`, (route) => {
+			requests.push(route.request().method());
+
+			return route.fulfill({
+				contentType: 'text/html',
+				headers: { 'access-control-allow-origin': '*' },
+				body: '<p>Another site</p>',
+			});
+		});
+		await page.goto(await publishClassic(requestUtils, 'load-more'), {
+			waitUntil: 'load',
+		});
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(1);
+		await page.locator(CLASSIC_LOAD_MORE).evaluate((link, href) => {
+			link.href = href;
+		}, other);
+		await page.locator(CLASSIC_LOAD_MORE).click();
+
+		await expect(page.getByText('Another site')).toBeVisible();
+		expect(page.url()).toBe(other);
+		expect(requests).toEqual(['GET']);
 	});
 });

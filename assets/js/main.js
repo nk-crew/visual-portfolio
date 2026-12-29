@@ -22,6 +22,32 @@ function windowResizeEmit() {
 	}
 }
 
+/**
+ * Link to an address, which reads its parts and never throws.
+ *
+ * @param {string} url Address.
+ *
+ * @return {HTMLAnchorElement} Link.
+ */
+function getLink(url) {
+	const link = document.createElement('a');
+
+	link.href = url;
+
+	return link;
+}
+
+/**
+ * Whether a link leads to this site. A gallery shows no page of another one.
+ *
+ * @param {HTMLAnchorElement} link Link.
+ *
+ * @return {boolean} Whether the gallery may load it.
+ */
+function isOwnPage(link) {
+	return link.origin === window.location.origin;
+}
+
 // One event a frame, however many galleries show at once.
 const scheduleWindowResize = rafSchd(windowResizeEmit);
 
@@ -736,6 +762,16 @@ class VP {
 	 * @param {string} url - address the control links to.
 	 */
 	followIfRefused(url) {
+		const link = getLink(url);
+
+		if (!isOwnPage(link)) {
+			if (/^https?:$/.test(link.protocol)) {
+				window.location.assign(link.href);
+			}
+
+			return;
+		}
+
 		this.loading?.fail?.((xhr) => {
 			if (xhr.status) {
 				window.location.assign(url);
@@ -757,7 +793,8 @@ class VP {
 		if (
 			(self.loading && typeof self.loading.readyState === 'undefined') ||
 			!url ||
-			self.href === url
+			self.href === url ||
+			!isOwnPage(getLink(url))
 		) {
 			return;
 		}
@@ -776,9 +813,15 @@ class VP {
 				vpf_random_seed:
 					typeof randomSeed !== 'undefined' ? randomSeed : false,
 			},
-			complete({ responseText }) {
+			complete(xhr) {
 				self.href = url;
-				self.replaceItems(responseText, removeExisting, cb);
+				self.replaceItems(
+					/html/i.test(xhr.getResponseHeader('content-type'))
+						? xhr.responseText
+						: '',
+					removeExisting,
+					cb
+				);
 			},
 		};
 
