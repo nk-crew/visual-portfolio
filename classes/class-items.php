@@ -867,6 +867,8 @@ class Visual_Portfolio_Items {
 	 * @return string
 	 */
 	public static function get_item_excerpt( $args ) {
+		static $is_rendering = false;
+
 		$words_count = isset( $args['opts']['excerpt_words_count'] ) ? (int) $args['opts']['excerpt_words_count'] : 15;
 
 		if ( $words_count < 1 ) {
@@ -883,11 +885,23 @@ class Visual_Portfolio_Items {
 		if ( $post_id ) {
 			$raw = has_excerpt( $post_id ) ? get_the_excerpt( $post_id ) : ( $args['content'] ?? '' );
 
-			if ( $raw ) {
-				return wp_trim_words( do_shortcode( $raw ), $words_count, '...' );
+			if ( ! $raw ) {
+				return '';
 			}
 
-			return '';
+			// A post can hold the gallery that lists it. Shortcodes run in the
+			// excerpts of a page, and not in the excerpts inside those.
+			if ( $is_rendering ) {
+				return wp_trim_words( strip_shortcodes( $raw ), $words_count, '...' );
+			}
+
+			$is_rendering = true;
+
+			try {
+				return wp_trim_words( do_shortcode( $raw ), $words_count, '...' );
+			} finally {
+				$is_rendering = false;
+			}
 		}
 
 		if ( ! empty( $args['content'] ) ) {

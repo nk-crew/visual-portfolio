@@ -91,20 +91,20 @@ class Visual_Portfolio_Block_Item_Description {
 		}
 
 		// An item whose content holds the gallery it is rendered in would
-		// render itself forever.
-		if ( $post_id ) {
-			if ( isset( $seen_ids[ $post_id ] ) ) {
-				return '';
-			}
+		// render itself forever. An image has no post, so its text stands for it.
+		$seen_id = $post_id ? $post_id : md5( $text );
 
-			$seen_ids[ $post_id ] = true;
+		if ( isset( $seen_ids[ $seen_id ] ) ) {
+			return '';
 		}
+
+		$seen_ids[ $seen_id ] = true;
 
 		/** This filter is documented in wp-includes/post-template.php */
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter, not a hook of ours.
 		$text = apply_filters( 'the_content', str_replace( ']]>', ']]&gt;', $text ) );
 
-		unset( $seen_ids[ $post_id ] );
+		unset( $seen_ids[ $seen_id ] );
 
 		if ( '' === trim( $text ) ) {
 			return '';

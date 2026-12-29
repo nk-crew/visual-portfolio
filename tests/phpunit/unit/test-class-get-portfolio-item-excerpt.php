@@ -198,4 +198,75 @@ class Test_Class_Get_Portfolio_Item_Excerpt extends WP_UnitTestCase {
 
 		return is_wp_error( $attach_id ) ? false : $attach_id;
 	}
+
+	/**
+	 * A post that holds the gallery it is listed in is an item of it, and the
+	 * gallery does not start again in the excerpt.
+	 */
+	public function test_a_gallery_is_rendered_inside_the_excerpt_of_its_own_item_once() {
+		$renders = 0;
+		$post_id = self::factory()->post->create(
+			array(
+				'post_content' => 'Before [vpf_test_gallery] after',
+				'post_excerpt' => '',
+			)
+		);
+		$get     = static function () use ( $post_id ) {
+			return Visual_Portfolio_Get::get_item_excerpt(
+				array(
+					'post_id' => $post_id,
+					'content' => get_post_field( 'post_content', $post_id ),
+					'opts'    => array( 'excerpt_words_count' => 15 ),
+				)
+			);
+		};
+
+		// Stands for `[visual_portfolio]` with this post in its query. It gives up where PHP would run out of memory.
+		add_shortcode(
+			'vpf_test_gallery',
+			static function () use ( $get, &$renders ) {
+				return ++$renders < 5 ? '(' . $get() . ')' : '';
+			}
+		);
+
+		$excerpts = array( $get(), $get() );
+
+		remove_shortcode( 'vpf_test_gallery' );
+
+		$this->assertSame( array( 'Before (Before after) after', 'Before (Before after) after' ), $excerpts );
+		$this->assertSame( 2, $renders );
+	}
+
+	/**
+	 * An image whose description holds the gallery it is listed in is shown
+	 * in that gallery once.
+	 */
+	public function test_a_description_that_holds_its_own_gallery_is_rendered_once() {
+		if ( ! visual_portfolio()->supports_loop_blocks() ) {
+			$this->markTestSkipped( 'The Gallery Loop block family is not registered on this WordPress version.' );
+		}
+
+		$renders = 0;
+		$context = array(
+			'vp/itemPostId'  => '',
+			'vp/itemContent' => '<p>Description</p>[vpf_test_gallery]',
+		);
+		$render  = static function () use ( $context ) {
+			return ( new WP_Block( parse_blocks( '<!-- wp:visual-portfolio/item-description {"source":"content"} /-->' )[0], $context ) )->render();
+		};
+
+		add_shortcode(
+			'vpf_test_gallery',
+			static function () use ( $render, &$renders ) {
+				return ++$renders < 5 ? $render() : '';
+			}
+		);
+
+		$outputs = array( $render(), $render() );
+
+		remove_shortcode( 'vpf_test_gallery' );
+
+		$this->assertSame( array( 1, 1 ), array_map( static fn( $output ) => substr_count( $output, 'Description' ), $outputs ) );
+		$this->assertSame( 2, $renders );
+	}
 }
