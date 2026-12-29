@@ -171,7 +171,7 @@ class Visual_Portfolio_Query {
 	 * @return array {
 	 *     @type array       $query_opts      Query options.
 	 *     @type object|null $portfolio_query Query object, null for images and social sources.
-	 *     @type int         $max_pages       Total pages count.
+	 *     @type int         $max_pages       Total pages count, one for an empty gallery.
 	 *     @type int         $found_pages     Pages the query really found.
 	 *     @type int|null    $found_items     Items the query matched on all pages, null where the source does not say.
 	 *     @type int         $per_page        Items per page, zero or less for all of them.
@@ -200,10 +200,10 @@ class Visual_Portfolio_Query {
 
 		$portfolio_query = null;
 
-		// What the query really found, before the floor below. A request naming
-		// a page past the end must not be answered with that page: a loop asks
-		// this to decide whether the page exists at all, and the head links and
-		// the numbered pagination are built from the answer.
+		// What the query really found. A request naming a page past the end must
+		// not be answered with that page: a loop asks this to decide whether the
+		// page exists at all, and the head links and the numbered pagination are
+		// built from the answer.
 		$found_pages = 0;
 
 		// How many items the query matched over all its pages, or null where
@@ -214,9 +214,6 @@ class Visual_Portfolio_Query {
 		if ( $is_images || $is_social ) {
 			if ( isset( $query_opts['max_num_pages'] ) ) {
 				$found_pages = (int) $query_opts['max_num_pages'];
-				$max_pages   = $found_pages < $start_page ? $start_page : $found_pages;
-			} else {
-				$max_pages = $start_page;
 			}
 
 			if ( isset( $query_opts['found_posts'] ) ) {
@@ -226,7 +223,6 @@ class Visual_Portfolio_Query {
 			// Use custom query object provided by extensions.
 			$portfolio_query = $custom_query;
 			$found_pages     = (int) $portfolio_query->max_num_pages;
-			$max_pages       = $found_pages < $start_page ? $start_page : $found_pages;
 
 			if ( isset( $portfolio_query->found_posts ) ) {
 				$found_items = (int) $portfolio_query->found_posts;
@@ -234,14 +230,12 @@ class Visual_Portfolio_Query {
 		} elseif ( ! empty( $options['is_loop'] ) && 'taxonomies' === $options['content_source'] ) {
 			// No extension answers for the source, and the query below would
 			// list Portfolio posts in its place. A loop shows its No Results.
-			$max_pages   = $start_page;
 			$found_items = 0;
 		} else {
 			// get Post List.
 			$portfolio_query = new WP_Query( $query_opts );
 
 			$found_pages = (int) $portfolio_query->max_num_pages;
-			$max_pages   = $found_pages < $start_page ? $start_page : $found_pages;
 			$found_items = (int) $portfolio_query->found_posts;
 
 			// `max_num_pages` counts every post the query matched, and an
@@ -263,7 +257,6 @@ class Visual_Portfolio_Query {
 			if ( $offset && $per_page > 0 ) {
 				$reachable   = (int) ceil( max( 0, (int) $portfolio_query->found_posts - $offset ) / $per_page );
 				$found_pages = min( $found_pages, $reachable );
-				$max_pages   = max( $start_page, min( $max_pages, $reachable ) );
 				$found_items = max( 0, $found_items - $offset );
 			}
 		}
@@ -273,7 +266,6 @@ class Visual_Portfolio_Query {
 		$max_pages_limit = isset( $options['max_pages'] ) ? max( 0, (int) $options['max_pages'] ) : 0;
 
 		if ( $max_pages_limit ) {
-			$max_pages   = min( $max_pages, $max_pages_limit );
 			$found_pages = min( $found_pages, $max_pages_limit );
 
 			if ( null !== $found_items && $per_page > 0 ) {
@@ -281,7 +273,7 @@ class Visual_Portfolio_Query {
 			}
 		}
 
-		$next_page_url = ( ! $max_pages || $max_pages >= $start_page + 1 ) ? Visual_Portfolio_Request::get_pagenum_link(
+		$next_page_url = $found_pages > $start_page ? Visual_Portfolio_Request::get_pagenum_link(
 			array(
 				'vp_page' => $start_page + 1,
 			),
@@ -291,7 +283,7 @@ class Visual_Portfolio_Query {
 		return array(
 			'query_opts'      => $query_opts,
 			'portfolio_query' => $portfolio_query,
-			'max_pages'       => $max_pages,
+			'max_pages'       => max( 1, $found_pages ),
 			'found_pages'     => $found_pages,
 			'found_items'     => $found_items,
 			'per_page'        => $per_page,

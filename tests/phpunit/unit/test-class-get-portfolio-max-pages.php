@@ -159,4 +159,131 @@ class ClassGetPortfolioMaxPages extends WP_UnitTestCase {
 		// No content source at all.
 		$this->assertSame( 1, Visual_Portfolio_Get::calculate_max_pages( array() ) );
 	}
+
+	/**
+	 * Numbered pagination of a Classic gallery on the requested address.
+	 *
+	 * @param string $query - query string of the address.
+	 * @param array  $atts  - gallery options.
+	 *
+	 * @return array Page count given to the pagination, number of the current page, and the pages its links lead to.
+	 */
+	private function get_numbered_pagination( $query, $atts ) {
+		$this->go_to( home_url( '/?' . $query ) );
+
+		$max_pages = null;
+		$current   = null;
+		$linked    = array();
+
+		$args_spy = function ( $args ) use ( &$max_pages ) {
+			$max_pages = $args['max_pages'];
+
+			return $args;
+		};
+		$item_spy = function ( $item ) use ( &$current, &$linked ) {
+			if ( $item['active'] ) {
+				$current = (int) $item['label'];
+			} elseif ( $item['url'] ) {
+				wp_parse_str( (string) wp_parse_url( html_entity_decode( $item['url'] ), PHP_URL_QUERY ), $url_args );
+
+				$linked[] = (int) $url_args['vp_page'];
+			}
+
+			return $item;
+		};
+
+		add_filter( 'vpf_pagination_args', $args_spy );
+		add_filter( 'vpf_pagination_item_data', $item_spy );
+
+		Visual_Portfolio_Get::get(
+			array_merge(
+				array(
+					'block_id'                       => 'numbered-pagination',
+					'content_source'                 => 'post-based',
+					'items_count'                    => 2,
+					'pagination'                     => 'paged',
+					'pagination_paged__show_arrows'  => true,
+					'pagination_paged__show_numbers' => true,
+					'layout_elements'                => array(
+						'items'  => array( 'elements' => array( 'items' ) ),
+						'bottom' => array(
+							'elements' => array( 'pagination' ),
+							'align'    => 'center',
+						),
+					),
+				),
+				$atts
+			)
+		);
+
+		remove_filter( 'vpf_pagination_args', $args_spy );
+		remove_filter( 'vpf_pagination_item_data', $item_spy );
+
+		return array( $max_pages, $current, $linked );
+	}
+
+	/**
+	 * The numbers follow the pages the gallery has, also on an address that
+	 * names a page after the last one.
+	 *
+	 * @return void
+	 */
+	public function test_numbered_pagination_ends_at_the_last_page() {
+		$category = self::factory()->category->create();
+
+		self::factory()->post->create_many( 5, array( 'post_category' => array( $category ) ) );
+		update_option( 'posts_per_page', 2 );
+
+		$posts = array( 'posts_source' => 'post' );
+
+		$this->assertSame( array( 3, 1, array( 2, 3, 2 ) ), $this->get_numbered_pagination( 'vp_page=1', $posts ) );
+		$this->assertSame( array( 3, 2, array( 1, 1, 3, 3 ) ), $this->get_numbered_pagination( 'vp_page=2', $posts ) );
+		$this->assertSame( array( 3, 3, array( 2, 1, 2 ) ), $this->get_numbered_pagination( 'vp_page=3', $posts ) );
+
+		// Both keep their items on any `vp_page`: the query sets its own page.
+		$custom_query = array(
+			'posts_source'       => 'custom_query',
+			'posts_custom_query' => 'post_type=post&paged=1',
+		);
+
+		$this->assertSame( array( 3, 1, array( 2, 3, 2 ) ), $this->get_numbered_pagination( 'vp_page=50', $custom_query ) );
+		$this->assertSame( array( 3, 2, array( 1, 1, 3, 3 ) ), $this->get_numbered_pagination( "cat=$category&paged=2&vp_page=50", array( 'posts_source' => 'current_query' ) ) );
+	}
+
+	/**
+	 * Only a page that has another one after it names the next page.
+	 *
+	 * @return void
+	 */
+	public function test_next_page_url_ends_at_the_last_page() {
+		self::factory()->post->create_many( 5 );
+
+		$has_next = array();
+
+		foreach ( array( 1, 2, 3, 50 ) as $page ) {
+			$this->go_to( home_url( '/?vp_page=' . $page ) );
+
+			$config = Visual_Portfolio_Get::get_output_config(
+				array(
+					'block_id'       => 'next-page-url',
+					'content_source' => 'post-based',
+					'posts_source'   => 'post',
+					'items_count'    => 2,
+					'pagination'     => 'load-more',
+				)
+			);
+
+			$has_next[ $page ] = (bool) $config['options']['next_page_url'];
+		}
+
+		$this->assertSame(
+			array(
+				1  => true,
+				2  => true,
+				3  => false,
+				50 => false,
+			),
+			$has_next
+		);
+	}
 }
