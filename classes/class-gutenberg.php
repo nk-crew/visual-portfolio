@@ -475,6 +475,9 @@ class Visual_Portfolio_Gutenberg {
 		);
 		wp_set_script_translations( 'visual-portfolio-gutenberg-custom-post-meta', 'visual-portfolio', visual_portfolio()->plugin_path . 'languages' );
 
+		// The video panel shows the players of sites WordPress does not know with this script.
+		wp_enqueue_script( 'wp-embed' );
+
 		wp_localize_script(
 			'visual-portfolio-gutenberg-custom-post-meta',
 			'VPGutenbergMetaVariables',
