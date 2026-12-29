@@ -107,6 +107,8 @@ class Visual_Portfolio_Custom_Post_Meta {
 				)
 			);
 
+			add_filter( 'rest_prepare_' . $post_type, array( __CLASS__, 'protect_rest_video_url' ), 10, 3 );
+
 			// Add support for 'custom-fields' to work in Gutenberg.
 			add_post_type_support( $post_type, 'custom-fields' );
 		}
@@ -126,6 +128,38 @@ class Visual_Portfolio_Custom_Post_Meta {
 	// phpcs:ignore
 	public static function rest_auth( $allowed, $meta_key, $post_id, $user_id, $cap, $caps ) {
 		return user_can( $user_id, 'edit_post', $post_id );
+	}
+
+	/**
+	 * Leave the video URL out of a REST response that hides the content of the
+	 * post behind its password.
+	 *
+	 * @param WP_REST_Response $response The response object.
+	 * @param WP_Post          $post     Post object.
+	 * @param WP_REST_Request  $request  Request object.
+	 * @return WP_REST_Response
+	 */
+	public static function protect_rest_video_url( $response, $post, $request ) {
+		$data = $response->get_data();
+
+		if (
+			empty( $data['meta']['_vp_format_video_url'] ) ||
+			! post_password_required( $post ) ||
+			current_user_can( 'edit_post', $post->ID )
+		) {
+			return $response;
+		}
+
+		// A reader may also send the password with the request. WordPress stops
+		// accepting it for `post_password_required()` before this filter runs.
+		if ( is_string( $request['password'] ) && hash_equals( $post->post_password, $request['password'] ) ) {
+			return $response;
+		}
+
+		$data['meta']['_vp_format_video_url'] = '';
+		$response->set_data( $data );
+
+		return $response;
 	}
 
 	/**

@@ -9,6 +9,8 @@
  * Loop items pipeline test case.
  */
 class ClassGetPortfolioLoopItems extends WP_UnitTestCase {
+	use Visual_Portfolio_Loop_Blocks_Trait;
+
 	/**
 	 * Attachment used by the images source.
 	 *
@@ -40,6 +42,8 @@ class ClassGetPortfolioLoopItems extends WP_UnitTestCase {
 	public function tear_down() {
 		$_GET     = array();
 		$_REQUEST = array();
+
+		unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
 
 		$this->reset_loop_state();
 
@@ -579,5 +583,97 @@ class ClassGetPortfolioLoopItems extends WP_UnitTestCase {
 		$this->set_param( 'filter', 'cats', 1 );
 
 		$this->assertCount( 2, Visual_Portfolio_Get::get_loop_items( $atts, 1 )['items'] );
+	}
+
+	/**
+	 * A video post with a password keeps its place, title and picture, and its
+	 * video joins them once the password is entered.
+	 *
+	 * @return void
+	 */
+	public function test_video_of_a_post_with_a_password_waits_for_it() {
+		$video = 'https://example.com/marker-video';
+		$posts = array();
+
+		foreach ( array( 'Open' => '', 'Locked' => 'marker' ) as $title => $password ) {
+			$posts[ $title ] = self::factory()->post->create(
+				array(
+					'post_title'    => $title,
+					'post_password' => $password,
+					'meta_input'    => array(
+						'_vp_format_video_url' => $video,
+						'_thumbnail_id'        => self::$attachment_id,
+					),
+				)
+			);
+			set_post_format( $posts[ $title ], 'video' );
+		}
+
+		$atts = $this->get_atts( 'posts', 10, array( 'source' => 'post' ) );
+
+		$items = array_column( Visual_Portfolio_Get::get_loop_items( $atts )['items'], null, 'post_id' );
+		$open  = $items[ $posts['Open'] ];
+		$item  = $items[ $posts['Locked'] ];
+
+		$this->assertSame( $video, $open['video'] );
+		$this->assertSame( '', $item['video'] );
+		$this->assertSame( get_the_title( $posts['Locked'] ), $item['title'] );
+		$this->assertSame( 'video', $item['format'] );
+		$this->assertSame( get_permalink( $posts['Locked'] ), $item['url'] );
+		$this->assertEquals( self::$attachment_id, $item['image_id'] );
+
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = ( new PasswordHash( 8, true ) )->HashPassword( 'marker' );
+		$this->reset_loop_state();
+
+		$items = array_column( Visual_Portfolio_Get::get_loop_items( $atts )['items'], null, 'post_id' );
+
+		$this->assertSame( $video, $items[ $posts['Locked'] ]['video'] );
+	}
+
+	/**
+	 * Until the password is entered, the lightbox of a video post shows its
+	 * picture. Without a picture there is none, so a click follows the link to
+	 * the post.
+	 *
+	 * @return void
+	 */
+	public function test_lightbox_of_a_video_post_with_a_password_shows_its_picture() {
+		$this->skip_without_loop_blocks();
+
+		// What the free plugin prints on its own: Pro fills the lightbox from
+		// this filter when it runs the suite.
+		remove_all_filters( 'vpf_popup_output' );
+
+		$video   = 'https://example.com/marker-video';
+		$post_id = self::factory()->post->create(
+			array(
+				'post_password' => 'marker',
+				'meta_input'    => array( '_vp_format_video_url' => $video ),
+			)
+		);
+		set_post_format( $post_id, 'video' );
+
+		$get_popup = function () {
+			$this->reset_loop_state();
+
+			$item = Visual_Portfolio_Get::get_loop_items( $this->get_atts( 'posts', 10, array( 'source' => 'post' ) ) )['items'][0];
+
+			return Visual_Portfolio_Popup::get_item_popup( $item, $item['vp_opts'] );
+		};
+
+		$this->assertSame( array(), $get_popup() );
+
+		set_post_thumbnail( $post_id, self::$attachment_id );
+
+		$popup = $get_popup();
+
+		$this->assertSame( wp_get_attachment_url( self::$attachment_id ), $popup['src'] );
+		$this->assertStringNotContainsString( $video, $popup['markup'] );
+
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = ( new PasswordHash( 8, true ) )->HashPassword( 'marker' );
+
+		$this->assertSame( $video, $get_popup()['src'] );
 	}
 }

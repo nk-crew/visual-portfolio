@@ -267,7 +267,9 @@ class Visual_Portfolio_Items {
 
 				$args['allow_popup'] = isset( $args['image_id'] ) && $args['image_id'];
 
-				if ( 'video' === $args['format'] ) {
+				// The video is part of what the password of a post hides. Until it is
+				// entered, the item is a video post without a video.
+				if ( 'video' === $args['format'] && ! post_password_required( $the_post ) ) {
 					$video_url = Visual_Portfolio_Custom_Post_Meta::get_video_format_url( get_the_ID() );
 					if ( $video_url ) {
 						$args['video']       = $video_url;

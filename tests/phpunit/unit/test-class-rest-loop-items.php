@@ -649,6 +649,37 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The video of a post with a password shows as soon as the password is
+	 * entered.
+	 *
+	 * @return void
+	 */
+	public function test_an_entered_post_password_is_not_answered_from_the_cache() {
+		$video   = 'https://example.com/marker-video';
+		$post_id = self::factory()->post->create(
+			array(
+				'post_password' => 'marker',
+				'meta_input'    => array( '_vp_format_video_url' => $video ),
+			)
+		);
+		set_post_format( $post_id, 'video' );
+
+		$body = $this->get_body( 'posts', 3, array( 'source' => 'post' ) );
+
+		$this->assertSame( '', $this->get_items( $this->dispatch( $body ) )[0]['itemVideoUrl'] );
+
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$cookie             = 'wp-postpass_' . COOKIEHASH;
+		$_COOKIE[ $cookie ] = ( new PasswordHash( 8, true ) )->HashPassword( 'marker' );
+		$this->reset_loop_state();
+		$items = $this->get_items( $this->dispatch( $body ) );
+
+		unset( $_COOKIE[ $cookie ] );
+
+		$this->assertSame( $video, $items[0]['itemVideoUrl'] );
+	}
+
+	/**
 	 * A gallery that had no posts shows the first one published at once.
 	 *
 	 * @return void

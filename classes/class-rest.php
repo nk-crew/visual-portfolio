@@ -666,7 +666,10 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 			$request_state[ $name ] = $request->get_param( $name );
 		}
 
-		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, $preview, get_current_user_id() ) ) );
+		// An entered post password adds the video of a post to its item.
+		$post_password = sanitize_text_field( wp_unslash( $_COOKIE[ 'wp-postpass_' . constant( 'COOKIEHASH' ) ] ?? '' ) );
+
+		$cache_key = 'vpf_loop_preview_v2_' . md5( (string) wp_json_encode( array( $options, $query_id, $request_state, $preview, get_current_user_id(), $post_password ) ) );
 
 		// A refresh asks because the items changed on the server while the
 		// options stayed the same, so the cached answer is the one it replaces.

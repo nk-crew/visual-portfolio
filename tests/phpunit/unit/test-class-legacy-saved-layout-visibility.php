@@ -222,6 +222,14 @@ class Test_Visual_Portfolio_Legacy_Saved_Layout_Visibility extends WP_UnitTestCa
 			( new ReflectionClass( 'Visual_Portfolio_Assets' ) )->newInstanceWithoutConstructor()->maybe_parse_shortcodes_from_content();
 
 			$this->assertArrayHasKey( 'visual-portfolio-layout-slider', $stored->getValue()['script'] ?? array() );
+
+			// A page shows the form of its password in place of the gallery.
+			$stored->setValue( null, array_map( '__return_empty_array', $original ) );
+			$page->post_password = 'marker';
+
+			( new ReflectionClass( 'Visual_Portfolio_Assets' ) )->newInstanceWithoutConstructor()->maybe_parse_shortcodes_from_content();
+
+			$this->assertArrayNotHasKey( 'visual-portfolio-layout-slider', $stored->getValue()['script'] ?? array() );
 		} finally {
 			$stored->setValue( null, $original );
 		}

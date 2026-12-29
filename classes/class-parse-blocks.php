@@ -129,7 +129,8 @@ class Visual_Portfolio_Parse_Blocks {
 				isset( $post->post_content ) &&
 				function_exists( 'has_blocks' ) &&
 				function_exists( 'parse_blocks' ) &&
-				has_blocks( $post )
+				has_blocks( $post ) &&
+				! post_password_required( $post )
 			) {
 				$blocks = parse_blocks( $post->post_content );
 				self::parse_blocks( $blocks, 'content' );
@@ -162,7 +163,14 @@ class Visual_Portfolio_Parse_Blocks {
 
 					$reusable_block = get_post( $block['attrs']['ref'] );
 
-					if ( has_blocks( $reusable_block ) && isset( $reusable_block->post_content ) ) {
+					// The same posts `render_block_core_block()` shows.
+					if (
+						$reusable_block &&
+						'wp_block' === $reusable_block->post_type &&
+						'publish' === $reusable_block->post_status &&
+						empty( $reusable_block->post_password ) &&
+						has_blocks( $reusable_block )
+					) {
 						$post_blocks = parse_blocks( $reusable_block->post_content );
 						self::parse_blocks( $post_blocks, $location, true );
 					}
