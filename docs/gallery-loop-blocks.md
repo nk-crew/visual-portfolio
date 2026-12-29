@@ -76,11 +76,16 @@ A _Custom Query_ is kept as its author wrote it, with one exception. When the
 user who saves it cannot read other users' private posts, the statuses they may
 not read are dropped, and the query is written again from what a gallery reads
 of it, with the public statuses as its `post_status`. The same holds for a
-query for one post by id or slug, which checks no status otherwise. This runs
-when a user saves a post or a template with a Gallery Loop or classic block,
-and whenever a user writes the `vp_posts_custom_query` meta that Saved Layouts,
-the shortcode and the Saved block read; an import or a command run without a
-user is left alone. The editor previews such a user's query the same way.
+query for one post by id or slug, which checks no status otherwise. Post types
+that are neither public nor viewable are dropped too, from the query and from
+the picked post types, unless the user can edit other users' posts or read the
+private posts of that type. This runs when a user saves a post, a template or
+the description of a media item with a Gallery Loop or classic block, and
+whenever a user writes the `vp_posts_custom_query`, `vp_posts_source` or
+`vp_post_types_set` meta that Saved Layouts, the shortcode and the Saved block
+read; an import or a command run without a user is left alone. The previews of
+the editor and the block renderer show such a user's query the same way. A
+saved gallery is not restricted when a page renders it.
 
 **Bulk import.** A gallery of images takes a whole folder or a ZIP archive at
 once. The first step of a loop and the sidebar of an emptied gallery take drops

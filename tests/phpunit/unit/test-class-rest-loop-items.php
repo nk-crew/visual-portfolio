@@ -935,6 +935,38 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A post type without pages of its own is previewed for those who may show
+	 * it, and leaves no trace in the counts of anyone else.
+	 *
+	 * @return void
+	 */
+	public function test_custom_query_previews_internal_types_for_editors_only() {
+		register_post_type( 'vpf_internal' );
+
+		$record = self::factory()->post->create(
+			array(
+				'post_type'  => 'vpf_internal',
+				'post_title' => 'Internal record',
+			)
+		);
+		$query  = 'post_type=vpf_internal&p=' . $record;
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$editor = $this->dispatch_custom_query( $query );
+
+		$this->reset_loop_state();
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$contributor = $this->dispatch_custom_query( $query );
+
+		unregister_post_type( 'vpf_internal' );
+
+		$this->assertSame( array( $record ), wp_list_pluck( $this->get_items( $editor ), 'itemPostId' ) );
+		$this->assertSame( array(), $this->get_items( $contributor ) );
+		$this->assertStringContainsString( '"found_items":0', wp_json_encode( $contributor->get_data() ) );
+	}
+
+	/**
 	 * Ask the preview for private posts through a hand-written query.
 	 *
 	 * @return WP_REST_Response
