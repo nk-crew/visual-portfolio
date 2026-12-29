@@ -1805,6 +1805,7 @@ function getCarouselSource(list) {
 	const link = window.document.createElement('a');
 
 	link.href = vpCarouselSrc;
+	link.search = '';
 
 	return link.origin === window.location.origin &&
 		link.pathname.endsWith('/assets/vendor/reuse-carousel/carousel.js')
