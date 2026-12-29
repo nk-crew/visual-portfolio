@@ -352,23 +352,32 @@ class Visual_Portfolio_Sitemap {
 				continue;
 			}
 
-			$is_saved = in_array( $block['blockName'], array( 'visual-portfolio/saved', 'nk/visual-portfolio' ), true );
+			$is_saved  = in_array( $block['blockName'], array( 'visual-portfolio/saved', 'nk/visual-portfolio' ), true );
+			$layout_id = 0;
 
-			if ( $is_saved && ! empty( $block_attrs['id'] ) ) {
-				$layout_id = (int) Visual_Portfolio_3rd_WPML::get_layout_id( $block_attrs['id'] );
-				$layout    = $layout_id ? get_post( $layout_id ) : null;
+			if ( $is_saved ) {
+				$layout_id = (int) Visual_Portfolio_3rd_WPML::get_layout_id( $block_attrs['id'] ?? 0 );
 
-				if ( $layout && Visual_Portfolio_Saved_Layouts::is_block_layout( $layout ) ) {
-					if ( 'publish' === get_post_status( $layout ) && ! in_array( $layout_id, $layout_stack, true ) ) {
-						$layout_blocks = parse_blocks( $layout->post_content );
-						Visual_Portfolio_Saved_Layouts::number_inserted_loops( $layout_blocks, $layout_id, $inserted );
+				// The block renders its layout by the id alone.
+				$block_attrs = array( 'id' => $layout_id );
+			} elseif ( 'visual-portfolio/block' === $block['blockName'] && empty( $block_attrs['block_id'] ) ) {
+				$layout_id = (int) ( $block_attrs['id'] ?? 0 );
+			}
 
-						$layout_images = $this->collect_block_images( $layout_blocks, $inserted, array_merge( $layout_stack, array( $layout_id ) ) );
-						$block_images  = array_merge( $block_images, $layout_images );
-					}
+			if ( $layout_id && 'publish' !== get_post_status( $layout_id ) ) {
+				continue;
+			}
 
-					continue;
+			if ( $is_saved && $layout_id && Visual_Portfolio_Saved_Layouts::is_block_layout( $layout_id ) ) {
+				if ( ! in_array( $layout_id, $layout_stack, true ) ) {
+					$layout_blocks = parse_blocks( get_post( $layout_id )->post_content );
+					Visual_Portfolio_Saved_Layouts::number_inserted_loops( $layout_blocks, $layout_id, $inserted );
+
+					$layout_images = $this->collect_block_images( $layout_blocks, $inserted, array_merge( $layout_stack, array( $layout_id ) ) );
+					$block_images  = array_merge( $block_images, $layout_images );
 				}
+
+				continue;
 			}
 
 			if ( $layout_stack || ( ! $is_saved && 'visual-portfolio/block' !== $block['blockName'] ) ) {

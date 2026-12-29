@@ -151,6 +151,94 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A classic Saved Layout is listed while visitors see it on the page.
+	 *
+	 * @return void
+	 */
+	public function test_classic_saved_layout_is_listed_while_published() {
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists' );
+		}
+
+		$images  = $this->get_images( 2 );
+		$layout  = self::factory()->post->create(
+			array(
+				'post_type'   => 'vp_lists',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'vp_content_source' => 'images',
+					'vp_images'         => $images,
+				),
+			)
+		);
+		$content = array(
+			'<!-- wp:visual-portfolio/saved {"id":"' . $layout . '"} /-->',
+			'<!-- wp:nk/visual-portfolio {"id":"' . $layout . '"} /-->',
+			'<!-- wp:visual-portfolio/block {"id":"' . $layout . '"} /-->',
+		);
+
+		foreach ( $content as $block ) {
+			$entries = $this->get_sitemap_images( $block );
+
+			$this->assertSame(
+				array( wp_get_attachment_image_url( $images[0]['id'], 'full' ), wp_get_attachment_image_url( $images[1]['id'], 'full' ) ),
+				array_column( $entries, 'src' )
+			);
+			$this->assertSame( array( 'Loop alt 1', 'Loop alt 2' ), array_column( $entries, 'alt' ) );
+		}
+
+		foreach ( array( 'draft', 'private', 'trash' ) as $status ) {
+			wp_update_post(
+				array(
+					'ID'          => $layout,
+					'post_status' => $status,
+				)
+			);
+
+			foreach ( $content as $block ) {
+				$this->assertSame( array(), $this->get_sitemap_images( $block ), $status );
+			}
+		}
+	}
+
+	/**
+	 * The Saved Layout block shows its layout whatever other attributes it
+	 * holds, and nothing without one.
+	 *
+	 * @return void
+	 */
+	public function test_saved_layout_block_lists_only_its_layout() {
+		if ( ! post_type_exists( 'vp_lists' ) ) {
+			register_post_type( 'vp_lists' );
+		}
+
+		$source = static function ( $name ) {
+			return array( array( 'imgUrl' => 'https://example.test/' . $name . '.jpg' ) );
+		};
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'   => 'vp_lists',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'vp_content_source' => 'images',
+					'vp_images'         => $source( 'layout' ),
+				),
+			)
+		);
+		$attrs  = array(
+			'content_source' => 'images',
+			'images'         => $source( 'attribute' ),
+		);
+
+		$this->assertSame(
+			array( 'https://example.test/layout.jpg' ),
+			array_column( $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved ' . wp_json_encode( array( 'id' => (string) $layout ) + $attrs ) . ' /-->' ), 'src' )
+		);
+		$this->assertSame( array(), $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved ' . wp_json_encode( $attrs ) . ' /-->' ) );
+		$this->assertSame( array(), $this->get_sitemap_images( '<!-- wp:visual-portfolio/saved ' . wp_json_encode( array( 'block_id' => 'own' ) + $attrs ) . ' /-->' ) );
+	}
+
+	/**
 	 * A synced loop lists what its layout renders, not its own saved blocks.
 	 *
 	 * @return void
