@@ -520,4 +520,36 @@ test.describe('Carousel effects', () => {
 		expect((await script).ok()).toBe(true);
 		expect(requests).not.toContain(other);
 	});
+
+	test('a page cached before the address moved to the config keeps its carousel', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.route('**/*', async (route) => {
+			if (!route.request().isNavigationRequest()) {
+				return route.fallback();
+			}
+
+			const response = await route.fetch();
+			const body = await response.text();
+
+			return route.fulfill({
+				response,
+				body: body.replace('"carouselSrc":', '"cached":'),
+			});
+		});
+
+		// The address of the list, without its query.
+		const script = page.waitForResponse(
+			/\/assets\/vendor\/reuse-carousel\/carousel\.js$/
+		);
+
+		await publishLoop(requestUtils, page, {
+			title: 'Carousel on a cached page',
+			blockId: 'e2e-carousel-cached',
+			layout: { layoutType: 'carousel' },
+		});
+
+		expect((await script).ok()).toBe(true);
+	});
 });
