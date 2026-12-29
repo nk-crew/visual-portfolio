@@ -616,6 +616,44 @@ test.describe('Gallery Loop resilience', () => {
 		await expect(page.getByText('Another site')).toBeVisible();
 		expect(requests).toEqual(['document']);
 	});
+
+	test('a sort option that leads to another site opens it', async ({
+		page,
+		requestUtils,
+	}) => {
+		const other = 'https://example.com/sorted';
+
+		await publish(
+			requestUtils,
+			page,
+			'Resilience - sort on another site',
+			getLoopMarkup({
+				queryId: 1,
+				images,
+				controls: ['<!-- wp:visual-portfolio/loop-sort /-->'],
+			})
+		);
+		await page.route(other, (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: '<p>Another site</p>',
+			})
+		);
+
+		const select = page.locator(`${SORT} select`);
+
+		await select
+			.locator('option')
+			.last()
+			.evaluate((option, href) => {
+				option.dataset.vpUrl = href;
+			}, other);
+		await select.selectOption({
+			index: (await select.locator('option').count()) - 1,
+		});
+
+		await expect(page.getByText('Another site')).toBeVisible();
+	});
 });
 
 test.describe('Classic gallery resilience', () => {
@@ -946,5 +984,31 @@ test.describe('Classic gallery resilience', () => {
 		await expect(page.getByText('Another site')).toBeVisible();
 		expect(page.url()).toBe(other);
 		expect(requests).toEqual(['GET']);
+	});
+
+	test('a load more answered with no page is followed by the browser', async ({
+		page,
+		requestUtils,
+	}) => {
+		await page.goto(await publishClassic(requestUtils, 'load-more'), {
+			waitUntil: 'load',
+		});
+		await expect(page.locator(CLASSIC_ITEM)).toHaveCount(1);
+
+		const next = await page
+			.locator(CLASSIC_LOAD_MORE)
+			.evaluate((link) => link.href);
+
+		await page.route(next, (route) =>
+			'POST' === route.request().method()
+				? route.fulfill({
+						contentType: 'text/plain; name="page.html"',
+						body: 'Busy',
+					})
+				: route.fallback()
+		);
+		await page.locator(CLASSIC_LOAD_MORE).click();
+
+		await expect(page).toHaveURL(next);
 	});
 });

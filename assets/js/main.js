@@ -48,6 +48,19 @@ function isOwnPage(link) {
 	return link.origin === window.location.origin;
 }
 
+/**
+ * Whether an answer is a page, whatever its body looks like.
+ *
+ * @param {Object} xhr Request.
+ *
+ * @return {boolean} Whether the gallery may show it.
+ */
+function isPage(xhr) {
+	return /^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(
+		xhr.getResponseHeader('content-type')
+	);
+}
+
 // One event a frame, however many galleries show at once.
 const scheduleWindowResize = rafSchd(windowResizeEmit);
 
@@ -777,6 +790,11 @@ class VP {
 				window.location.assign(url);
 			}
 		});
+		this.loading?.done?.((data, status, xhr) => {
+			if (xhr && !isPage(xhr)) {
+				window.location.assign(url);
+			}
+		});
 	}
 
 	/**
@@ -816,9 +834,7 @@ class VP {
 			complete(xhr) {
 				self.href = url;
 				self.replaceItems(
-					/html/i.test(xhr.getResponseHeader('content-type'))
-						? xhr.responseText
-						: '',
+					isPage(xhr) ? xhr.responseText : '',
 					removeExisting,
 					cb
 				);

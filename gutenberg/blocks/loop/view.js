@@ -136,6 +136,22 @@ function getControlUrl(element) {
 }
 
 /**
+ * Open the page of an option that leads to another site, such as the address
+ * of another language.
+ *
+ * @param {?HTMLOptionElement} option Option.
+ */
+function followOption(option) {
+	const link = window.document.createElement('a');
+
+	link.href = option?.dataset.vpUrl || '';
+
+	if (/^https?:$/.test(link.protocol)) {
+		window.location.assign(link.href);
+	}
+}
+
+/**
  * Whether the browser would follow the link on its own.
  *
  * @param {Event} event Control event.
@@ -268,9 +284,14 @@ window.addEventListener('popstate', () => {
  * @return {Promise<string>} HTML.
  */
 async function fetchPageHtml(href, signal) {
-	const response = await window.fetch(href, { signal });
+	const response = await window.fetch(href, { mode: 'same-origin', signal });
 
-	if (!response.ok || !/html/i.test(response.headers.get('content-type'))) {
+	if (
+		!response.ok ||
+		!/^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(
+			response.headers.get('content-type')
+		)
+	) {
 		throw new Error(response.statusText);
 	}
 
@@ -861,6 +882,11 @@ store('visual-portfolio/loop', {
 			const href = getControlUrl(ref);
 
 			if (!href || !isPlainActivation(event)) {
+				// The browser follows a link on its own, and an option it does not.
+				if (ref instanceof window.HTMLSelectElement) {
+					followOption(ref.selectedOptions[0]);
+				}
+
 				return;
 			}
 
