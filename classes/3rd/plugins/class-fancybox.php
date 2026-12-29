@@ -314,6 +314,16 @@ class Visual_Portfolio_Fancybox {
 					};
 				}
 
+				// Fancybox can come later and out of reach: after another script has set `$.fancybox`, or in another copy of jQuery.
+				if (!$.fn.fancybox) {
+					$(document).on("click", "[data-fancybox][data-caption]", function () {
+						const caption = clean($(this).attr("data-caption"));
+
+						// With a space at the end, jQuery does not read the text as JSON, which can hold encoded tags.
+						$(this).attr("data-caption", caption.replace(/[}\]]$/, "$& "));
+					});
+				}
+
 				if ($.fancybox) {
 					cleanBeforeOpen($.fancybox);
 					return;
