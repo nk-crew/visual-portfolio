@@ -19,7 +19,9 @@ export default class TilesSelector extends Component {
 		this.renderPreview = this.renderPreview.bind(this);
 	}
 
-	renderPreview(tilesType) {
+	renderPreview(value) {
+		// It becomes a part of a style sheet, so it holds what PHP keeps of it.
+		const tilesType = value.replace(/[^0-9.,|]/g, '');
 		const settings = tilesType.split(/[:|]/);
 		const selector = `[data-tiles-preview="${tilesType}"]`;
 		let styles = '';
