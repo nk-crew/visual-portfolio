@@ -21,8 +21,10 @@ class Visual_Portfolio_Fancybox {
 	}
 
 	/**
-	 * A temporary fix for possible XSS reported by Wordfence.
-	 * CVE ID: CVE-2024-5020
+	 * Leave only text formatting, links and images in the captions of
+	 * `data-fancybox` links, wherever a caption is set. Fancybox is no longer
+	 * updated, and inserts them as they are. Items a script opens without such
+	 * a link keep their captions.
 	 */
 	public function wp_enqueue_scripts() {
 		$wp_scripts       = wp_scripts();
@@ -35,28 +37,95 @@ class Visual_Portfolio_Fancybox {
 		wp_add_inline_script(
 			$fancybox_handler,
 			'(function($){
-                if (!$) {
-                    return;
-                }
-
-				function escAttr(text) {
-					return text.replace(/&/g, "&amp;")
-						.replace(/</g, "&lt;")
-						.replace(/>/g, "&gt;")
-						.replace(/"/g, "&quot;")
-						.replace(/"/g, "&#039;");
+				if (!$) {
+					return;
 				}
 
-				$(document).on("click", "[data-fancybox]", function (e) {
-					const $this = $(this);
-					const caption = $this.attr("data-caption");
+				const tags = "a,b,blockquote,br,cite,code,del,div,em,h1,h2,h3,h4,h5,h6,hr,i,img,ins,li,mark,ol,p,q,s,small,span,strong,sub,sup,time,u,ul";
+				const attributes = /^(alt|aria-label|class|dir|height|href|lang|rel|src|style|target|title|width)$/;
 
-					if (caption) {
-						$this.attr("data-caption", escAttr(caption));
+				function clean(html) {
+					// Nothing loads or runs in this document.
+					const { body } = new DOMParser().parseFromString(html, "text/html");
+
+					body.querySelectorAll("*").forEach(function (el) {
+						if (el.matches("script,style")) {
+							el.remove();
+						} else if (!(el instanceof HTMLElement) || !el.matches(tags)) {
+							el.replaceWith(...el.childNodes);
+						} else {
+							[...el.attributes].forEach(function ({ name, value }) {
+								const link = document.createElement("a");
+
+								link.href = value;
+
+								if (!attributes.test(name) || ("href" === name && "javascript:" === link.protocol)) {
+									el.removeAttribute(name);
+								}
+							});
+						}
+					});
+
+					return body.innerHTML;
+				}
+
+				function cleanCaption(options) {
+					const { caption } = options || {};
+
+					if ("string" === typeof caption || Array.isArray(caption) || $.isPlainObject(caption)) {
+						options.caption = clean(String(caption));
 					}
+				}
+
+				function cleanBeforeOpen(fancybox) {
+					const { open } = fancybox || {};
+
+					if (!open) {
+						return;
+					}
+
+					fancybox.open = function (items) {
+						$.each($.makeArray(items), function (index, item) {
+							if (!(item instanceof $ || item instanceof Element)) {
+								return;
+							}
+
+							$(item).filter("[data-fancybox]").each(function () {
+								const $link = $(this);
+								const data = $link.data();
+
+								if ($link.is("[data-caption]")) {
+									// jQuery reads a caption such as {"a":1} as an object. Its text is in the attribute.
+									if ("object" === typeof data.caption && !(data.caption instanceof $)) {
+										data.caption = $link.attr("data-caption");
+									}
+
+									$link.attr("data-caption", clean($link.attr("data-caption")));
+								}
+
+								[data, data.mobile, data.options, data.options && data.options.mobile].forEach(cleanCaption);
+							});
+						});
+
+						return open.apply(this, arguments);
+					};
+				}
+
+				if ($.fancybox) {
+					cleanBeforeOpen($.fancybox);
+					return;
+				}
+
+				// With `defer` or `async`, which optimizers add, Fancybox comes after this script.
+				Object.defineProperty($, "fancybox", {
+					configurable: true,
+					enumerable: true,
+					set(fancybox) {
+						Object.defineProperty($, "fancybox", { configurable: true, enumerable: true, writable: true, value: fancybox });
+						cleanBeforeOpen(fancybox);
+					},
 				});
-            }(window.jQuery));',
-			'before'
+			}(window.jQuery));'
 		);
 	}
 }
