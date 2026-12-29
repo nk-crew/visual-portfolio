@@ -648,7 +648,8 @@ class Visual_Portfolio_Query {
 					}
 				}
 			} else {
-				$images = $options['images'];
+				// The pages below are filled by the place of an image.
+				$images = array_values( $options['images'] );
 			}
 
 			// order.

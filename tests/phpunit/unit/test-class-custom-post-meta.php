@@ -146,13 +146,47 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The pages of a gallery are filled by the place of an image in the list.
+	 * An unexpected value takes no place on a page, and the images around it
+	 * keep their keys, by which an extension finds what belongs to them.
 	 */
-	public function test_images_keep_their_places_without_an_unexpected_value() {
-		$images = Visual_Portfolio_Security::sanitize_gallery( array( array( 'id' => 1 ), 'x', array( 'id' => 2 ) ) );
+	public function test_images_fill_the_pages_without_an_unexpected_value() {
+		$images = array( 'x' );
 
-		$this->assertSame( array( 0, 1 ), array_keys( $images ) );
-		$this->assertSame( array( 1, 2 ), array_map( 'intval', wp_list_pluck( $images, 'id' ) ) );
+		foreach ( array( 'a', 'b', 'c' ) as $name ) {
+			$images[] = array(
+				'id'     => 0,
+				'imgUrl' => 'https://example.org/' . $name . '.jpg',
+			);
+		}
+
+		$images = Visual_Portfolio_Security::sanitize_gallery( $images );
+
+		$this->assertSame( array( 1, 2, 3 ), array_keys( $images ) );
+
+		$options = Visual_Portfolio_Query::get_options(
+			array(
+				'block_id'       => 'places',
+				'content_source' => 'images',
+				'items_count'    => 2,
+				'images'         => $images,
+			)
+		);
+		$pages   = array();
+
+		foreach ( array( 1, 2 ) as $page ) {
+			$_GET['vp_page'] = $page;
+			$pages[]         = wp_list_pluck( Visual_Portfolio_Query::get_query_params( $options )['images'], 'imgUrl' );
+		}
+
+		unset( $_GET['vp_page'] );
+
+		$this->assertSame(
+			array(
+				array( 'https://example.org/a.jpg', 'https://example.org/b.jpg' ),
+				array( 'https://example.org/c.jpg' ),
+			),
+			$pages
+		);
 	}
 
 	/**
