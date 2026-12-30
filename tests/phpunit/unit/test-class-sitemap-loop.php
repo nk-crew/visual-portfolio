@@ -391,6 +391,11 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 				$legacy['age_protection'] = true;
 			}
 
+			if ( ! empty( $source_query['protection']['password'] ) ) {
+				$legacy['password_protection']          = true;
+				$legacy['password_protection_password'] = $source_query['protection']['passwordText'];
+			}
+
 			return $legacy;
 		};
 
@@ -398,6 +403,7 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 
 		try {
 			$this->assertSame( array(), $this->get_sitemap_images( $markup ) );
+			$this->assertSame( array(), $this->get_sitemap_images( str_replace( '{"age":true}', '{"password":true,"passwordText":"0"}', $markup ) ) );
 		} finally {
 			remove_filter( 'vpf_convert_loop_source_attributes', $gate, 10 );
 		}

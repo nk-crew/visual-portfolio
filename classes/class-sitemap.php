@@ -299,7 +299,7 @@ class Visual_Portfolio_Sitemap {
 	 * @return bool
 	 */
 	private function is_gated( $options ) {
-		return ( ! empty( $options['password_protection'] ) && ! empty( $options['password_protection_password'] ) )
+		return ( ! empty( $options['password_protection'] ) && '' !== (string) ( $options['password_protection_password'] ?? '' ) )
 			|| ! empty( $options['age_protection'] );
 	}
 
