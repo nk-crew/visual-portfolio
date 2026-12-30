@@ -86,7 +86,8 @@ class Visual_Portfolio_Sitemap {
 	 */
 	private function walk_blocks( $blocks, $layout_stack, $sync_stack = array(), $template_layout = 0 ) {
 		foreach ( $blocks as $block ) {
-			if ( ! is_array( $block ) ) {
+			// A block hidden in the editor prints nothing.
+			if ( ! is_array( $block ) || false === ( $block['attrs']['metadata']['blockVisibility'] ?? null ) ) {
 				continue;
 			}
 
@@ -114,7 +115,10 @@ class Visual_Portfolio_Sitemap {
 			}
 
 			$children = $block['innerBlocks'];
-			if ( $is_loop && $this->has_empty_image_source( $block['attrs'] ?? array() ) ) {
+			$attrs    = $block['attrs'] ?? array();
+
+			// The form of a restricted gallery takes the place of its items.
+			if ( $is_loop && ( $this->has_empty_image_source( $attrs ) || $this->is_gated( Visual_Portfolio_Convert_Attributes::modern_to_legacy( $attrs, true ) ) ) ) {
 				$children = wp_list_filter( $children, array( 'blockName' => 'visual-portfolio/item-template' ), 'NOT' );
 			}
 
@@ -299,7 +303,7 @@ class Visual_Portfolio_Sitemap {
 	 * @return bool
 	 */
 	private function is_gated( $options ) {
-		return ( ! empty( $options['password_protection'] ) && ! empty( $options['password_protection_password'] ) )
+		return ( ! empty( $options['password_protection'] ) && '' !== (string) ( $options['password_protection_password'] ?? '' ) )
 			|| ! empty( $options['age_protection'] );
 	}
 
