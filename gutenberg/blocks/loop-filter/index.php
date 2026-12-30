@@ -99,7 +99,7 @@ class Visual_Portfolio_Block_Loop_Filter {
 				array_merge(
 					$style,
 					array(
-						'text'       => Visual_Portfolio_Security::encode_brackets( $term['label'] ),
+						'text'       => $term['label'],
 						'filter'     => $term['filter'],
 						'taxonomyId' => $term['id'],
 						'count'      => $term['count'],
@@ -257,6 +257,7 @@ class Visual_Portfolio_Block_Loop_Filter {
 
 		$as_dropdown = ! empty( $attributes['displayAsDropdown'] );
 		$items       = self::sort_items( self::get_items( $block->parsed_block['innerBlocks'] ?? array(), $terms, ! empty( $attributes['showAllItem'] ) ), $attributes['order'] ?? 'manual' );
+		$names       = array_column( $terms, 'label' );
 		$label       = trim( (string) ( $attributes['label'] ?? '' ) );
 		$content     = '';
 		$context     = array_merge(
@@ -270,6 +271,11 @@ class Visual_Portfolio_Block_Loop_Filter {
 		// The way `WP_Block::render()` renders inner blocks, so the filters
 		// that give a child its parent's layout still see this block.
 		foreach ( $items as $item ) {
+			// The name of a term, also as the editor saved it, is no text of the author.
+			if ( in_array( $item['attrs']['text'] ?? '', $names, true ) ) {
+				$item['attrs']['text'] = Visual_Portfolio_Security::encode_brackets( $item['attrs']['text'] );
+			}
+
 			/** This filter is documented in wp-includes/blocks.php */
 			$pre_render = apply_filters( 'pre_render_block', null, $item, $block ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's filter.
 

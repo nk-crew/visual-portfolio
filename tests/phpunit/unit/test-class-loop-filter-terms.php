@@ -911,7 +911,7 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 			'block_id'                            => 'term-names-classic',
 			'content_source'                      => 'post-based',
 			'posts_source'                        => 'ids',
-			'posts_ids'                           => array( $post_id ),
+			'posts_ids'                           => array( (string) $post_id ),
 			'layout'                              => 'grid',
 			'items_style'                         => 'default',
 			'items_style_default__show_categories' => true,
@@ -925,12 +925,24 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 		$open  = '<!-- wp:visual-portfolio/loop ' . wp_json_encode( $loop ) . ' --><div class="wp-block-visual-portfolio-loop vp-block-loop">';
 		$close = '</div><!-- /wp:visual-portfolio/loop -->';
 
+		// An item the editor saved, with the name of the term or a text of the author.
+		$saved = static function ( $text ) use ( $open, $close, $category ) {
+			$item = array(
+				'text'       => $text,
+				'filter'     => get_term( $category )->slug,
+				'taxonomyId' => $category,
+			);
+
+			return $open . '<!-- wp:visual-portfolio/loop-filter --><!-- wp:visual-portfolio/loop-filter-item ' . wp_json_encode( $item ) . ' /--><!-- /wp:visual-portfolio/loop-filter -->' . $close;
+		};
+
 		$expected = 'Trips &#x5B;vpf_year&#x5D; A';
 		$counts   = array();
 
 		foreach (
 			array(
 				'filter'     => $open . '<!-- wp:visual-portfolio/loop-filter /-->' . $close,
+				'saved'      => $saved( 'Trips [vpf_year] A' ),
 				'dropdown'   => $open . '<!-- wp:visual-portfolio/loop-filter {"displayAsDropdown":true} /-->' . $close,
 				'categories' => $open . sprintf( $inner, '' ) . $close,
 				'taxonomy'   => $open . sprintf( $inner, '{"taxonomy":"category"}' ) . $close,
@@ -941,11 +953,15 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 			$counts[ $place ] = substr_count( apply_filters( 'the_content', $blocks ), $expected ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
 		}
 
+		$this->assertStringContainsString( '>My  trips</a>', apply_filters( 'the_content', $saved( 'My [vpf_year] trips' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
+
 		remove_shortcode( 'vpf_year' );
 
+		// A filter link names the term twice: in its text and in its label.
 		$this->assertSame(
 			array(
-				'filter'     => 1,
+				'filter'     => 2,
+				'saved'      => 2,
 				'dropdown'   => 1,
 				'categories' => 1,
 				'taxonomy'   => 1,
