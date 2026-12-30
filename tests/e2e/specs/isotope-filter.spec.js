@@ -1,13 +1,9 @@
 /**
- * A gallery picks the items it shows with Isotope. When Isotope matches a
- * selector with jQuery, the plugin keeps the element the selector picks, so a
- * value that looks like markup matches nothing while a `:contains()`, an
- * attribute, or a function filter keeps Isotope's own behaviour for the themes
- * and plugins that share the script.
+ * Isotope decides which items of a gallery to show from a filter: a selector or
+ * a function. The plugin adds a script after it for selectors that hold `<`.
  *
- * The test loads the shipped Isotope and the hardening the plugin prints after
- * it, so it fails if either changes in a way that drops a filter or lets a
- * markup value match.
+ * The test loads the shipped Isotope with that script and compares each filter
+ * with what Isotope shows on its own.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,95 +16,110 @@ const ISOTOPE = read(
 	'../../../assets/vendor/isotope-layout/dist/isotope.pkgd.min.js'
 );
 
-// The exact script the plugin enqueues after the `isotope` handle.
-const HARDENING = read('../../../classes/class-assets.php').match(
+// The script the plugin prints after the `isotope` handle.
+const FILTER_SCRIPT = read('../../../classes/class-assets.php').match(
 	/wp_add_inline_script\(\s*'isotope',\s*'([\s\S]*?)'\s*\);/
 )[1];
 
 test.describe('isotope filter', () => {
-	test('keeps every filter but a markup value', async ({ page }) => {
+	test('shows the items a filter picks', async ({ page }) => {
 		await page.goto('/');
 		await page.addScriptTag({
 			url: '/wp-includes/js/jquery/jquery.min.js',
 		});
 		await page.addScriptTag({ content: ISOTOPE });
-		await page.addScriptTag({ content: HARDENING });
 
-		const result = await page.evaluate(async () => {
-			window.__xss = 0;
-
-			// One item's text holds a `<`, so a `:contains()` filter that holds
-			// one must still match it through jQuery.
+		await page.evaluate(() => {
 			document.body.insertAdjacentHTML(
 				'beforeend',
 				'<div class="iso-grid">' +
 					'<div class="item i a">apple</div>' +
 					'<div class="item i a">cherry</div>' +
 					'<div class="item i">pear</div>' +
-					'<div class="item lt">x &lt; y</div>' +
+					'<div class="item i lt">x &lt; y</div>' +
 					'</div>'
 			);
 
-			const iso = new window.Isotope('.iso-grid', {
-				itemSelector: '.item',
-				layoutMode: 'fitRows',
-				transitionDuration: 0,
-			});
-
-			const shown = (filter) => {
-				const check = iso._getFilterTest(filter);
-				return iso.items.filter((item) => !!check(item)).length;
-			};
-
-			const markup =
-				'<img src=x onerror="window.__xss=(window.__xss||0)+1">:first';
-
-			// A gallery lays out and filters the attacker's own element too.
-			const attacker = document.createElement('div');
-			attacker.className = 'iso-grid';
-			attacker.innerHTML =
-				'<div class="item">one</div><div class="item">two</div>';
-			document.body.appendChild(attacker);
-			new window.Isotope(attacker, {
-				itemSelector: '.item',
-				filter: markup,
-				transitionDuration: 0,
-			});
-
-			// A parsed image fires its error asynchronously, so wait before
-			// reading the counter, and count the images the markup would add.
-			const before = document.querySelectorAll('img').length;
-			await new Promise((resolve) => setTimeout(resolve, 50));
-
-			return {
-				klass: shown('.a'),
-				all: shown('*'),
-				not: shown('.i:not(.a)'),
-				fnThis: shown(function () {
-					return window.jQuery(this).hasClass('a');
-				}),
-				fnArgs: shown((i, el) => el.textContent.indexOf('pear') !== -1),
-				contains: shown(':contains(pear)'),
-				containsAngle: shown(':contains("x < y")'),
-				attr: shown('[class!="item i a"]'),
-				markup: shown(markup),
-				images: document.querySelectorAll('img').length - before,
-				xss: window.__xss,
+			window.shown = (filter) => {
+				const iso = new window.Isotope('.iso-grid', {
+					itemSelector: '.item',
+					layoutMode: 'fitRows',
+					transitionDuration: 0,
+					filter,
+				});
+				const texts = iso.filteredItems.map(
+					(item) => item.element.textContent
+				);
+				iso.destroy();
+				return texts;
 			};
 		});
 
-		expect(result).toEqual({
-			klass: 2,
-			all: 4,
-			not: 1,
-			fnThis: 2,
-			fnArgs: 1,
-			contains: 1,
-			containsAngle: 1,
-			attr: 2,
-			markup: 0,
-			images: 0,
-			xss: 0,
+		const run = () =>
+			page.evaluate(() => {
+				const { shown } = window;
+				return {
+					klass: shown('.a'),
+					all: shown('*'),
+					not: shown('.i:not(.a)'),
+					first: shown('.i:first'),
+					lt: shown('.i:lt(2)'),
+					even: shown('.i:even'),
+					eq: shown('.i:eq(1)'),
+					attr: shown('[class!="item i a"]'),
+					contains: shown(':contains(pear)'),
+					byThis: shown(function () {
+						return window.jQuery(this).hasClass('a');
+					}),
+					byElement: shown((i, el) => el.textContent === 'pear'),
+				};
+			});
+
+		const expected = {
+			klass: ['apple', 'cherry'],
+			all: ['apple', 'cherry', 'pear', 'x < y'],
+			not: ['pear', 'x < y'],
+			first: ['apple'],
+			lt: ['apple', 'cherry'],
+			even: ['apple', 'pear'],
+			eq: ['cherry'],
+			attr: ['pear', 'x < y'],
+			contains: ['pear'],
+			byThis: ['apple', 'cherry'],
+			byElement: ['pear'],
+		};
+
+		// Isotope on its own, then with the script of the plugin.
+		expect(await run()).toEqual(expected);
+		await page.addScriptTag({ content: FILTER_SCRIPT });
+		expect(await run()).toEqual(expected);
+
+		const withSign = await page.evaluate(() => {
+			const elements = document.querySelectorAll('*').length;
+			const { jQuery: $, shown } = window;
+			const { parseHTML } = $;
+			let parsed = 0;
+			$.parseHTML = (...args) => {
+				parsed += 1;
+				return parseHTML(...args);
+			};
+			const result = {
+				contains: shown(':contains("x < y")'),
+				tag: shown('<b>pear</b>:first'),
+			};
+			$.parseHTML = parseHTML;
+			return {
+				...result,
+				parsed,
+				added: document.querySelectorAll('*').length - elements,
+			};
+		});
+
+		expect(withSign).toEqual({
+			contains: ['x < y'],
+			tag: [],
+			parsed: 0,
+			added: 0,
 		});
 	});
 });
