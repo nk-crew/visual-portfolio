@@ -2283,7 +2283,19 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 		await expect(shown.locator('b')).toHaveText('Ann');
 
 		// Optimizers load Fancybox later than the scripts after it.
-		for (const attribute of ['defer', 'async']) {
+		for (const [attribute, addScript] of [
+			['defer', () => ''],
+			['async', () => ''],
+			// Before it, another script sets `$.fancybox` or loads its own jQuery.
+			['defer', () => '<script>jQuery.fancybox = {};</script>'],
+			[
+				'defer',
+				(body) =>
+					body.match(
+						/<script[^>]*id="jquery-core-js"[^>]*><\/script>/
+					)[0],
+			],
+		]) {
 			await page.unrouteAll();
 			await page.route('**/*', async (route) => {
 				const request = route.request();
@@ -2310,16 +2322,26 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 
 				return route.fulfill({
 					response,
-					body: body.replace(
-						'id="fancybox-js"',
-						`${attribute} id="fancybox-js"`
-					),
+					body: body
+						.replace(
+							'id="fancybox-js"',
+							`${attribute} id="fancybox-js"`
+						)
+						.replace('</body>', () => `${addScript(body)}</body>`),
 				});
 			});
 			await page.goto(created.link);
-			await page.waitForFunction(() => !!window.jQuery?.fancybox);
+			await page.waitForFunction(() => !!window.jQuery?.fn.fancybox);
 			await open(() => links.nth(1).click());
 			await isFormatted();
+			await close();
+			await open(() => links.nth(0).click());
+			await expect(shown).toHaveText('First');
+			await page.keyboard.press('ArrowRight');
+			await isFormatted();
+			await close();
+			await open(() => links.nth(3).click());
+			await expect(shown).toHaveText('{"Photo":"Ann"}');
 		}
 	});
 

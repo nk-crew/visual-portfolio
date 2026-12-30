@@ -39,7 +39,7 @@ class Visual_Portfolio_Fancybox {
 
 		wp_add_inline_script(
 			$fancybox_handler,
-			'(function($){
+			'(function cleanLinks($, isLate){
 				if (!$) {
 					return;
 				}
@@ -259,10 +259,11 @@ class Visual_Portfolio_Fancybox {
 				function cleanBeforeOpen(fancybox) {
 					const { open } = fancybox || {};
 
-					if (!open) {
+					if (!open || fancybox.hasCleanLinks) {
 						return;
 					}
 
+					fancybox.hasCleanLinks = true;
 					fancybox.open = function (items, settings) {
 						const originals = new Map();
 
@@ -314,8 +315,25 @@ class Visual_Portfolio_Fancybox {
 					};
 				}
 
+				cleanBeforeOpen($.fancybox);
+
+				if (isLate) {
+					return;
+				}
+
+				// An optimizer can load Fancybox after another script has set `$.fancybox`, or into another copy of jQuery.
+				// The click is for a script without a `load` event, such as an inline one.
+				["load", "click"].forEach(function (type) {
+					document.addEventListener(type, function () {
+						const { jQuery } = window;
+
+						if (jQuery && jQuery.fancybox && jQuery.fancybox.open && !jQuery.fancybox.hasCleanLinks) {
+							cleanLinks(jQuery, true);
+						}
+					}, true);
+				});
+
 				if ($.fancybox) {
-					cleanBeforeOpen($.fancybox);
 					return;
 				}
 
