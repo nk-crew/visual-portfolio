@@ -404,9 +404,39 @@ class ClassSitemapLoop extends WP_UnitTestCase {
 		try {
 			$this->assertSame( array(), $this->get_sitemap_images( $markup ) );
 			$this->assertSame( array(), $this->get_sitemap_images( str_replace( '{"age":true}', '{"password":true,"passwordText":"0"}', $markup ) ) );
+
+			$open = $this->get_loop_markup(
+				array(
+					'block_id'    => 'sitemap-open',
+					'queryType'   => 'images',
+					'imagesQuery' => array( 'images' => $this->get_images( 1 ) ),
+				),
+				array( 'visual-portfolio/item-image' )
+			);
+			$this->assertCount( 1, $this->get_sitemap_images( $open ) );
+			$this->assertSame( array(), $this->get_sitemap_images( str_replace( '<!-- /wp:visual-portfolio/item-template -->', $open . '<!-- /wp:visual-portfolio/item-template -->', $markup ) ) );
 		} finally {
 			remove_filter( 'vpf_convert_loop_source_attributes', $gate, 10 );
 		}
+	}
+
+	/**
+	 * A gallery hidden in the editor, alone or with its group, adds no entries.
+	 *
+	 * @return void
+	 */
+	public function test_hidden_galleries_are_not_listed() {
+		$loop   = array(
+			'block_id'    => 'sitemap-hidden',
+			'queryType'   => 'images',
+			'imagesQuery' => array( 'images' => $this->get_images( 1 ) ),
+		);
+		$hidden = array( 'metadata' => array( 'blockVisibility' => false ) );
+		$shown  = $this->get_loop_markup( $loop, array( 'visual-portfolio/item-image' ) );
+
+		$this->assertCount( 1, $this->get_sitemap_images( $shown ) );
+		$this->assertSame( array(), $this->get_sitemap_images( $this->get_loop_markup( $loop + $hidden, array( 'visual-portfolio/item-image' ) ) ) );
+		$this->assertSame( array(), $this->get_sitemap_images( '<!-- wp:group ' . wp_json_encode( $hidden ) . ' --><div class="wp-block-group">' . $shown . '</div><!-- /wp:group -->' ) );
 	}
 
 	/**
