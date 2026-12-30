@@ -1351,7 +1351,7 @@ class Visual_Portfolio_Loop_Gallery {
 		$template = self::find_block( $loop['innerBlocks'], self::TEMPLATE );
 		$walk     = function ( $blocks ) use ( &$walk, &$index ) {
 			foreach ( $blocks as $block ) {
-				$key = $block['attrs']['metadata']['vpSyncKey'] ?? '';
+				$key = Visual_Portfolio_Saved_Layouts::get_sync_key( $block );
 
 				if ( $key && ! isset( $index[ $key ] ) ) {
 					$index[ $key ] = $block;

@@ -408,9 +408,11 @@ class Visual_Portfolio_Saved_Layouts {
 	 * @return array
 	 */
 	private static function merge_block( $layout_block, $own_blocks, $overrides ) {
-		$key = $layout_block['attrs']['metadata']['vpSyncKey'] ?? '';
+		$key = self::get_sync_key( $layout_block );
 
-		if ( $key && ! empty( $overrides[ $key ] ) && isset( $own_blocks[ $key ] ) ) {
+		// A key names one block of the layout, so a loop's block of another type
+		// under that key is not the same block.
+		if ( $key && ! empty( $overrides[ $key ] ) && isset( $own_blocks[ $key ] ) && $own_blocks[ $key ]['blockName'] === $layout_block['blockName'] ) {
 			$own          = $own_blocks[ $key ];
 			$saves_markup = '' !== trim( $layout_block['innerHTML'] );
 
@@ -541,6 +543,19 @@ class Visual_Portfolio_Saved_Layouts {
 	}
 
 	/**
+	 * Sync key of a block, empty when it has none that is text.
+	 *
+	 * @param array $block - parsed block.
+	 *
+	 * @return string
+	 */
+	public static function get_sync_key( $block ) {
+		$key = $block['attrs']['metadata']['vpSyncKey'] ?? '';
+
+		return is_string( $key ) ? $key : '';
+	}
+
+	/**
 	 * Collect blocks that carry a sync key.
 	 *
 	 * @param array $blocks - parsed blocks.
@@ -548,7 +563,7 @@ class Visual_Portfolio_Saved_Layouts {
 	 */
 	private static function index_by_sync_key( $blocks, &$index ) {
 		foreach ( $blocks as $block ) {
-			$key = $block['attrs']['metadata']['vpSyncKey'] ?? '';
+			$key = self::get_sync_key( $block );
 
 			if ( $key && ! isset( $index[ $key ] ) ) {
 				$index[ $key ] = $block;
