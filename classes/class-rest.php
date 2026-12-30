@@ -732,6 +732,9 @@ class Visual_Portfolio_Rest extends WP_REST_Controller {
 					Visual_Portfolio_Block_Item_Template::get_item_post_context( $item, $result['options'] )
 				);
 
+				// The preview shows the text of a post without its markup.
+				$item_data['itemContent'] = Visual_Portfolio_Items::remove_block_comments( $item_data['itemContent'] ?? '' );
+
 				// An item without a picture, or with a deleted one, shows the
 				// placeholder image of the settings on the page, so the preview
 				// shows it too.

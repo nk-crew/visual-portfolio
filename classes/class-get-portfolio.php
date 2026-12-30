@@ -1435,7 +1435,7 @@ class Visual_Portfolio_Get {
 		 */
 		$popup_output = apply_filters( 'vpf_popup_output', $popup_output, $args, $default_image );
 
-		return wp_kses( (string) $popup_output, 'vp_popup' );
+		return wp_kses( Visual_Portfolio_Items::remove_block_comments( $popup_output ), 'vp_popup' );
 	}
 
 	/**

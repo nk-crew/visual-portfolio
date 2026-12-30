@@ -912,6 +912,23 @@ class ClassRestLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The preview gets the text of a post, not the comments around its blocks.
+	 *
+	 * @return void
+	 */
+	public function test_item_content_leaves_out_block_comments() {
+		$post = self::factory()->post->create(
+			array(
+				'post_content' => '<!-- wp:paragraph --><p>Trip notes</p><!-- /wp:paragraph --><!-- wp:visual-portfolio/block {"block_id":"inner-gallery"} /-->',
+			)
+		);
+
+		$items = $this->get_items( $this->dispatch_custom_query( 'p=' . $post ) );
+
+		$this->assertSame( '<p>Trip notes</p>', $items[0]['itemContent'] );
+	}
+
+	/**
 	 * The author of a draft still previews it.
 	 *
 	 * @return void
