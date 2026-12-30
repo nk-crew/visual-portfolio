@@ -188,7 +188,9 @@ class Visual_Portfolio_Request {
 	 */
 	public static function is_preview() {
 		$frame = false;
+		// The address of the preview page, see `Visual_Portfolio_Preview::get_preview_url()`.
 		if (
+			isset( $_GET['vp_preview'] ) &&
 			isset( $_POST['vp_preview_nonce'] ) &&
 			wp_verify_nonce( sanitize_key( $_POST['vp_preview_nonce'] ), 'vp-ajax-nonce' ) &&
 			Visual_Portfolio_Security::current_user_can_edit_content()
