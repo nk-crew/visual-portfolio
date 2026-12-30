@@ -322,13 +322,16 @@ class Visual_Portfolio_Fancybox {
 				}
 
 				// An optimizer can load Fancybox after another script has set `$.fancybox`, or into another copy of jQuery.
-				document.addEventListener("load", function () {
-					const { jQuery } = window;
+				// The click is for a script without a `load` event, such as an inline one.
+				["load", "click"].forEach(function (type) {
+					document.addEventListener(type, function () {
+						const { jQuery } = window;
 
-					if (jQuery && jQuery.fancybox && jQuery.fancybox.open && !jQuery.fancybox.hasCleanLinks) {
-						cleanLinks(jQuery, true);
-					}
-				}, true);
+						if (jQuery && jQuery.fancybox && jQuery.fancybox.open && !jQuery.fancybox.hasCleanLinks) {
+							cleanLinks(jQuery, true);
+						}
+					}, true);
+				});
 
 				if ($.fancybox) {
 					return;
