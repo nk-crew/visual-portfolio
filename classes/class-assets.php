@@ -569,13 +569,13 @@ class Visual_Portfolio_Assets {
 		if ( apply_filters( 'vpf_enqueue_plugin_isotope', true ) ) {
 			self::register_script( 'isotope', 'assets/vendor/isotope-layout/dist/isotope.pkgd.min', array( 'jquery' ), '3.0.6' );
 
-			// A gallery lays its items out by position and tells Isotope which
-			// to show by a plain CSS selector. Isotope's other mode hands the
-			// selector to jQuery, which reads a value that looks like markup as
-			// HTML, so keep it a selector test on the element itself.
+			// A gallery picks the items it shows by a plain CSS selector. A
+			// filter that holds a `<` is matched on the element itself; every
+			// other filter, a selector or a function, keeps Isotope's own
+			// behaviour for the themes and plugins that share this script.
 			wp_add_inline_script(
 				'isotope',
-				'if ( window.Isotope ) { window.Isotope.prototype._getFilterTest = function ( filter ) { return "function" === typeof filter ? function ( item ) { return filter( item.element ); } : function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } }; }; }'
+				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { return "string" === typeof filter && -1 !== filter.indexOf( "<" ) ? function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } } : getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
 			);
 		}
 
