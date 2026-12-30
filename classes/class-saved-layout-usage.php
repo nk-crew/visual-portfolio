@@ -477,12 +477,14 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	 */
 	private static function walk_loops( $blocks, $id, $callback ) {
 		foreach ( $blocks as $index => $block ) {
-			if ( 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && (int) ( $block['attrs']['savedLayout']['id'] ?? 0 ) === $id ) {
-				$block = call_user_func( $callback, $block );
-			}
-
+			// Before the callback: the blocks it puts into a loop are the layout's,
+			// and a layout can hold a loop synced with itself.
 			if ( ! empty( $block['innerBlocks'] ) ) {
 				$block['innerBlocks'] = self::walk_loops( $block['innerBlocks'], $id, $callback );
+			}
+
+			if ( 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && (int) ( $block['attrs']['savedLayout']['id'] ?? 0 ) === $id ) {
+				$block = call_user_func( $callback, $block );
 			}
 
 			$blocks[ $index ] = $block;
@@ -700,9 +702,25 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	 * @return array
 	 */
 	public static function detach_loop( $loop, $layout, $locked ) {
+		$id   = (int) ( $loop['attrs']['savedLayout']['id'] ?? 0 );
 		$loop = Visual_Portfolio_Saved_Layouts::apply_layout( $loop, $layout, $locked );
 
 		unset( $loop['attrs']['savedLayout'] );
+
+		// A layout synced with itself leaves a loop inside the template that
+		// still names the deleted layout. Detach it too, so no reference to a
+		// layout that no longer exists is left in the post.
+		if ( $id && ! empty( $loop['innerBlocks'] ) ) {
+			$loop['innerBlocks'] = self::walk_loops(
+				$loop['innerBlocks'],
+				$id,
+				function ( $inner ) {
+					unset( $inner['attrs']['savedLayout'] );
+
+					return $inner;
+				}
+			);
+		}
 
 		return $loop;
 	}
