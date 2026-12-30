@@ -349,6 +349,30 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A layout that holds a loop synced with itself is deleted like any other.
+	 */
+	public function test_permanent_delete_of_a_layout_synced_with_itself() {
+		$layout = $this->create_layout();
+		$page   = $this->create_synced_page( $layout );
+		$own    = $this->loop_markup( array( 'savedLayout' => array( 'id' => $layout ) ), array( 'metadata' => array( 'vpSyncKey' => 'template' ) ) );
+
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $layout,
+					'post_content' => str_replace( '<!-- /wp:visual-portfolio/item-template -->', $own . '<!-- /wp:visual-portfolio/item-template -->', get_post( $layout )->post_content ),
+				)
+			)
+		);
+
+		wp_delete_post( $layout, true );
+
+		$this->assertNull( get_post( $layout ) );
+		$this->assertStringContainsString( '"layoutType":"masonry"', get_post( $page )->post_content );
+		$this->assertFalse( get_option( Visual_Portfolio_Saved_Layout_Usage::DETACH_OPTION . $layout ) );
+	}
+
+	/**
 	 * Deleting a layout for good detaches its loops, and the page renders
 	 * exactly as it did while synced.
 	 */
