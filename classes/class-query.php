@@ -1118,6 +1118,12 @@ class Visual_Portfolio_Query {
 				$taxonomies = explode( ':', $active_filter );
 
 				if ( $taxonomies && isset( $taxonomies[0] ) && isset( $taxonomies[1] ) ) {
+					// The address names the taxonomy. One that is not public finds
+					// nothing, the same as one that does not exist.
+					if ( ! is_taxonomy_viewable( $taxonomies[0] ) && ! Visual_Portfolio_Items::allow_taxonomies_for_filter( $taxonomies[0] ) ) {
+						$taxonomies[0] = '';
+					}
+
                     // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 					$query_opts['tax_query'] = array(
 						'relation' => 'AND',
