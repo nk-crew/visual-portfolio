@@ -255,6 +255,8 @@ class Visual_Portfolio_Filter_Terms {
 	 * @return string
 	 */
 	private static function get_request( $args ) {
+		global $wpdb;
+
 		$query = new WP_Query();
 
 		$skip = static function ( $posts, $asked ) use ( $query ) {
@@ -269,7 +271,8 @@ class Visual_Portfolio_Filter_Terms {
 
 		remove_filter( 'posts_pre_query', $skip, PHP_INT_MAX );
 
-		return (string) $query->request;
+		// `wpdb` marks a percent sign with a token that every request makes anew.
+		return $wpdb->remove_placeholder_escape( (string) $query->request );
 	}
 
 	/**
