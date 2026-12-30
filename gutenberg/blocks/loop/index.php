@@ -533,14 +533,7 @@ class Visual_Portfolio_Block_Loop {
 				continue;
 			}
 
-			// Core runs shortcodes over the rendered blocks, attributes
-			// included, so brackets from the URL are written as entities. The
-			// hexadecimal form matters: core turns `&#91;` back into a bracket
-			// in what a shortcode returns, and `wp_kses()` of WordPress 7.2
-			// writes `&#091;` that way.
-			$html .= str_replace(
-				array( '[', ']' ),
-				array( '&#x5B;', '&#x5D;' ),
+			$html .= Visual_Portfolio_Security::encode_brackets(
 				sprintf(
 					'<input type="hidden" name="%1$s" value="%2$s" />',
 					esc_attr( $field ),
