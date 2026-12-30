@@ -613,6 +613,12 @@ class Visual_Portfolio_Query {
 			// Keep the source position even when filtering or sorting repeated photos.
 			$position = 0;
 			foreach ( $options['images'] as $k => $img ) {
+				// A stored entry that is not an array cannot be a picture.
+				if ( ! is_array( $img ) ) {
+					unset( $options['images'][ $k ] );
+					continue;
+				}
+
 				$options['images'][ $k ]['number'] = ++$position;
 				$options['images'][ $k ]['uid']    = hash( 'crc32b', 'image-' . $k . ( $img['id'] ?? '' ) );
 			}

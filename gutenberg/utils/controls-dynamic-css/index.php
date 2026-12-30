@@ -52,8 +52,14 @@ class Visual_Portfolio_Controls_Dynamic_CSS {
 					$val = $options[ $control['name'] ];
 					$val = apply_filters( 'vpf_controls_dynamic_css_value', $val, $options, $control, $selector, $data );
 
+					// A CSS value is a single value; an array, such as one an
+					// extension returns, would print as the word "Array".
+					if ( is_array( $val ) ) {
+						continue;
+					}
+
 					// Prepare Aspect Ratio control value.
-					if ( isset( $control['type'] ) && 'aspect_ratio' === $control['type'] && $val ) {
+					if ( isset( $control['type'] ) && 'aspect_ratio' === $control['type'] && $val && is_scalar( $val ) ) {
 						list( $width, $height ) = array_map( 'floatval', explode( ':', $val . ':' ) );
 
 						if ( $width > 0 && $height > 0 ) {
