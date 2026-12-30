@@ -24,6 +24,23 @@ class Visual_Portfolio_Security {
 	}
 
 	/**
+	 * Write square brackets as entities, so a text that is not the author's of
+	 * the page is shown as it is typed.
+	 *
+	 * Core runs shortcodes over the rendered blocks, attributes included. The
+	 * hexadecimal form matters: core turns `&#91;` back into a bracket in what
+	 * a shortcode returns, and `wp_kses()` of WordPress 7.2 writes `&#091;`
+	 * that way.
+	 *
+	 * @param string $text - text, before or after it is escaped.
+	 *
+	 * @return string
+	 */
+	public static function encode_brackets( $text ) {
+		return str_replace( array( '[', ']' ), array( '&#x5B;', '&#x5D;' ), $text );
+	}
+
+	/**
 	 * Percent-encode square brackets left in a printed URL, which servers read
 	 * as brackets.
 	 *

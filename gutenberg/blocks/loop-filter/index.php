@@ -99,7 +99,7 @@ class Visual_Portfolio_Block_Loop_Filter {
 				array_merge(
 					$style,
 					array(
-						'text'       => $term['label'],
+						'text'       => Visual_Portfolio_Security::encode_brackets( $term['label'] ),
 						'filter'     => $term['filter'],
 						'taxonomyId' => $term['id'],
 						'count'      => $term['count'],

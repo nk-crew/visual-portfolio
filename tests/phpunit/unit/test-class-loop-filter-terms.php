@@ -885,4 +885,77 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 		$this->assertTrue( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'genre' ) );
 		$this->assertFalse( Visual_Portfolio_Get::allow_taxonomies_for_filter( 'post_format' ) );
 	}
+
+	/**
+	 * The name of a term reads as it is typed, square brackets included, in the
+	 * filter and in the categories of the items.
+	 *
+	 * @return void
+	 */
+	public function test_square_brackets_of_a_term_name_are_shown_as_typed() {
+		add_shortcode( 'vpf_year', '__return_empty_string' );
+
+		$category = self::factory()->category->create( array( 'name' => 'Trips [vpf_year] A' ) );
+		$post_id  = self::factory()->post->create( array( 'post_category' => array( $category ) ) );
+		$query    = array(
+			'source' => 'ids',
+			'ids'    => array( $post_id ),
+		);
+		$loop     = array(
+			'block_id'   => 'term-names',
+			'queryId'    => 7,
+			'queryType'  => 'posts',
+			'postsQuery' => $query,
+		);
+		$classic  = array(
+			'block_id'                            => 'term-names-classic',
+			'content_source'                      => 'post-based',
+			'posts_source'                        => 'ids',
+			'posts_ids'                           => array( $post_id ),
+			'layout'                              => 'grid',
+			'items_style'                         => 'default',
+			'items_style_default__show_categories' => true,
+			'layout_elements'                     => array(
+				'top'   => array( 'elements' => array( 'filter' ) ),
+				'items' => array( 'elements' => array( 'items' ) ),
+			),
+		);
+
+		$inner = '<!-- wp:visual-portfolio/item-template --><!-- wp:visual-portfolio/item-categories %s /--><!-- /wp:visual-portfolio/item-template -->';
+		$open  = '<!-- wp:visual-portfolio/loop ' . wp_json_encode( $loop ) . ' --><div class="wp-block-visual-portfolio-loop vp-block-loop">';
+		$close = '</div><!-- /wp:visual-portfolio/loop -->';
+
+		$expected = 'Trips &#x5B;vpf_year&#x5D; A';
+		$counts   = array();
+
+		foreach (
+			array(
+				'filter'     => $open . '<!-- wp:visual-portfolio/loop-filter /-->' . $close,
+				'dropdown'   => $open . '<!-- wp:visual-portfolio/loop-filter {"displayAsDropdown":true} /-->' . $close,
+				'categories' => $open . sprintf( $inner, '' ) . $close,
+				'taxonomy'   => $open . sprintf( $inner, '{"taxonomy":"category"}' ) . $close,
+				'classic'    => '<!-- wp:visual-portfolio/block ' . wp_json_encode( $classic ) . ' /-->',
+			) as $place => $blocks
+		) {
+			$this->new_request();
+			$counts[ $place ] = substr_count( apply_filters( 'the_content', $blocks ), $expected ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
+		}
+
+		remove_shortcode( 'vpf_year' );
+
+		$this->assertSame(
+			array(
+				'filter'     => 1,
+				'dropdown'   => 1,
+				'categories' => 1,
+				'taxonomy'   => 1,
+				'classic'    => 2,
+			),
+			$counts
+		);
+
+		// The editor gets the name itself.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertContains( 'Trips [vpf_year] A', $this->request_labels( $query ) );
+	}
 }

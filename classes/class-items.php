@@ -230,7 +230,7 @@ class Visual_Portfolio_Items {
 							);
 							$categories[] = array(
 								'slug'        => $cat_item->slug,
-								'label'       => $cat_item->name,
+								'label'       => Visual_Portfolio_Security::encode_brackets( $cat_item->name ),
 								'description' => $cat_item->description,
 								'count'       => $cat_item->count,
 								'taxonomy'    => $cat_item->taxonomy,
@@ -701,7 +701,7 @@ class Visual_Portfolio_Items {
 
 					$terms[ $unique_name ] = array(
 						'filter'      => $term->slug,
-						'label'       => $term->name,
+						'label'       => Visual_Portfolio_Security::encode_brackets( $term->name ),
 						'description' => $term->description,
 						'count'       => isset( $term_counts[ $term->term_id ] ) ? count( $term_counts[ $term->term_id ] ) : 0,
 						'taxonomy'    => $term->taxonomy,

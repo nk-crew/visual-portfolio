@@ -127,7 +127,7 @@ class Visual_Portfolio_Block_Item_Categories {
 		foreach ( $terms as $term ) {
 			// Built the way the items pipeline builds the categories of an item.
 			$categories[] = array(
-				'label' => $term->name,
+				'label' => Visual_Portfolio_Security::encode_brackets( $term->name ),
 				'url'   => Visual_Portfolio_Request::get_pagenum_link(
 					array(
 						'vp_filter' => rawurlencode( $term->taxonomy . ':' ) . $term->slug,
