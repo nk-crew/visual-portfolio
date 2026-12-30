@@ -370,4 +370,19 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 		$this->assertSame( $before, do_blocks( $content ) );
 		$this->assertSame( array(), get_post_meta( $page, Visual_Portfolio_Saved_Layout_Usage::SYNCED_META ) );
 	}
+
+	/**
+	 * A sync key that is not text matches nothing, and the layout is still
+	 * deleted.
+	 */
+	public function test_permanent_delete_passes_a_key_that_is_not_text() {
+		$layout = $this->create_layout();
+		$page   = $this->create_synced_page( $layout, array(), array( 'metadata' => array( 'vpSyncKey' => array( 'template' ) ) ) );
+
+		wp_delete_post( $layout, true );
+
+		$this->assertNull( get_post( $layout ) );
+		$this->assertStringNotContainsString( 'savedLayout', get_post( $page )->post_content );
+		$this->assertFalse( get_option( Visual_Portfolio_Saved_Layout_Usage::DETACH_OPTION . $layout ) );
+	}
 }

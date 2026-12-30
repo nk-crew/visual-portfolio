@@ -407,6 +407,48 @@ class ClassSavedLayouts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An override changes the layout's block only from a block of its type.
+	 */
+	public function test_override_needs_a_block_of_the_same_type() {
+		$template = array( 'metadata' => array( 'vpSyncKey' => 'template' ) );
+		$layout   = parse_blocks( $this->loop_markup( array(), $template, '<!-- wp:visual-portfolio/item-title {"metadata":{"vpSyncKey":"one"},"tagName":"h2"} /-->' ) )[0];
+		$merge    = function ( $name ) use ( $layout, $template ) {
+			$loop = parse_blocks(
+				$this->loop_markup(
+					array( 'savedLayout' => array( 'overrides' => array( 'one' => array( 'tagName' ) ) ) ),
+					$template,
+					'<!-- wp:visual-portfolio/' . $name . ' {"metadata":{"vpSyncKey":"one"},"tagName":"h5"} /-->'
+				)
+			)[0];
+
+			return Visual_Portfolio_Saved_Layouts::find_block(
+				Visual_Portfolio_Saved_Layouts::apply_layout( $loop, $layout, false )['innerBlocks'],
+				'visual-portfolio/item-title'
+			)['attrs']['tagName'];
+		};
+
+		$this->assertSame( 'h5', $merge( 'item-title' ) );
+		$this->assertSame( 'h2', $merge( 'item-date' ) );
+	}
+
+	/**
+	 * A block outside the item template never stands for one inside it.
+	 */
+	public function test_override_comes_from_the_item_template() {
+		$template = array( 'metadata' => array( 'vpSyncKey' => 'template' ) );
+		$title    = '<!-- wp:visual-portfolio/item-title {"metadata":{"vpSyncKey":"one"},"tagName":"%s"} /-->';
+		$layout   = parse_blocks( $this->loop_markup( array(), $template, sprintf( $title, 'h2' ) ) )[0];
+		$loop     = parse_blocks( $this->loop_markup( array( 'savedLayout' => array( 'overrides' => array( 'one' => array( 'tagName' ) ) ) ), $template, sprintf( $title, 'h5' ) ) )[0];
+
+		array_unshift( $loop['innerBlocks'], parse_blocks( '<!-- wp:heading {"metadata":{"vpSyncKey":"one"}} --><h2 class="wp-block-heading">Before</h2><!-- /wp:heading -->' )[0] );
+
+		$this->assertSame(
+			'h5',
+			Visual_Portfolio_Saved_Layouts::find_block( Visual_Portfolio_Saved_Layouts::apply_layout( $loop, $layout, false )['innerBlocks'], 'visual-portfolio/item-title' )['attrs']['tagName']
+		);
+	}
+
+	/**
 	 * Merged attributes of the item image of a loop synced with a layout.
 	 *
 	 * @param array $layout_extensions - the layout's image extensions.

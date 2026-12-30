@@ -56,7 +56,9 @@ export function isOverridden(names, name) {
  * @return {string} key, empty when the block has none.
  */
 export function getSyncKey(block) {
-	return block?.attributes?.metadata?.vpSyncKey || '';
+	const key = block?.attributes?.metadata?.vpSyncKey;
+
+	return typeof key === 'string' ? key : '';
 }
 
 /**
@@ -338,7 +340,8 @@ export function indexBySyncKey(blocks) {
 export function getMergedAttributes(layoutBlock, ownBlocks, overrides) {
 	const key = getSyncKey(layoutBlock);
 	const attributes = { ...layoutBlock.attributes };
-	const own = key && ownBlocks[key];
+	const own =
+		key && ownBlocks[key]?.name === layoutBlock.name && ownBlocks[key];
 	const names = own ? overrides[key] || [] : [];
 
 	// `originalContent` is the markup `parse()` read, the `innerHTML` the PHP
