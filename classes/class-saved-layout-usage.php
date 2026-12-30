@@ -702,9 +702,25 @@ class Visual_Portfolio_Saved_Layout_Usage {
 	 * @return array
 	 */
 	public static function detach_loop( $loop, $layout, $locked ) {
+		$id   = (int) ( $loop['attrs']['savedLayout']['id'] ?? 0 );
 		$loop = Visual_Portfolio_Saved_Layouts::apply_layout( $loop, $layout, $locked );
 
 		unset( $loop['attrs']['savedLayout'] );
+
+		// A layout synced with itself leaves a loop inside the template that
+		// still names the deleted layout. Detach it too, so no reference to a
+		// layout that no longer exists is left in the post.
+		if ( $id && ! empty( $loop['innerBlocks'] ) ) {
+			$loop['innerBlocks'] = self::walk_loops(
+				$loop['innerBlocks'],
+				$id,
+				function ( $inner ) {
+					unset( $inner['attrs']['savedLayout'] );
+
+					return $inner;
+				}
+			);
+		}
 
 		return $loop;
 	}

@@ -369,6 +369,7 @@ class ClassSavedLayoutUsage extends WP_UnitTestCase {
 
 		$this->assertNull( get_post( $layout ) );
 		$this->assertStringContainsString( '"layoutType":"masonry"', get_post( $page )->post_content );
+		$this->assertStringNotContainsString( 'savedLayout', get_post( $page )->post_content );
 		$this->assertFalse( get_option( Visual_Portfolio_Saved_Layout_Usage::DETACH_OPTION . $layout ) );
 	}
 
