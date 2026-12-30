@@ -398,7 +398,22 @@ const VPPopupAPI = {
 	 * @return {string|undefined}
 	 */
 	encodeAddress(address) {
-		return address?.replace(
+		if (!address) {
+			return address;
+		}
+
+		// A lightbox shows the picture and lets a visitor open or download it,
+		// so the address is one the browser fetches: only http(s) and the
+		// addresses relative to the page, never a script or a data document.
+		const link = document.createElement('a');
+
+		link.href = address;
+
+		if (link.protocol !== 'http:' && link.protocol !== 'https:') {
+			return '';
+		}
+
+		return address.replace(
 			/["'()<>]/g,
 			(char) => `%${char.charCodeAt(0).toString(16)}`
 		);

@@ -336,6 +336,44 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		return created.link;
 	}
 
+	test('the lightbox keeps only http and relative image addresses', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - image address scheme',
+			blockId: 'e2e-popup-scheme',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+
+		const result = await page.evaluate(() => {
+			const enc = (value) => window.VPPopupAPI.encodeAddress(value);
+
+			return {
+				https: enc('https://example.com/a.jpg'),
+				relative: enc('/wp-content/uploads/a.jpg'),
+				chars: enc(
+					'https://example.com/a.jpg?x=<1>"2' +
+						String.fromCharCode(39) +
+						'3(4)'
+				),
+				script: enc('javascript:window.__x=1'),
+				doc: enc('data:text/html,<script></script>'),
+				empty: enc(''),
+			};
+		});
+
+		expect(result.https).toBe('https://example.com/a.jpg');
+		expect(result.relative).toBe('/wp-content/uploads/a.jpg');
+		expect(result.chars).toContain('example.com');
+		expect(result.chars).not.toContain('<');
+		expect(result.script).toBe('');
+		expect(result.doc).toBe('');
+		expect(result.empty).toBe('');
+	});
+
 	test('an item links to itself, opens a lightbox or does nothing at all', async ({
 		page,
 		requestUtils,
