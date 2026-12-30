@@ -629,6 +629,30 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The token `wpdb` puts in place of a percent sign changes with every
+	 * request, so the key of the cached answer is made without it.
+	 *
+	 * @return void
+	 */
+	public function test_a_keyword_shares_the_cache_between_requests() {
+		global $wpdb;
+
+		$method = new ReflectionMethod( 'Visual_Portfolio_Filter_Terms', 'get_request' );
+		$method->setAccessible( true );
+
+		$request = $method->invoke(
+			null,
+			array(
+				'post_type' => 'post',
+				's'         => 'Post',
+			)
+		);
+
+		$this->assertStringContainsString( "LIKE '%Post%'", $request );
+		$this->assertStringNotContainsString( $wpdb->placeholder_escape(), $request );
+	}
+
+	/**
 	 * Search flags change which posts a query returns, so they keep two
 	 * galleries apart.
 	 *
