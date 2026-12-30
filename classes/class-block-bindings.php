@@ -95,7 +95,7 @@ class Visual_Portfolio_Block_Bindings {
 			return null;
 		}
 
-		return (string) $value;
+		return Visual_Portfolio_Items::remove_block_comments( $value );
 	}
 
 	/**
