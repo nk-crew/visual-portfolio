@@ -321,6 +321,48 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The media fields Visual Portfolio Pro adds follow the password as well.
+	 */
+	public function test_rest_album_follows_the_post_password() {
+		$args = array(
+			'object_subtype' => 'post',
+			'type'           => 'array',
+			'single'         => true,
+			'show_in_rest'   => array( 'schema' => array( 'items' => array( 'type' => 'integer' ) ) ),
+		);
+		register_meta( 'post', '_vp_test_album', $args );
+
+		$album = array( 'meta_input' => array( '_vp_test_album' => array( 101, 202 ) ) );
+		$read  = static function ( $post_id ) {
+			return rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post_id ) )->get_data()['meta']['_vp_test_album'];
+		};
+
+		$this->assertSame( array( 101, 202 ), $read( self::factory()->post->create( $album ) ) );
+		$this->assertSame( array(), $read( self::factory()->post->create( $album + array( 'post_password' => 'marker' ) ) ) );
+
+		unregister_meta_key( 'post', '_vp_test_album', 'post' );
+	}
+
+	/**
+	 * The focal point stays an object when the password hides it.
+	 */
+	public function test_rest_focal_point_of_a_locked_post_is_an_empty_object() {
+		$locked = self::factory()->post->create(
+			array(
+				'post_password' => 'marker',
+				'meta_input'    => array(
+					'_vp_image_focal_point' => array(
+						'x' => 0.2,
+						'y' => 0.7,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( '{}', wp_json_encode( rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts/' . $locked ) )->get_data()['meta']['_vp_image_focal_point'] ) );
+	}
+
+	/**
 	 * An editor saves the video URL of a post with a password and reads it back.
 	 */
 	public function test_rest_saves_the_video_url_of_a_post_with_a_password() {
