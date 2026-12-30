@@ -568,6 +568,15 @@ class Visual_Portfolio_Assets {
 		// Isotope.
 		if ( apply_filters( 'vpf_enqueue_plugin_isotope', true ) ) {
 			self::register_script( 'isotope', 'assets/vendor/isotope-layout/dist/isotope.pkgd.min', array( 'jquery' ), '3.0.6' );
+
+			// A selector that holds `<`, such as `:contains("a < b")`, is matched
+			// against the item. Every other filter stays with Isotope: jQuery
+			// counts `:first` or `:eq()` over the page, and Isotope hands it one
+			// item at a time.
+			wp_add_inline_script(
+				'isotope',
+				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { if ( "string" === typeof filter && -1 !== filter.indexOf( "<" ) && window.jQuery && this.options.isJQueryFiltering ) { return function ( item ) { try { return 0 < window.jQuery( item.element ).filter( filter ).length; } catch ( e ) { return false; } }; } return getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
+			);
 		}
 
 		// fjGallery.
