@@ -377,11 +377,11 @@ class Visual_Portfolio_Saved_Layouts {
 			return $loop;
 		}
 
-		$own_blocks = array();
-		self::index_by_sync_key( $loop['innerBlocks'], $own_blocks );
-
 		foreach ( $loop['innerBlocks'] as $index => $inner ) {
 			if ( 'visual-portfolio/item-template' === $inner['blockName'] ) {
+				$own_blocks = array();
+				self::index_by_sync_key( array( $inner ), $own_blocks );
+
 				$loop['innerBlocks'][ $index ] = self::merge_block( $layout_template, $own_blocks, $overrides );
 				break;
 			}
