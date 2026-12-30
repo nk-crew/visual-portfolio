@@ -697,14 +697,14 @@ class Visual_Portfolio_Security {
 							$attributes[ $key ] = sanitize_textarea_field( wp_unslash( $attribute ) );
 							break;
 						case 'aspect_ratio':
-							$attributes[ $key ] = preg_replace( '/[^0-9:]/', '', wp_unslash( $attribute ) );
+							$attributes[ $key ] = is_scalar( $attribute ) ? preg_replace( '/[^0-9:]/', '', (string) wp_unslash( $attribute ) ) : '';
 							break;
 						case 'number':
 						case 'range':
 							$attributes[ $key ] = self::sanitize_number( $attribute );
 							break;
 						case 'tiles_selector':
-							$attributes[ $key ] = preg_replace( '/[^0-9.,|]/', '', wp_unslash( $attribute ) );
+							$attributes[ $key ] = is_scalar( $attribute ) ? preg_replace( '/[^0-9.,|]/', '', (string) wp_unslash( $attribute ) ) : '';
 							break;
 						case 'select':
 							$multiple = isset( $controls[ $key ]['multiple'] ) && ! empty( $controls[ $key ]['multiple'] ) ? $controls[ $key ]['multiple'] : false;
@@ -726,7 +726,7 @@ class Visual_Portfolio_Security {
 							break;
 						case 'code_editor':
 							// Clear CSS. Maybe there will be an SVG validation error.
-							$attributes[ $key ] = preg_replace( '#</?\w+#', '', wp_unslash( $attribute ) );
+							$attributes[ $key ] = is_scalar( $attribute ) ? preg_replace( '#</?\w+#', '', (string) wp_unslash( $attribute ) ) : '';
 							break;
 						case 'sortable':
 							if ( is_array( $attribute ) && ! empty( $attribute ) ) {

@@ -53,7 +53,7 @@ class Visual_Portfolio_Controls_Dynamic_CSS {
 					$val = apply_filters( 'vpf_controls_dynamic_css_value', $val, $options, $control, $selector, $data );
 
 					// Prepare Aspect Ratio control value.
-					if ( isset( $control['type'] ) && 'aspect_ratio' === $control['type'] && $val ) {
+					if ( isset( $control['type'] ) && 'aspect_ratio' === $control['type'] && $val && is_scalar( $val ) ) {
 						list( $width, $height ) = array_map( 'floatval', explode( ':', $val . ':' ) );
 
 						if ( $width > 0 && $height > 0 ) {
