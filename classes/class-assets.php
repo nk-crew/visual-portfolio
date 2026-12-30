@@ -568,6 +568,15 @@ class Visual_Portfolio_Assets {
 		// Isotope.
 		if ( apply_filters( 'vpf_enqueue_plugin_isotope', true ) ) {
 			self::register_script( 'isotope', 'assets/vendor/isotope-layout/dist/isotope.pkgd.min', array( 'jquery' ), '3.0.6' );
+
+			// A gallery lays its items out by position and tells Isotope which
+			// to show by a plain CSS selector. Isotope's other mode hands the
+			// selector to jQuery, which reads a value that looks like markup as
+			// HTML, so keep it a selector test on the element itself.
+			wp_add_inline_script(
+				'isotope',
+				'if ( window.Isotope ) { window.Isotope.prototype._getFilterTest = function ( filter ) { return "function" === typeof filter ? function ( item ) { return filter( item.element ); } : function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } }; }; }'
+			);
 		}
 
 		// fjGallery.
