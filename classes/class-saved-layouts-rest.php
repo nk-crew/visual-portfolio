@@ -512,7 +512,8 @@ class Visual_Portfolio_Saved_Layouts_REST {
 	 *
 	 * A published layout's copy is published, ready to sync with like an
 	 * imported one, and a private one's stays private. Any other is copied as
-	 * a draft: a copy does not publish what its author has not.
+	 * a draft: a copy does not publish what its author has not. The password of
+	 * the layout stays on the copy for the same reason.
 	 *
 	 * @param WP_REST_Request $request - request.
 	 *
@@ -523,14 +524,15 @@ class Visual_Portfolio_Saved_Layouts_REST {
 		$id     = wp_insert_post(
 			wp_slash(
 				array(
-					'post_type'    => Visual_Portfolio_Saved_Layouts::POST_TYPE,
-					'post_status'  => in_array( $source->post_status, array( 'publish', 'private' ), true ) ? $source->post_status : 'draft',
-					'post_title'   => sprintf(
+					'post_type'     => Visual_Portfolio_Saved_Layouts::POST_TYPE,
+					'post_status'   => in_array( $source->post_status, array( 'publish', 'private' ), true ) ? $source->post_status : 'draft',
+					'post_password' => $source->post_password,
+					'post_title'    => sprintf(
 						// translators: %s - title of the copied layout.
 						__( '%s (copy)', 'visual-portfolio' ),
 						$source->post_title
 					),
-					'post_content' => $source->post_content,
+					'post_content'  => $source->post_content,
 				)
 			),
 			true

@@ -246,6 +246,22 @@ class ClassSavedLayoutsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A copy asks for the password of its original.
+	 */
+	public function test_duplicate_keeps_the_password() {
+		$layout = self::factory()->post->create(
+			array(
+				'post_type'     => 'vp_lists',
+				'post_password' => 'marker',
+			)
+		);
+
+		$copy = $this->request( 'POST', '/visual-portfolio/v1/saved-layouts/' . $layout . '/duplicate' )->get_data()['id'];
+
+		$this->assertSame( 'marker', get_post( $copy )->post_password );
+	}
+
+	/**
 	 * Editors without the Saved Layout capabilities read published layouts to
 	 * sync with, but not drafts, and the library field stays out of view.
 	 */
