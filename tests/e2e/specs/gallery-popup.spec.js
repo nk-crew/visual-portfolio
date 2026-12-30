@@ -2335,6 +2335,11 @@ add_action( 'vpf_loop_popup_enqueue', static function () {
 			await open(() => links.nth(1).click());
 			await isFormatted();
 			await close();
+			await open(() => links.nth(0).click());
+			await expect(shown).toHaveText('First');
+			await page.keyboard.press('ArrowRight');
+			await isFormatted();
+			await close();
 			await open(() => links.nth(3).click());
 			await expect(shown).toHaveText('{"Photo":"Ann"}');
 		}

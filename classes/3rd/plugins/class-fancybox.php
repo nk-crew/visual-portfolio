@@ -39,7 +39,7 @@ class Visual_Portfolio_Fancybox {
 
 		wp_add_inline_script(
 			$fancybox_handler,
-			'(function($){
+			'(function cleanLinks($, isLate){
 				if (!$) {
 					return;
 				}
@@ -259,10 +259,11 @@ class Visual_Portfolio_Fancybox {
 				function cleanBeforeOpen(fancybox) {
 					const { open } = fancybox || {};
 
-					if (!open) {
+					if (!open || fancybox.hasCleanLinks) {
 						return;
 					}
 
+					fancybox.hasCleanLinks = true;
 					fancybox.open = function (items, settings) {
 						const originals = new Map();
 
@@ -314,18 +315,22 @@ class Visual_Portfolio_Fancybox {
 					};
 				}
 
-				// Fancybox can come later and out of reach: after another script has set `$.fancybox`, or in another copy of jQuery.
-				$(document).on("click", "[data-fancybox]", function () {
-					const caption = $(this).attr("data-caption");
+				cleanBeforeOpen($.fancybox);
 
-					if (caption) {
-						// With a space at the end, jQuery does not read the text as JSON, which can hold encoded tags.
-						$(this).attr("data-caption", clean(caption).replace(/[}\]]$/, "$& "));
+				if (isLate) {
+					return;
+				}
+
+				// An optimizer can load Fancybox after another script has set `$.fancybox`, or into another copy of jQuery.
+				document.addEventListener("load", function () {
+					const { jQuery } = window;
+
+					if (jQuery && jQuery.fancybox && jQuery.fancybox.open && !jQuery.fancybox.hasCleanLinks) {
+						cleanLinks(jQuery, true);
 					}
-				});
+				}, true);
 
 				if ($.fancybox) {
-					cleanBeforeOpen($.fancybox);
 					return;
 				}
 
