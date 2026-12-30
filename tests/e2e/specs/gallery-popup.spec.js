@@ -362,6 +362,12 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 				script: enc('javascript:window.__x=1'),
 				doc: enc('data:text/html,<script></script>'),
 				empty: enc(''),
+				srcsetOk: window.VPPopupAPI.encodeSrcset(
+					'/a.png 1x, https://example.com/b.png 2x'
+				),
+				srcsetBad: window.VPPopupAPI.encodeSrcset(
+					'javascript:window.__x=1 9999w'
+				),
 			};
 		});
 
@@ -372,6 +378,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		expect(result.script).toBe('');
 		expect(result.doc).toBe('');
 		expect(result.empty).toBe('');
+		expect(result.srcsetOk).toBe('/a.png 1x, https://example.com/b.png 2x');
+		expect(result.srcsetBad).toBe('');
 	});
 
 	test('an item links to itself, opens a lightbox or does nothing at all', async ({

@@ -420,6 +420,34 @@ const VPPopupAPI = {
 	},
 
 	/**
+	 * A srcset the lightbox may open, or '' when any candidate in it is not a
+	 * web address. A lightbox reads the chosen candidate as the picture's
+	 * address and as its download link, so one bad candidate drops the whole
+	 * set.
+	 *
+	 * @param {string} [srcset] - image srcset.
+	 *
+	 * @return {string|undefined}
+	 */
+	encodeSrcset(srcset) {
+		if (!srcset) {
+			return srcset;
+		}
+
+		const candidates = String(srcset).split(',');
+
+		for (const candidate of candidates) {
+			const address = candidate.trim().split(/\s+/)[0];
+
+			if (address && '' === VPPopupAPI.encodeAddress(address)) {
+				return '';
+			}
+		}
+
+		return srcset;
+	},
+
+	/**
 	 * Parse gallery
 	 *
 	 * @param {Element|ArrayLike<Element>} gallery - gallery element.
@@ -498,10 +526,18 @@ const VPPopupAPI = {
 						src: VPPopupAPI.encodeAddress(
 							itemData?.data?.vpPopupImg
 						),
-						srcset: itemData?.data?.vpPopupImgSrcset,
+						srcset: VPPopupAPI.encodeSrcset(
+							itemData?.data?.vpPopupImgSrcset
+						),
 						width: parseInt(size[0], 10),
 						height: parseInt(size[1], 10),
 					};
+
+					// An address the lightbox will not open leaves no picture,
+					// so the item, and its broken download link, is dropped.
+					if (!item.src) {
+						return;
+					}
 
 					const srcSmall =
 						VPPopupAPI.encodeAddress(
