@@ -159,7 +159,12 @@ class Visual_Portfolio_Custom_Post_Meta {
 
 		foreach ( $data['meta'] as $key => $value ) {
 			if ( 0 === strpos( $key, '_vp_' ) && ! is_int( $value ) ) {
-				$data['meta'][ $key ] = is_array( $value ) ? array() : '';
+				// Empty, in the type the field has.
+				if ( is_array( $value ) ) {
+					$data['meta'][ $key ] = array_is_list( $value ) ? array() : new stdClass();
+				} else {
+					$data['meta'][ $key ] = '';
+				}
 			}
 		}
 

@@ -344,6 +344,25 @@ class Test_Visual_Portfolio_Custom_Post_Meta extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The focal point stays an object when the password hides it.
+	 */
+	public function test_rest_focal_point_of_a_locked_post_is_an_empty_object() {
+		$locked = self::factory()->post->create(
+			array(
+				'post_password' => 'marker',
+				'meta_input'    => array(
+					'_vp_image_focal_point' => array(
+						'x' => 0.2,
+						'y' => 0.7,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( '{}', wp_json_encode( rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts/' . $locked ) )->get_data()['meta']['_vp_image_focal_point'] ) );
+	}
+
+	/**
 	 * An editor saves the video URL of a post with a password and reads it back.
 	 */
 	public function test_rest_saves_the_video_url_of_a_post_with_a_password() {
