@@ -383,7 +383,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		const items = await page.evaluate(() => {
 			const gallery = document.createElement('div');
 			gallery.innerHTML = [
-				'data-vp-popup-img="/a.jpg"',
+				'data-vp-popup-img="/a.jpg" data-vp-popup-img-srcset="/s.jpg 1x, ftp://example.com/b.jpg 2x" data-vp-popup-sm-img="ftp://example.com/s.jpg" data-vp-popup-md-img="/m.jpg"',
 				'data-vp-popup-img="ftp://example.com/a.jpg"',
 				'data-vp-popup-page="https://example.com/post/"',
 				'data-vp-popup-img=""',
@@ -398,16 +398,19 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 			return window.VPPopupAPI.parseGallery(gallery).map((item) => [
 				item.el.id,
 				item.src || '',
+				item.srcset || '',
+				item.srcSmall || '',
+				item.srcMedium || '',
 			]);
 		});
 
 		// Only the refused address leaves the gallery. An item that names a
 		// page, or nothing, stays for the extension that opens it.
 		expect(items).toEqual([
-			['item-0', '/a.jpg'],
-			['item-2', ''],
-			['item-3', ''],
-			['item-4', ''],
+			['item-0', '/a.jpg', '', '/a.jpg', '/m.jpg'],
+			['item-2', '', '', '', ''],
+			['item-3', '', '', '', ''],
+			['item-4', '', '', '', ''],
 		]);
 	});
 
