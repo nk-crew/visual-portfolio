@@ -336,6 +336,84 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		return created.link;
 	}
 
+	test('the lightbox opens pictures from web and relative addresses', async ({
+		page,
+		requestUtils,
+	}) => {
+		await publishLoop(requestUtils, page, {
+			pageTitle: 'Popup - image address scheme',
+			blockId: 'e2e-popup-scheme',
+			queryId: 1,
+			images,
+			clickAction: 'popup',
+		});
+
+		const result = await page.evaluate(() => {
+			const enc = (value) => window.VPPopupAPI.encodeAddress(value);
+
+			return {
+				https: enc('https://example.com/a.jpg'),
+				relative: enc('/wp-content/uploads/a.jpg'),
+				chars: enc(
+					'https://example.com/a.jpg?x=<1>"2' +
+						String.fromCharCode(39) +
+						'3(4)'
+				),
+				other: enc('ftp://example.com/a.jpg'),
+				empty: enc(''),
+				srcsetOk: window.VPPopupAPI.encodeSrcset(
+					'/a.png 1x, https://example.com/b.png 2x'
+				),
+				srcsetOther: window.VPPopupAPI.encodeSrcset(
+					'/a.png 1x, ftp://example.com/b.png 2x'
+				),
+			};
+		});
+
+		expect(result.https).toBe('https://example.com/a.jpg');
+		expect(result.relative).toBe('/wp-content/uploads/a.jpg');
+		expect(result.chars).toContain('example.com');
+		expect(result.chars).not.toContain('<');
+		expect(result.other).toBe('');
+		expect(result.empty).toBe('');
+		expect(result.srcsetOk).toBe('/a.png 1x, https://example.com/b.png 2x');
+		expect(result.srcsetOther).toBe('');
+
+		// What a gallery hands to the lightbox, item by item.
+		const items = await page.evaluate(() => {
+			const gallery = document.createElement('div');
+			gallery.innerHTML = [
+				'data-vp-popup-img="/a.jpg" data-vp-popup-img-srcset="/s.jpg 1x, ftp://example.com/b.jpg 2x" data-vp-popup-sm-img="ftp://example.com/s.jpg" data-vp-popup-md-img="/m.jpg"',
+				'data-vp-popup-img="ftp://example.com/a.jpg"',
+				'data-vp-popup-page="https://example.com/post/"',
+				'data-vp-popup-img=""',
+				'',
+			]
+				.map(
+					(data, index) =>
+						`<div class="vp-portfolio__item-wrap" id="item-${index}"><div class="vp-portfolio__item-popup" ${data}></div></div>`
+				)
+				.join('');
+
+			return window.VPPopupAPI.parseGallery(gallery).map((item) => [
+				item.el.id,
+				item.src || '',
+				item.srcset || '',
+				item.srcSmall || '',
+				item.srcMedium || '',
+			]);
+		});
+
+		// Only the refused address leaves the gallery. An item that names a
+		// page, or nothing, stays for the extension that opens it.
+		expect(items).toEqual([
+			['item-0', '/a.jpg', '', '/a.jpg', '/m.jpg'],
+			['item-2', '', '', '', ''],
+			['item-3', '', '', '', ''],
+			['item-4', '', '', '', ''],
+		]);
+	});
+
 	test('an item links to itself, opens a lightbox or does nothing at all', async ({
 		page,
 		requestUtils,

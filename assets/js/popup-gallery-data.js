@@ -398,10 +398,50 @@ const VPPopupAPI = {
 	 * @return {string|undefined}
 	 */
 	encodeAddress(address) {
-		return address?.replace(
+		if (!address) {
+			return address;
+		}
+
+		// The lightbox shows the picture, opens it and offers it for download,
+		// so its address is a web one or one relative to the page.
+		const link = document.createElement('a');
+
+		link.href = address;
+
+		if (link.protocol !== 'http:' && link.protocol !== 'https:') {
+			return '';
+		}
+
+		return address.replace(
 			/["'()<>]/g,
 			(char) => `%${char.charCodeAt(0).toString(16)}`
 		);
+	},
+
+	/**
+	 * Keep a srcset only when every address in it is a web one. Fancybox uses
+	 * the address it picks from the set as the address of the picture.
+	 *
+	 * @param {string} [srcset] - image srcset.
+	 *
+	 * @return {string|undefined}
+	 */
+	encodeSrcset(srcset) {
+		if (!srcset) {
+			return srcset;
+		}
+
+		const candidates = String(srcset).split(',');
+
+		for (const candidate of candidates) {
+			const address = candidate.trim().split(/\s+/)[0];
+
+			if (address && '' === VPPopupAPI.encodeAddress(address)) {
+				return '';
+			}
+		}
+
+		return srcset;
 	},
 
 	/**
@@ -483,10 +523,19 @@ const VPPopupAPI = {
 						src: VPPopupAPI.encodeAddress(
 							itemData?.data?.vpPopupImg
 						),
-						srcset: itemData?.data?.vpPopupImgSrcset,
+						srcset: VPPopupAPI.encodeSrcset(
+							itemData?.data?.vpPopupImgSrcset
+						),
 						width: parseInt(size[0], 10),
 						height: parseInt(size[1], 10),
 					};
+
+					// Only an address that was refused leaves the item with
+					// nothing to show. An item without one stays: an extension
+					// may open something else for it, such as a page.
+					if (itemData.data.vpPopupImg && !item.src) {
+						return;
+					}
 
 					const srcSmall =
 						VPPopupAPI.encodeAddress(
