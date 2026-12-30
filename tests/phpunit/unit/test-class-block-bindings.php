@@ -154,6 +154,17 @@ class ClassBlockBindings extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The content of a post is its text, without the comments of its blocks.
+	 *
+	 * @return void
+	 */
+	public function test_bound_content_leaves_out_block_comments() {
+		$block = $this->get_block( array( 'vp/itemContent' => '<!-- wp:paragraph {"className":"marker"} --><p>Text</p><!-- /wp:paragraph --><!-- wp:visual-portfolio/loop {"block_id":"marker"} /-->' ) );
+
+		$this->assertSame( '<p>Text</p>', $this->get_source()->get_value( array( 'key' => 'content' ), $block, 'content' ) );
+	}
+
+	/**
 	 * The full context key is accepted too.
 	 *
 	 * @return void

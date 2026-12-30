@@ -159,6 +159,23 @@ class ClassPopup extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The lightbox shows the text of a listed post, not the comments around its blocks.
+	 *
+	 * @return void
+	 */
+	public function test_item_description_leaves_out_block_comments() {
+		$options = array_merge( $this->get_options(), array( 'items_click_action_popup_description_source' => 'item_description' ) );
+		$content = "<!-- wp:paragraph -->\n<p>Trip notes</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:visual-portfolio/block {\"block_id\":\"inner-gallery\"} /-->";
+		$image   = Visual_Portfolio_Get::get_item_popup_output( $this->get_item( array( 'vp_opts' => $options, 'content' => $content ) ) );
+		$video   = Visual_Portfolio_Get::get_item_popup_output( $this->get_item( array( 'vp_opts' => $options, 'content' => $content, 'format_video_url' => 'https://youtu.be/aBcDeFgHiJk' ) ) );
+
+		foreach ( array( $image, $video ) as $popup ) {
+			$this->assertStringContainsString( '<p>Trip notes</p>', $popup );
+			$this->assertStringNotContainsString( 'inner-gallery', $popup );
+		}
+	}
+
+	/**
 	 * An item the pipeline refused a popup gets none.
 	 *
 	 * @return void

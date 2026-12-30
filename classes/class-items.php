@@ -893,6 +893,17 @@ class Visual_Portfolio_Items {
 	}
 
 	/**
+	 * Text without the comments that blocks are stored in. They hold the
+	 * settings of a block, and a page shows only what the block renders.
+	 *
+	 * @param mixed $content Content of a post, or markup made from it.
+	 * @return string
+	 */
+	public static function remove_block_comments( $content ) {
+		return (string) preg_replace( '/<!--\s+\/?wp:.*?-->/s', '', (string) $content );
+	}
+
+	/**
 	 * Build trimmed item excerpt for grid meta and lightbox sources.
 	 * Independent of the Display Excerpt items-style toggle.
 	 *
