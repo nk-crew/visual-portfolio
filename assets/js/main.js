@@ -826,6 +826,9 @@ class VP {
 		const ajaxData = {
 			method: 'POST',
 			url,
+			// Keep jQuery from running a same-origin answer as a script: the
+			// gallery reads the answer as the text of a page, never runs it.
+			dataType: 'html',
 			data: {
 				vpf_ajax_call: true,
 				vpf_random_seed:
