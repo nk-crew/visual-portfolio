@@ -107,7 +107,7 @@ class Visual_Portfolio_Custom_Post_Meta {
 				)
 			);
 
-			add_filter( 'rest_prepare_' . $post_type, array( __CLASS__, 'protect_rest_video_url' ), 10, 3 );
+			add_filter( 'rest_prepare_' . $post_type, array( __CLASS__, 'protect_rest_media' ), 10, 3 );
 
 			// Add support for 'custom-fields' to work in Gutenberg.
 			add_post_type_support( $post_type, 'custom-fields' );
@@ -131,19 +131,20 @@ class Visual_Portfolio_Custom_Post_Meta {
 	}
 
 	/**
-	 * Leave the video URL out of a REST response that hides the content of the
-	 * post behind its password.
+	 * Leave the media of a post, such as its video URL and its album, out of a
+	 * REST response that hides the content of the post behind its password. The
+	 * ID of a single picture stays, as that of the featured image does.
 	 *
 	 * @param WP_REST_Response $response The response object.
 	 * @param WP_Post          $post     Post object.
 	 * @param WP_REST_Request  $request  Request object.
 	 * @return WP_REST_Response
 	 */
-	public static function protect_rest_video_url( $response, $post, $request ) {
+	public static function protect_rest_media( $response, $post, $request ) {
 		$data = $response->get_data();
 
 		if (
-			empty( $data['meta']['_vp_format_video_url'] ) ||
+			empty( $data['meta'] ) ||
 			! post_password_required( $post ) ||
 			current_user_can( 'edit_post', $post->ID )
 		) {
@@ -156,7 +157,12 @@ class Visual_Portfolio_Custom_Post_Meta {
 			return $response;
 		}
 
-		$data['meta']['_vp_format_video_url'] = '';
+		foreach ( $data['meta'] as $key => $value ) {
+			if ( 0 === strpos( $key, '_vp_' ) && ! is_int( $value ) ) {
+				$data['meta'][ $key ] = is_array( $value ) ? array() : '';
+			}
+		}
+
 		$response->set_data( $data );
 
 		return $response;
