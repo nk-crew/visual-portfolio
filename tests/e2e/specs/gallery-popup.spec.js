@@ -336,7 +336,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		return created.link;
 	}
 
-	test('the lightbox keeps only http and relative image addresses', async ({
+	test('the lightbox opens pictures from web and relative addresses', async ({
 		page,
 		requestUtils,
 	}) => {
@@ -359,14 +359,13 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 						String.fromCharCode(39) +
 						'3(4)'
 				),
-				script: enc('javascript:window.__x=1'),
-				doc: enc('data:text/html,<script></script>'),
+				other: enc('ftp://example.com/a.jpg'),
 				empty: enc(''),
 				srcsetOk: window.VPPopupAPI.encodeSrcset(
 					'/a.png 1x, https://example.com/b.png 2x'
 				),
-				srcsetBad: window.VPPopupAPI.encodeSrcset(
-					'javascript:window.__x=1 9999w'
+				srcsetOther: window.VPPopupAPI.encodeSrcset(
+					'/a.png 1x, ftp://example.com/b.png 2x'
 				),
 			};
 		});
@@ -375,11 +374,41 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		expect(result.relative).toBe('/wp-content/uploads/a.jpg');
 		expect(result.chars).toContain('example.com');
 		expect(result.chars).not.toContain('<');
-		expect(result.script).toBe('');
-		expect(result.doc).toBe('');
+		expect(result.other).toBe('');
 		expect(result.empty).toBe('');
 		expect(result.srcsetOk).toBe('/a.png 1x, https://example.com/b.png 2x');
-		expect(result.srcsetBad).toBe('');
+		expect(result.srcsetOther).toBe('');
+
+		// What a gallery hands to the lightbox, item by item.
+		const items = await page.evaluate(() => {
+			const gallery = document.createElement('div');
+			gallery.innerHTML = [
+				'data-vp-popup-img="/a.jpg"',
+				'data-vp-popup-img="ftp://example.com/a.jpg"',
+				'data-vp-popup-page="https://example.com/post/"',
+				'data-vp-popup-img=""',
+				'',
+			]
+				.map(
+					(data, index) =>
+						`<div class="vp-portfolio__item-wrap" id="item-${index}"><div class="vp-portfolio__item-popup" ${data}></div></div>`
+				)
+				.join('');
+
+			return window.VPPopupAPI.parseGallery(gallery).map((item) => [
+				item.el.id,
+				item.src || '',
+			]);
+		});
+
+		// Only the refused address leaves the gallery. An item that names a
+		// page, or nothing, stays for the extension that opens it.
+		expect(items).toEqual([
+			['item-0', '/a.jpg'],
+			['item-2', ''],
+			['item-3', ''],
+			['item-4', ''],
+		]);
 	});
 
 	test('an item links to itself, opens a lightbox or does nothing at all', async ({

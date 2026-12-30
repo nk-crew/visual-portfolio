@@ -402,9 +402,8 @@ const VPPopupAPI = {
 			return address;
 		}
 
-		// A lightbox shows the picture and lets a visitor open or download it,
-		// so the address is one the browser fetches: only http(s) and the
-		// addresses relative to the page, never a script or a data document.
+		// The lightbox shows the picture, opens it and offers it for download,
+		// so its address is a web one or one relative to the page.
 		const link = document.createElement('a');
 
 		link.href = address;
@@ -420,10 +419,8 @@ const VPPopupAPI = {
 	},
 
 	/**
-	 * A srcset the lightbox may open, or '' when any candidate in it is not a
-	 * web address. A lightbox reads the chosen candidate as the picture's
-	 * address and as its download link, so one bad candidate drops the whole
-	 * set.
+	 * Keep a srcset only when every address in it is a web one. Fancybox uses
+	 * the address it picks from the set as the address of the picture.
 	 *
 	 * @param {string} [srcset] - image srcset.
 	 *
@@ -533,9 +530,10 @@ const VPPopupAPI = {
 						height: parseInt(size[1], 10),
 					};
 
-					// An address the lightbox will not open leaves no picture,
-					// so the item, and its broken download link, is dropped.
-					if (!item.src) {
+					// Only an address that was refused leaves the item with
+					// nothing to show. An item without one stays: an extension
+					// may open something else for it, such as a page.
+					if (itemData.data.vpPopupImg && !item.src) {
 						return;
 					}
 
