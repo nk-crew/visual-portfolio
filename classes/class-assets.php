@@ -570,12 +570,13 @@ class Visual_Portfolio_Assets {
 			self::register_script( 'isotope', 'assets/vendor/isotope-layout/dist/isotope.pkgd.min', array( 'jquery' ), '3.0.6' );
 
 			// A gallery picks the items it shows by a plain CSS selector. A
-			// filter that holds a `<` is matched on the element itself; every
-			// other filter, a selector or a function, keeps Isotope's own
-			// behaviour for the themes and plugins that share this script.
+			// filter that begins with a `<` is matched on the element itself;
+			// every other filter, a selector such as `:contains()` or a
+			// function, keeps Isotope's own behaviour for the themes and
+			// plugins that share this script.
 			wp_add_inline_script(
 				'isotope',
-				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { return "string" === typeof filter && -1 !== filter.indexOf( "<" ) ? function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } } : getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
+				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { return "string" === typeof filter && /^\s*</.test( filter ) ? function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } } : getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
 			);
 		}
 

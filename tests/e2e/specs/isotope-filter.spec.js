@@ -1,8 +1,9 @@
 /**
- * A gallery picks the items it shows with Isotope. The plugin keeps the filter
- * a selector test on the element, so a filter that looks like markup is matched
- * and matches nothing, while every other selector and function filter keeps
- * Isotope's own behaviour for the themes and plugins that share the script.
+ * A gallery picks the items it shows with Isotope. The plugin keeps a filter
+ * that begins with a `<` a selector test on the element, so it matches nothing
+ * instead of being read as markup, while every other filter, a selector such
+ * as `:contains()` or a function, keeps Isotope's own behaviour for the themes
+ * and plugins that share the script.
  *
  * The test loads the shipped Isotope and the hardening the plugin prints after
  * it, so it fails if either changes in a way that drops a filter or stops
@@ -33,15 +34,18 @@ test.describe('isotope filter', () => {
 		await page.addScriptTag({ content: ISOTOPE });
 		await page.addScriptTag({ content: HARDENING });
 
-		const result = await page.evaluate(() => {
+		const result = await page.evaluate(async () => {
 			window.__xss = 0;
 
+			// One item's text holds a `<`, so a `:contains()` filter that holds
+			// one must still match it through jQuery.
 			document.body.insertAdjacentHTML(
 				'beforeend',
 				'<div class="iso-grid">' +
 					'<div class="item i a">apple</div>' +
 					'<div class="item i a">cherry</div>' +
 					'<div class="item i">pear</div>' +
+					'<div class="item lt">x &lt; y</div>' +
 					'</div>'
 			);
 
@@ -52,8 +56,8 @@ test.describe('isotope filter', () => {
 			});
 
 			const shown = (filter) => {
-				const test = iso._getFilterTest(filter);
-				return iso.items.filter((item) => !!test(item)).length;
+				const check = iso._getFilterTest(filter);
+				return iso.items.filter((item) => !!check(item)).length;
 			};
 
 			const markup =
@@ -71,6 +75,11 @@ test.describe('isotope filter', () => {
 				transitionDuration: 0,
 			});
 
+			// A parsed image fires its error asynchronously, so wait before
+			// reading the counter, and count the images the markup would add.
+			const before = document.querySelectorAll('img').length;
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
 			return {
 				klass: shown('.a'),
 				all: shown('*'),
@@ -78,25 +87,27 @@ test.describe('isotope filter', () => {
 				fnThis: shown(function () {
 					return window.jQuery(this).hasClass('a');
 				}),
-				fnArgs: shown(function (i, el) {
-					return (el || this).textContent.indexOf('pear') !== -1;
-				}),
+				fnArgs: shown((i, el) => el.textContent.indexOf('pear') !== -1),
 				contains: shown(':contains(pear)'),
+				containsAngle: shown(':contains("x < y")'),
 				attr: shown('[class!="item i a"]'),
 				markup: shown(markup),
+				images: document.querySelectorAll('img').length - before,
 				xss: window.__xss,
 			};
 		});
 
 		expect(result).toEqual({
 			klass: 2,
-			all: 3,
+			all: 4,
 			not: 1,
 			fnThis: 2,
 			fnArgs: 1,
 			contains: 1,
-			attr: 1,
+			containsAngle: 1,
+			attr: 2,
 			markup: 0,
+			images: 0,
 			xss: 0,
 		});
 	});
