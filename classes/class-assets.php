@@ -569,14 +569,16 @@ class Visual_Portfolio_Assets {
 		if ( apply_filters( 'vpf_enqueue_plugin_isotope', true ) ) {
 			self::register_script( 'isotope', 'assets/vendor/isotope-layout/dist/isotope.pkgd.min', array( 'jquery' ), '3.0.6' );
 
-			// A gallery picks the items it shows by a plain CSS selector. A
-			// filter that begins with a `<` is matched on the element itself;
-			// every other filter, a selector such as `:contains()` or a
-			// function, keeps Isotope's own behaviour for the themes and
-			// plugins that share this script.
+			// A gallery chooses the items it shows with a selector. When
+			// Isotope matches it with jQuery, the plugin keeps the element the
+			// selector picks rather than the elements the selector builds, so a
+			// `:contains()` or `[attr]` filter works while a value that looks
+			// like markup matches nothing. A function filter and the native
+			// matcher keep Isotope's own behaviour for the themes and plugins
+			// that share this script.
 			wp_add_inline_script(
 				'isotope',
-				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { return "string" === typeof filter && /^\s*</.test( filter ) ? function ( item ) { try { return item.element.matches( filter ); } catch ( e ) { return false; } } : getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
+				'( function ( proto ) { if ( ! proto || "function" !== typeof proto._getFilterTest ) { return; } var getTest = proto._getFilterTest; proto._getFilterTest = function ( filter ) { if ( "string" === typeof filter && window.jQuery && ( ! this.options || false !== this.options.isJQueryFiltering ) ) { return function ( item ) { try { return 0 < window.jQuery( item.element ).filter( filter ).length; } catch ( e ) { return false; } }; } return getTest.call( this, filter ); }; }( window.Isotope && window.Isotope.prototype ) );'
 			);
 		}
 

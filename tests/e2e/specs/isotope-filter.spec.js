@@ -1,13 +1,13 @@
 /**
- * A gallery picks the items it shows with Isotope. The plugin keeps a filter
- * that begins with a `<` a selector test on the element, so it matches nothing
- * instead of being read as markup, while every other filter, a selector such
- * as `:contains()` or a function, keeps Isotope's own behaviour for the themes
+ * A gallery picks the items it shows with Isotope. When Isotope matches a
+ * selector with jQuery, the plugin keeps the element the selector picks, so a
+ * value that looks like markup matches nothing while a `:contains()`, an
+ * attribute, or a function filter keeps Isotope's own behaviour for the themes
  * and plugins that share the script.
  *
  * The test loads the shipped Isotope and the hardening the plugin prints after
- * it, so it fails if either changes in a way that drops a filter or stops
- * keeping a markup value out of the match.
+ * it, so it fails if either changes in a way that drops a filter or lets a
+ * markup value match.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
