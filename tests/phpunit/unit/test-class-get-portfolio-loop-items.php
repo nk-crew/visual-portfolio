@@ -203,6 +203,41 @@ class ClassGetPortfolioLoopItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The address filters by a public taxonomy, or by one the site allows for
+	 * filters. Any other finds nothing, as an unknown name does.
+	 *
+	 * @return void
+	 */
+	public function test_filter_takes_public_taxonomies() {
+		register_taxonomy( 'vp_shown', 'post' );
+		register_taxonomy( 'vp_hidden', 'post', array( 'public' => false ) );
+
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Marked' ) );
+		self::factory()->post->create( array( 'post_title' => 'Other' ) );
+
+		foreach ( array( 'vp_shown', 'vp_hidden' ) as $taxonomy ) {
+			wp_set_object_terms( $post_id, 'mark', $taxonomy );
+		}
+
+		$found = function ( $filter ) {
+			$this->reset_loop_state();
+			$this->set_param( 'filter', $filter );
+
+			return wp_list_pluck( Visual_Portfolio_Get::get_loop_items( $this->get_atts( 'posts', 10, array( 'source' => 'post' ) ) )['items'], 'title' );
+		};
+
+		$this->assertSame( array( 'Marked' ), $found( 'vp_shown:mark' ) );
+		$this->assertSame( array(), $found( 'vp_hidden:mark' ) );
+		$this->assertSame( array(), $found( 'vp_unknown:mark' ) );
+
+		$allow = static function ( $is_allowed, $taxonomy ) {
+			return $is_allowed || 'vp_hidden' === $taxonomy;
+		};
+		add_filter( 'vpf_allow_taxonomy_for_filter', $allow, 10, 2 );
+		$this->assertSame( array( 'Marked' ), $found( 'vp_hidden:mark' ) );
+	}
+
+	/**
 	 * `vp_sort` reorders the items.
 	 *
 	 * @return void
