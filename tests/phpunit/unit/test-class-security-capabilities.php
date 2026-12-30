@@ -436,11 +436,12 @@ class Test_Visual_Portfolio_Security_Capabilities extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function post_preview_request() {
+		$_GET     = array( 'vp_preview' => 'vp_preview' );
 		$_POST    = array(
 			'vp_preview_nonce' => wp_create_nonce( 'vp-ajax-nonce' ),
 			'vp_preview_frame' => 'true',
 		);
-		$_REQUEST = $_POST;
+		$_REQUEST = array_merge( $_GET, $_POST );
 	}
 
 	/**
@@ -456,6 +457,18 @@ class Test_Visual_Portfolio_Security_Capabilities extends WP_UnitTestCase {
 		$this->login_as( 'contributor' );
 		$this->post_preview_request();
 		$this->assertTrue( Visual_Portfolio_Get::is_preview() );
+	}
+
+	/**
+	 * A page of the site is no preview, whatever fields are posted to it.
+	 *
+	 * @return void
+	 */
+	public function test_is_preview_requires_the_preview_address() {
+		$this->login_as( 'contributor' );
+		$this->post_preview_request();
+		$_GET = array();
+		$this->assertFalse( Visual_Portfolio_Get::is_preview() );
 	}
 
 	/**
