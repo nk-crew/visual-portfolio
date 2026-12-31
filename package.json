@@ -86,7 +86,7 @@
 		"filemanager-webpack-plugin": "^10.0.1",
 		"filenamify": "^7.0.3",
 		"gettext-parser": "^10.0.4",
-		"glob": "^15.0.9",
+		"glob": "^15.0.14",
 		"gulp": "^5.0.1",
 		"gulp-change-file-content": "^1.0.1",
 		"gulp-zip": "^6.1.0",
