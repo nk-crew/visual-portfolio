@@ -21,8 +21,18 @@
 		text-decoration: none;
 	}
 
-	&:is(.is-style-fill, .is-style-outline) .vp-block-loop-label {
+	&:is(.is-style-fill, .is-style-outline) > :first-child {
+		display: inline-flex;
+		align-items: last baseline;
+		column-gap: 0.25em;
+	}
+
+	&:is(.is-style-fill, .is-style-outline) &__label {
 		@include centered-label;
+
+		+ [aria-hidden] {
+			@include beside-centered-label;
+		}
 	}
 
 	&.is-style-fill > :first-child {

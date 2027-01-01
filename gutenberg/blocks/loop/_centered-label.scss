@@ -7,8 +7,16 @@
 // gets in the way. A browser without `text-box` shows the line as the font has it.
 @mixin centered-label {
 	@supports (text-box: trim-both cap alphabetic) {
-		display: block;
+		display: inline-block;
 		margin-block: calc((1lh - 1cap) / 2);
 		text-box: trim-both cap alphabetic;
+	}
+}
+
+// Text on the line of a centered label, such as a count. It keeps the line the font
+// has, a little shorter so that it does not make the button taller.
+@mixin beside-centered-label {
+	@supports (text-box: trim-both cap alphabetic) {
+		margin-block: -0.1lh;
 	}
 }

@@ -144,28 +144,23 @@ export default function ItemReadMoreEdit({
 			)}
 			<div {...blockProps}>
 				<Label>
-					<span className="vp-block-loop-label">
-						<RichText
-							identifier="text"
-							tagName="span"
-							aria-label={__(
-								'“Read more” link text',
-								'visual-portfolio'
-							)}
-							placeholder={__('Read more', 'visual-portfolio')}
-							value={text}
-							onChange={(newText) =>
-								setAttributes({ text: newText })
-							}
-							allowedFormats={[]}
-							withoutInteractiveFormatting
-						/>
-						{showArrow && (
-							<span aria-hidden="true">
-								{isRTL() ? ' ←' : ' →'}
-							</span>
+					<RichText
+						identifier="text"
+						tagName="span"
+						className="wp-block-visual-portfolio-item-read-more__label"
+						aria-label={__(
+							'“Read more” link text',
+							'visual-portfolio'
 						)}
-					</span>
+						placeholder={__('Read more', 'visual-portfolio')}
+						value={text}
+						onChange={(newText) => setAttributes({ text: newText })}
+						allowedFormats={[]}
+						withoutInteractiveFormatting
+					/>
+					{showArrow && (
+						<span aria-hidden="true">{isRTL() ? ' ←' : ' →'}</span>
+					)}
 				</Label>
 			</div>
 		</>

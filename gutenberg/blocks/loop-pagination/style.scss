@@ -30,16 +30,21 @@
 	}
 }
 
-.vp-block-loop-label + .vp-block-loop-pagination-next-arrow {
+// As weak as one class, so the margin a site sets on an arrow wins.
+:where(.vp-block-loop-label) + .vp-block-loop-pagination-next-arrow {
 	margin-inline-start: 0.45em;
 }
 
-.vp-block-loop-pagination-previous-arrow:has(+ .vp-block-loop-label) {
+.vp-block-loop-pagination-previous-arrow:where(:has(+ .vp-block-loop-label)) {
 	margin-inline-end: 0.45em;
 }
 
 // The trigger block, in both of its variations. It holds the label and the
 // loading indicator, and shows exactly one of them.
+.vp-block-loop-pagination-trigger > .vp-block-loop-label {
+	display: block;
+}
+
 .vp-block-loop-pagination-trigger-loading {
 	display: none;
 }

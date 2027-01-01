@@ -136,11 +136,11 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 
 		$this->last_html = $html;
 
-		preg_match_all( '/<(a|span)[^>]*class="[^"]*vp-block-loop-filter-item[^"]*"[^>]*><span class="vp-block-loop-label">(.*?)<\/span><\/\1>/s', $html, $matches );
+		preg_match_all( '/<(a|span)[^>]*class="[^"]*vp-block-loop-filter-item[^"]*"[^>]*>(.*?)<\/\1>/s', $html, $matches );
 
 		return array_map(
 			static function ( $inner ) {
-				return trim( preg_replace( '/<span class="vp-block-loop-filter-count">(\d+)<\/span>/', ' ($1)', $inner ) );
+				return trim( wp_strip_all_tags( preg_replace( '/<span class="vp-block-loop-filter-count">(\d+)<\/span>/', ' ($1)', $inner ) ) );
 			},
 			$matches[2]
 		);

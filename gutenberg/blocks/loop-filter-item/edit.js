@@ -69,23 +69,17 @@ export default function BlockEdit({ attributes, setAttributes, context }) {
 				onClick={(event) => event.preventDefault()}
 				{...blockProps}
 			>
-				<span className="vp-block-loop-label">
-					<RichText
-						tagName="span"
-						value={text}
-						onChange={(newText) => setAttributes({ text: newText })}
-						placeholder={__(
-							'Add category text…',
-							'visual-portfolio'
-						)}
-						allowedFormats={[]}
-					/>
-					{showCount && !isAll && count > 0 && (
-						<span className="vp-block-loop-filter-count">
-							{count}
-						</span>
-					)}
-				</span>
+				<RichText
+					tagName="span"
+					className="vp-block-loop-label"
+					value={text}
+					onChange={(newText) => setAttributes({ text: newText })}
+					placeholder={__('Add category text…', 'visual-portfolio')}
+					allowedFormats={[]}
+				/>
+				{showCount && !isAll && count > 0 && (
+					<span className="vp-block-loop-filter-count">{count}</span>
+				)}
 			</a>
 		</>
 	);

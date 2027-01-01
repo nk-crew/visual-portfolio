@@ -132,7 +132,7 @@ class Visual_Portfolio_Block_Item_Read_More {
 		}
 
 		// `$text` comes from a `RichText`, so it is already markup.
-		$label = wp_kses_post( $text );
+		$label = '<span class="wp-block-visual-portfolio-item-read-more__label">' . wp_kses_post( $text ) . '</span>';
 
 		if ( ! empty( $attributes['showArrow'] ) ) {
 			// Decorative - the link text already carries the meaning. Picking the
@@ -140,8 +140,7 @@ class Visual_Portfolio_Block_Item_Read_More {
 			$label .= ' <span aria-hidden="true">' . ( is_rtl() ? '&larr;' : '&rarr;' ) . '</span>';
 		}
 
-		$label = '<span class="vp-block-loop-label">' . $label . '</span>';
-		$link  = $this->get_click_wrapper( $label, $attributes, $block->context );
+		$link = $this->get_click_wrapper( $label, $attributes, $block->context );
 
 		if ( '' === $link ) {
 			return '';

@@ -147,14 +147,12 @@ class Visual_Portfolio_Block_Loop_Filter_Item {
 			'class' => 'vp-block-loop-filter-item' . ( $is_active ? ' is-active' : '' ),
 		);
 
-		$output_text = wp_kses_post( $text );
+		$output_text = '<span class="vp-block-loop-label">' . wp_kses_post( $text ) . '</span>';
 
 		// Build the count display.
 		if ( $show_count && ! $is_all && $count > 0 ) {
 			$output_text .= '<span class="vp-block-loop-filter-count">' . esc_html( number_format_i18n( $count ) ) . '</span>';
 		}
-
-		$output_text = '<span class="vp-block-loop-label">' . $output_text . '</span>';
 
 		// The active item is not a link, so an `aria-label` on it would be
 		// ignored - `aria-current` carries the state instead.
