@@ -337,7 +337,7 @@ class Test_Visual_Portfolio_Dashboard extends WP_UnitTestCase {
 
 		$label = $method->invoke( $dashboard, $post );
 
-		$this->assertSame( wp_date( __( 'M jS', 'visual-portfolio' ), get_post_time( 'U', true, $post ) ), $label );
+		$this->assertSame( wp_date( __( 'M jS Y', 'visual-portfolio' ), get_post_time( 'U', true, $post ) ), $label );
 		$this->assertStringContainsString( '10', $label );
 	}
 }
