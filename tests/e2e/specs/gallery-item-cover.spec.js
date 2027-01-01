@@ -430,6 +430,55 @@ test.describe('Gallery Item Cover placement', () => {
 		}
 	});
 
+	test('a click on the pagination leaves the first cover closed, a key press opens it', async ({
+		page,
+		requestUtils,
+	}) => {
+		const items = ['First', 'Second'].map((title) => ({
+			...images[0],
+			title,
+		}));
+		const created = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Cover - paging',
+				status: 'publish',
+				content: getMarkup(items, {
+					effect: 'fade',
+					clickAction: 'popup_gallery',
+					hoverDimRatio: 60,
+					customHoverOverlayColor: '#000000',
+				})
+					.replace('"perPage":2', '"perPage":1')
+					.replace(
+						'<!-- /wp:visual-portfolio/item-template -->',
+						'$&<!-- wp:visual-portfolio/loop-pagination --><!-- wp:visual-portfolio/loop-pagination-next /--><!-- /wp:visual-portfolio/loop-pagination -->'
+					),
+			},
+		});
+
+		pageIds.push(created.id);
+
+		const cover = page.locator(COVER);
+		const next = page.locator('.vp-block-loop-pagination-next');
+
+		for (const [activate, opacity] of [
+			[() => next.click(), '0'],
+			[() => next.press('Enter'), '0.6'],
+		]) {
+			await page.goto(created.link, { waitUntil: 'load' });
+			await activate();
+			await expect(cover).toContainText('Second');
+			await expect(cover.locator('a').first()).toBeFocused();
+			await page.mouse.move(0, 0);
+			await expect(cover.locator(HOVER_OVERLAY)).toHaveCSS(
+				'opacity',
+				opacity
+			);
+		}
+	});
+
 	test('in a tall tile, the cover fills the tile on the page and in the editor', async ({
 		admin,
 		editor,

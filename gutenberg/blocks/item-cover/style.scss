@@ -41,12 +41,13 @@
 
 // Every state that counts as hovered.
 //
-// `:hover` is never written without `:focus-within` beside it - the content of a
-// hover cover cannot be reached with a keyboard otherwise. Going through one
-// mixin is what keeps that true: there is no way to add a hover state here and
-// forget the keyboard one. The two editor classes join them so the item being
-// edited shows what it holds. Core gives 7.1 a way to style a hover state, not
-// a way to make one reachable, so this stays ours.
+// `:hover` is never written without the keyboard focus beside it - the content of
+// a hover cover cannot be reached with a keyboard otherwise. A focus that a click
+// left behind does not count, or the cover would stay open once the pointer is
+// gone. Going through one mixin is what keeps that true: there is no way to add a
+// hover state here and forget the keyboard one. The two editor classes join them
+// so the item being edited shows what it holds. Core gives 7.1 a way to style a
+// hover state, not a way to make one reachable, so this stays ours.
 //
 // The states live inside `:where()`, which weighs nothing: interactive-state
 // styling generates rules of the form `.wp-block-…:hover { … }`, and ours must
@@ -54,7 +55,7 @@
 // specific as the class it hangs off, and a hover style a user wrote wins over
 // a hover style we assumed.
 @mixin hovered {
-	&:where(:hover, :focus-within, .is-selected, .has-child-selected) {
+	&:where(:hover, :has(:focus-visible), .is-selected, .has-child-selected) {
 		@content;
 	}
 
