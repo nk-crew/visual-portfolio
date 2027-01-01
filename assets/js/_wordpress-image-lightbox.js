@@ -58,7 +58,10 @@ function getFileSize(link, image) {
 	return width
 		? {
 				width,
-				height: Math.round((width * naturalHeight) / naturalWidth),
+				height: Math.max(
+					1,
+					Math.round((width * naturalHeight) / naturalWidth)
+				),
 			}
 		: {};
 }
