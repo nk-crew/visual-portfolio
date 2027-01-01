@@ -9,7 +9,7 @@
 .vp-block-loop-pagination-next,
 .vp-block-loop-pagination-previous {
 	display: inline-flex;
-	align-items: baseline;
+	align-items: center;
 }
 
 // Sized and laid out as text, so CSS that replaces the arrow through the font
@@ -163,9 +163,10 @@
 		}
 
 		.is-active {
-			// The smallest size counts the padding, so the pill is as tall as the
-			// buttons beside it at any font size.
+			// As tall as the buttons beside it at any font size. The smallest
+			// height is for the links, which have to be easy to press.
 			box-sizing: border-box;
+			min-block-size: 0;
 			border-radius: 9999px;
 			padding: 0.3em 0.8em;
 			background-color: color-mix(in srgb, currentColor 7%, transparent);
