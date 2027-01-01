@@ -136,7 +136,7 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 
 		$this->last_html = $html;
 
-		preg_match_all( '/<(a|span)[^>]*class="[^"]*vp-block-loop-filter-item[^"]*"[^>]*>(.*?)<\/\1>/s', $html, $matches );
+		preg_match_all( '/<(a|span)[^>]*class="[^"]*vp-block-loop-filter-item[^"]*"[^>]*><span class="vp-block-loop-label">(.*?)<\/span><\/\1>/s', $html, $matches );
 
 		return array_map(
 			static function ( $inner ) {
@@ -268,7 +268,7 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 		remove_filter( 'wpml_object_id', $translate, 10 );
 
 		$this->assertSame( array( 'All', 'Beta (2)', 'Translated alpha (2)', 'Gamma (1)' ), $items );
-		$this->assertMatchesRegularExpression( '/<a [^>]*href="[^"]*category%3Aalpha[^"]*"[^>]*>\s*Translated alpha/', $this->last_html );
+		$this->assertMatchesRegularExpression( '/<a [^>]*href="[^"]*category%3Aalpha[^"]*"[^>]*><span class="vp-block-loop-label">\s*Translated alpha/', $this->last_html );
 	}
 
 	/**
@@ -953,7 +953,7 @@ class ClassLoopFilterTerms extends WP_UnitTestCase {
 			$counts[ $place ] = substr_count( apply_filters( 'the_content', $blocks ), $expected ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
 		}
 
-		$this->assertStringContainsString( '>My  trips</a>', apply_filters( 'the_content', $saved( 'My [vpf_year] trips' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
+		$this->assertStringContainsString( '>My  trips</span></a>', apply_filters( 'the_content', $saved( 'My [vpf_year] trips' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's content filter.
 
 		remove_shortcode( 'vpf_year' );
 
