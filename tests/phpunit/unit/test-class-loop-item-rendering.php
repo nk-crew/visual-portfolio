@@ -251,6 +251,21 @@ class ClassLoopItemRendering extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The picker of 4.1.0 stored the slug of a palette group as the gradient of a cover
+	 * that was given a color. The color is painted.
+	 *
+	 * @return void
+	 */
+	public function test_cover_paints_its_color_over_a_gradient_slug_stored_by_mistake() {
+		$output = $this->render_loop(
+			'<!-- wp:visual-portfolio/item-cover {"hoverDimRatio":100,"customHoverOverlayColor":"#ff0000","hoverGradient":"theme"} /-->'
+		);
+
+		$this->assertStringContainsString( 'background-color:#ff0000', $output );
+		$this->assertStringNotContainsString( 'has-theme-gradient-background', $output );
+	}
+
+	/**
 	 * A cover effect this install does not have, a Pro one saved before Pro was
 	 * turned off, is kept in the block and drawn as a fade.
 	 *

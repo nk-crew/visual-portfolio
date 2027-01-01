@@ -370,7 +370,6 @@ export default function ItemImageEdit({
 										attributes,
 										names: OVERLAY_ATTRIBUTES,
 										setAttributes,
-										colorGradientSettings,
 									}),
 								]}
 								panelId={clientId}
