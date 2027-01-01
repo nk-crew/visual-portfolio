@@ -215,8 +215,8 @@ importers:
         specifier: ^0.0.11
         version: 0.0.11(react@19.3.1)
       '@reuse-sh/lightbox':
-        specifier: 0.4.16
-        version: 0.4.16(react@19.3.1)
+        specifier: 0.5.0
+        version: 0.5.0(react@19.3.1)
       '@wordpress/base-styles':
         specifier: ^15.3.1
         version: 15.3.1
@@ -2219,8 +2219,8 @@ packages:
       react:
         optional: true
 
-  '@reuse-sh/lightbox@0.4.16':
-    resolution: {integrity: sha512-fLbJhUDE2pgG3FBBYs9sXyqn3YiED2Kx8bYRn8thqW9jkQSG0ptzEUFcwqetFPYTUcqso5MK1ZH0QRyIVIN1jA==}
+  '@reuse-sh/lightbox@0.5.0':
+    resolution: {integrity: sha512-sqjV/H0Bs89XAc3sR9VsclJjWBYqDXcdMC6IlIWXE156zaIgZ4VFrTFK1YNiVeF2K1Fwa6gbGpizFUVHdcFChQ==}
     peerDependencies:
       react: '>=19'
     peerDependenciesMeta:
@@ -10328,7 +10328,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@reuse-sh/lightbox@0.4.16(react@19.3.1)':
+  '@reuse-sh/lightbox@0.5.0(react@19.3.1)':
     dependencies:
       '@reuse-sh/carousel': 0.2.6(react@19.3.1)
     optionalDependencies:
