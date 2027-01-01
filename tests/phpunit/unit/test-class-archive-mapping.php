@@ -166,6 +166,49 @@ class Test_Visual_Portfolio_Archive_Mapping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving the settings again keeps the archive page marked when the cache already holds the mark.
+	 *
+	 * @return void
+	 */
+	public function test_archive_page_stays_marked_after_another_save() {
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		Visual_Portfolio_Archive_Mapping::save_archive_page_option( $page );
+		$this->assertSame( 'portfolio', get_post_meta( $page, '_vp_post_type_mapped', true ) );
+
+		Visual_Portfolio_Archive_Mapping::save_archive_page_option( $page );
+		wp_cache_flush();
+
+		$this->assertSame( 'portfolio', get_post_meta( $page, '_vp_post_type_mapped', true ) );
+	}
+
+	/**
+	 * A site that lost the mark in 4.1.0, while its cache still holds it, gets it back with
+	 * a save, and the page it replaces is not left marked.
+	 *
+	 * @return void
+	 */
+	public function test_archive_page_mark_recovers_from_a_stale_cache() {
+		global $wpdb;
+
+		$old = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$new = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		foreach ( array( $old, $new ) as $page ) {
+			update_post_meta( $page, '_vp_post_type_mapped', 'portfolio' );
+			get_post_meta( $page, '_vp_post_type_mapped', true );
+		}
+		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_vp_post_type_mapped' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		update_option( 'vp_general', array( 'portfolio_archive_page' => $old ) );
+
+		Visual_Portfolio_Archive_Mapping::save_archive_page_option( $new );
+		$this->assertSame( '', get_post_meta( $old, '_vp_post_type_mapped', true ) );
+
+		wp_cache_flush();
+		$this->assertSame( 'portfolio', get_post_meta( $new, '_vp_post_type_mapped', true ) );
+	}
+
+	/**
 	 * After the portfolio address changes, an old project link leads to the project,
 	 * not to an attachment of the same name.
 	 *
