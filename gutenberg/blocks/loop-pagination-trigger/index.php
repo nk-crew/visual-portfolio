@@ -75,7 +75,7 @@ class Visual_Portfolio_Block_Loop_Pagination_Trigger {
 		$next_link = Visual_Portfolio_Block_Loop::get_page_url( $current_page + 1, $block->context );
 
 		return sprintf(
-			'<a href="%1$s" %2$s><span>%3$s</span><span class="vp-block-loop-pagination-trigger-loading"><span class="vp-spinner"></span><span class="vp-screen-reader-text">%4$s</span></span></a>',
+			'<a href="%1$s" %2$s><span class="vp-block-loop-label">%3$s</span><span class="vp-block-loop-pagination-trigger-loading"><span class="vp-spinner"></span><span class="vp-screen-reader-text">%4$s</span></span></a>',
 			$next_link,
 			get_block_wrapper_attributes( $wrapper_args ),
 			wp_kses_post( $label ),

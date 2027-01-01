@@ -1,3 +1,5 @@
+@use "../loop/centered-label" as *;
+
 // The controls of a carousel gallery. One stylesheet for the four blocks: they
 // are one control surface split into blocks so that a gallery can put its
 // arrows and its indicator wherever they belong, and a visitor should not be
@@ -406,6 +408,10 @@
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
+
+	> span {
+		@include centered-label;
+	}
 }
 
 .vp-block-loop-carousel-counter-separator {

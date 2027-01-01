@@ -30,6 +30,10 @@ export default function ItemReadMoreEdit({
 	const blockProps = useBlockProps();
 	const blockEditingMode = useBlockEditingMode();
 
+	// A link that leads nowhere is not a link, and the front end renders the
+	// same tag.
+	const Label = 'none' === clickAction ? 'span' : 'a';
+
 	return (
 		<>
 			{blockEditingMode === 'default' && (
@@ -139,21 +143,30 @@ export default function ItemReadMoreEdit({
 				</InspectorControls>
 			)}
 			<div {...blockProps}>
-				<RichText
-					identifier="text"
-					// A link that leads nowhere is not a link, and the front end
-					// renders the same tag.
-					tagName={'none' === clickAction ? 'span' : 'a'}
-					aria-label={__('“Read more” link text', 'visual-portfolio')}
-					placeholder={__('Read more', 'visual-portfolio')}
-					value={text}
-					onChange={(newText) => setAttributes({ text: newText })}
-					allowedFormats={[]}
-					withoutInteractiveFormatting
-				/>
-				{showArrow && (
-					<span aria-hidden="true">{isRTL() ? ' ←' : ' →'}</span>
-				)}
+				<Label>
+					<span className="vp-block-loop-label">
+						<RichText
+							identifier="text"
+							tagName="span"
+							aria-label={__(
+								'“Read more” link text',
+								'visual-portfolio'
+							)}
+							placeholder={__('Read more', 'visual-portfolio')}
+							value={text}
+							onChange={(newText) =>
+								setAttributes({ text: newText })
+							}
+							allowedFormats={[]}
+							withoutInteractiveFormatting
+						/>
+						{showArrow && (
+							<span aria-hidden="true">
+								{isRTL() ? ' ←' : ' →'}
+							</span>
+						)}
+					</span>
+				</Label>
 			</div>
 		</>
 	);

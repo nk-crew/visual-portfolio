@@ -77,20 +77,20 @@ class Visual_Portfolio_Block_Loop_Pagination_Numbers {
 		// Iterate over pagination links.
 		foreach ( $pagination_links as $link ) {
 			if ( $link['is_dots'] ) {
-				$output .= '<span class="vp-block-loop-pagination-dots">...</span>';
+				$output .= '<span class="vp-block-loop-pagination-dots vp-block-loop-label">...</span>';
 			} else {
 				$url = $link['url'] ? esc_url( $link['url'] ) : '#';
 
 				if ( $link['active'] ) {
 					$output .= sprintf(
-						'<span aria-label="%1$s" aria-current="page" class="is-active">%2$s</span>',
+						'<span aria-label="%1$s" aria-current="page" class="is-active"><span class="vp-block-loop-label">%2$s</span></span>',
 						// translators: %s page number.
 						esc_attr( sprintf( __( 'Page %s', 'visual-portfolio' ), $link['label'] ) ),
 						esc_html( $link['label'] )
 					);
 				} else {
 					$output .= sprintf(
-						'<a aria-label="%1$s" href="%2$s" data-wp-interactive="%3$s" data-wp-on--click="actions.navigate">%4$s</a>',
+						'<a aria-label="%1$s" href="%2$s" data-wp-interactive="%3$s" data-wp-on--click="actions.navigate"><span class="vp-block-loop-label">%4$s</span></a>',
 						// translators: %s page number.
 						esc_attr( sprintf( __( 'Page %s', 'visual-portfolio' ), $link['label'] ) ),
 						$url,

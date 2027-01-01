@@ -154,6 +154,8 @@ class Visual_Portfolio_Block_Loop_Filter_Item {
 			$output_text .= '<span class="vp-block-loop-filter-count">' . esc_html( number_format_i18n( $count ) ) . '</span>';
 		}
 
+		$output_text = '<span class="vp-block-loop-label">' . $output_text . '</span>';
+
 		// The active item is not a link, so an `aria-label` on it would be
 		// ignored - `aria-current` carries the state instead.
 		if ( $is_active ) {

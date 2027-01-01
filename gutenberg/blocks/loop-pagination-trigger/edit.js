@@ -116,6 +116,7 @@ export default function Edit({ attributes, setAttributes }) {
 				<PlainText
 					__experimentalVersion={2}
 					tagName="span"
+					className="vp-block-loop-label"
 					aria-label={
 						isInfinite
 							? __('Infinite scroll trigger', 'visual-portfolio')

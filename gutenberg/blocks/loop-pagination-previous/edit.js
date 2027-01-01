@@ -25,15 +25,15 @@ export default function PaginationPreviousEdit({
 					aria-hidden
 				>
 					<svg
-						viewBox="0 0 12 20"
+						viewBox="0 0 7 12"
 						fill="none"
 						stroke="currentColor"
-						strokeWidth="2"
+						strokeWidth="1.75"
 						strokeLinecap="round"
 						strokeLinejoin="round"
 						focusable="false"
 					>
-						<path d="m10 2-8 8 8 8" />
+						<path d="m6 1-5 5 5 5" />
 					</svg>
 				</span>
 			)}
@@ -41,6 +41,7 @@ export default function PaginationPreviousEdit({
 				<PlainText
 					__experimentalVersion={2}
 					tagName="span"
+					className="vp-block-loop-label"
 					aria-label={__('Previous page link', 'visual-portfolio')}
 					placeholder={__('Previous', 'visual-portfolio')}
 					value={label}

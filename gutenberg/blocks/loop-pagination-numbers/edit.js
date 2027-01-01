@@ -18,7 +18,7 @@ const DEFAULT_MID_SIZE = 2;
 
 const createPaginationItem = (content, Tag = 'a', className = '') => (
 	<Tag key={content} className={className}>
-		{content}
+		<span className="vp-block-loop-label">{content}</span>
 	</Tag>
 );
 

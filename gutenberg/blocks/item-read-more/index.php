@@ -140,7 +140,8 @@ class Visual_Portfolio_Block_Item_Read_More {
 			$label .= ' <span aria-hidden="true">' . ( is_rtl() ? '&larr;' : '&rarr;' ) . '</span>';
 		}
 
-		$link = $this->get_click_wrapper( $label, $attributes, $block->context );
+		$label = '<span class="vp-block-loop-label">' . $label . '</span>';
+		$link  = $this->get_click_wrapper( $label, $attributes, $block->context );
 
 		if ( '' === $link ) {
 			return '';
