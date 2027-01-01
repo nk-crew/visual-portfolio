@@ -34,7 +34,17 @@ export default function PaginationNextEdit({
 					className="vp-block-loop-pagination-next-arrow"
 					aria-hidden
 				>
-					&rsaquo;
+					<svg
+						viewBox="0 0 12 20"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="2"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						focusable="false"
+					>
+						<path d="m2 2 8 8-8 8" />
+					</svg>
 				</span>
 			)}
 		</a>

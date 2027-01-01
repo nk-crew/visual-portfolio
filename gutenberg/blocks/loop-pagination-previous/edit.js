@@ -24,7 +24,17 @@ export default function PaginationPreviousEdit({
 					className="vp-block-loop-pagination-previous-arrow"
 					aria-hidden
 				>
-					&lsaquo;
+					<svg
+						viewBox="0 0 12 20"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="2"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						focusable="false"
+					>
+						<path d="m10 2-8 8 8 8" />
+					</svg>
 				</span>
 			)}
 			{showLabel && (

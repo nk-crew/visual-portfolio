@@ -74,7 +74,7 @@ class Visual_Portfolio_Block_Loop_Pagination_Previous {
 			$wrapper_attributes .= ' aria-label="' . $label_text . '"';
 		}
 		if ( $show_arrow ) {
-			$label = '<span class="vp-block-loop-pagination-previous-arrow" aria-hidden="true">&lsaquo;</span>' . $label;
+			$label = '<span class="vp-block-loop-pagination-previous-arrow" aria-hidden="true"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m10 2-8 8 8 8"/></svg></span>' . $label;
 		}
 
 		$prev_link = Visual_Portfolio_Block_Loop::get_page_url( $current_page - 1, $block->context );

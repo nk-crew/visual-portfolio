@@ -4,13 +4,23 @@
 }
 
 // Previous and next blocks.
-.vp-block-loop-pagination-next-arrow {
-	display: inline-block;
-	margin-left: 0.6ch;
+.vp-block-loop-pagination-next,
+.vp-block-loop-pagination-previous {
+	display: inline-flex;
+	gap: 0.6ch;
+	align-items: center;
 }
-.vp-block-loop-pagination-previous-arrow {
-	display: inline-block;
-	margin-right: 0.6ch;
+
+// Sized and laid out as text, so CSS that replaces the arrow through the font
+// size or the text indent of its box hides the drawing too.
+:is(.vp-block-loop-pagination-next-arrow, .vp-block-loop-pagination-previous-arrow) > svg {
+	width: 0.42em;
+	height: 0.7em;
+	vertical-align: middle;
+
+	&:dir(rtl) {
+		scale: -1 1;
+	}
 }
 
 // The trigger block, in both of its variations. It holds the label and the
