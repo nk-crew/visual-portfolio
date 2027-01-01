@@ -1133,7 +1133,7 @@ class Visual_Portfolio_Archive_Mapping {
 
 		if ( is_numeric( $post_id ) ) {
 
-			self::delete_post_type_mapped_meta();
+			self::delete_post_type_mapped_meta( array( $post_id, Settings::get_option( 'portfolio_archive_page', 'vp_general' ) ) );
 
 			visual_portfolio()->defer_flush_rewrite_rules();
 
@@ -1172,7 +1172,7 @@ class Visual_Portfolio_Archive_Mapping {
 		if ( ! empty( $this->archive_page ) && (int) $post_ID === (int) $this->archive_page ) {
 			Settings::update_option( 'portfolio_archive_page', 'vp_general', '' );
 
-			self::delete_post_type_mapped_meta();
+			self::delete_post_type_mapped_meta( array( $post_ID ) );
 		}
 	}
 
@@ -1217,7 +1217,7 @@ class Visual_Portfolio_Archive_Mapping {
 				$old_page !== $value['portfolio_archive_page'] &&
 				is_numeric( $old_page )
 			) {
-				self::delete_post_type_mapped_meta();
+				self::delete_post_type_mapped_meta( array( $old_page ) );
 
 				visual_portfolio()->defer_flush_rewrite_rules();
 			}
@@ -1227,15 +1227,18 @@ class Visual_Portfolio_Archive_Mapping {
 	/**
 	 * Remove mapped post meta from all pages.
 	 *
+	 * @param array $page_ids - Pages whose cached mark may have outlived its row.
 	 * @return void
 	 */
-	private static function delete_post_type_mapped_meta() {
-		global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->query(
-			"DELETE FROM $wpdb->postmeta
-            WHERE meta_key = '_vp_post_type_mapped'"
-		);
+	private static function delete_post_type_mapped_meta( $page_ids ) {
+		delete_post_meta_by_key( '_vp_post_type_mapped' );
+
+		// Up to 4.1.0 the mark was deleted past the object cache. A cache that
+		// still holds it would keep an old page marked, and adding the mark
+		// again would write nothing.
+		foreach ( $page_ids as $page_id ) {
+			wp_cache_delete( (int) $page_id, 'post_meta' );
+		}
 	}
 
 	/**
