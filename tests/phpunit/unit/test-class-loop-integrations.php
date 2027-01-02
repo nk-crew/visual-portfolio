@@ -226,8 +226,36 @@ class ClassLoopIntegrations extends WP_UnitTestCase {
 			$this->assertSame( $expected, $taken( 7, '' ) );
 			$this->assertSame( $expected, $taken( 3, $nested ) );
 			$this->assertSame( $expected, $taken( 1, $nested . $nested ) );
+
+			// An extension can render a gallery without the filters of core.
+			register_block_type(
+				'vpf-test/direct',
+				array(
+					'render_callback' => static function () use ( $nested ) {
+						return ( new WP_Block( parse_blocks( $nested )[0] ) )->render();
+					},
+				)
+			);
+
+			$this->assertSame( $expected, $taken( 3, '<!-- wp:vpf-test/direct /--><!-- wp:vpf-test/ids /-->' ) );
+
+			// The gallery around it has no id, so only the inner one is a region.
+			$after = function ( $count ) use ( &$inner, $nested ) {
+				$inner  = $count;
+				$before = (int) wp_unique_id();
+
+				do_blocks( '<!-- wp:visual-portfolio/loop --><div class="vp-block-loop">' . $nested . '</div><!-- /wp:visual-portfolio/loop -->' );
+
+				return (int) wp_unique_id() - $before;
+			};
+
+			$this->assertSame( $after( 0 ), $after( 5 ) );
 		} finally {
 			unregister_block_type( 'vpf-test/ids' );
+
+			if ( WP_Block_Type_Registry::get_instance()->is_registered( 'vpf-test/direct' ) ) {
+				unregister_block_type( 'vpf-test/direct' );
+			}
 		}
 	}
 }

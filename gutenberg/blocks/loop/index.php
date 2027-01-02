@@ -43,14 +43,7 @@ class Visual_Portfolio_Block_Loop {
 	const ID_ROOM = 1000;
 
 	/**
-	 * Loops being rendered now, one inside another.
-	 *
-	 * @var int
-	 */
-	private $depth = 0;
-
-	/**
-	 * Number the blocks after the outermost loop start from.
+	 * Number the blocks after the loop being rendered start from, 0 outside of one.
 	 *
 	 * @var int
 	 */
@@ -67,8 +60,9 @@ class Visual_Portfolio_Block_Loop {
 
 		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'hide_unrelated' ), 9, 2 );
 
-		add_filter( 'render_block_data', array( $this, 'reserve_ids' ) );
-		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'take_reserved_ids' ), PHP_INT_MAX );
+		// Last, since another filter can replace the block.
+		add_filter( 'render_block_data', array( $this, 'reserve_ids' ), PHP_INT_MAX );
+		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'take_reserved_ids' ), PHP_INT_MAX, 2 );
 
 		// front-end behaviour, see `gutenberg/blocks/loop/view.js`.
 		add_filter( 'render_block_visual-portfolio/loop', array( $this, 'add_directives' ), 10, 2 );
@@ -141,13 +135,17 @@ class Visual_Portfolio_Block_Loop {
 	 * styles of the new page, while those blocks keep the classes of the old one
 	 * and lose their look. A loop that always takes the same room keeps them.
 	 *
+	 * Only a loop with an id is a region of the router. One inside another counts
+	 * toward the outer one.
+	 *
 	 * @param array $block - parsed block.
 	 *
 	 * @return array
 	 */
 	public function reserve_ids( $block ) {
-		if ( 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && 1 === ++$this->depth ) {
-			$this->next_id = (int) wp_unique_id() + self::ID_ROOM;
+		if ( ! $this->next_id && 'visual-portfolio/loop' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs']['block_id'] ) ) {
+			$this->next_id      = (int) wp_unique_id() + self::ID_ROOM;
+			$block['vpfNextId'] = $this->next_id;
 		}
 
 		return $block;
@@ -157,14 +155,17 @@ class Visual_Portfolio_Block_Loop {
 	 * Use up the ids a loop left, see `reserve_ids()`.
 	 *
 	 * @param string $block_content - rendered block.
+	 * @param array  $block - parsed block.
 	 *
 	 * @return string
 	 */
-	public function take_reserved_ids( $block_content ) {
-		if ( $this->depth && 0 === --$this->depth ) {
-			while ( (int) wp_unique_id() < $this->next_id ) {
+	public function take_reserved_ids( $block_content, $block ) {
+		if ( isset( $block['vpfNextId'] ) ) {
+			while ( (int) wp_unique_id() < $block['vpfNextId'] ) {
 				continue;
 			}
+
+			$this->next_id = 0;
 		}
 
 		return $block_content;
