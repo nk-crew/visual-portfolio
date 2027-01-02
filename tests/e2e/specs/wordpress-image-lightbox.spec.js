@@ -186,4 +186,148 @@ test.describe('Lightbox for WordPress images', () => {
 			await expect(lightbox).toBeHidden();
 		});
 	}
+
+	test('opens a file smaller than the screen at its own size', async ({
+		page,
+		requestUtils,
+	}) => {
+		wpEval(`
+			$options = (array) get_option( 'vp_popup_gallery', array() );
+			unset( $options['vendor'] );
+			$options['enable_on_wordpress_images'] = 'on';
+			update_option( 'vp_popup_gallery', $options );
+		`);
+		const image = await requestUtils.uploadMedia(
+			getFixturePath('image-600x600.png')
+		);
+		images.push(image);
+		const { id, link } = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Small linked image',
+				status: 'publish',
+				content: imageBlock(image, '').replace(
+					/src="[^"]+"/,
+					`src="${image.media_details.sizes.medium.source_url}"`
+				),
+			},
+		});
+
+		// The file arrives once the photo has landed.
+		await page.route(image.source_url, async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			await route.continue();
+		});
+		await page.setViewportSize({ width: 1600, height: 1000 });
+		await page.goto(link);
+		await page.evaluate(() => {
+			window.widest = 0;
+			const measure = () => {
+				const photo = document.querySelector(
+					'.vp-loop-lightbox .re-lightbox-image'
+				);
+				window.widest = Math.max(
+					window.widest,
+					photo?.getBoundingClientRect().width ?? 0
+				);
+				window.requestAnimationFrame(measure);
+			};
+			measure();
+		});
+		await page.locator('.wp-block-image > a').click();
+		await expect(
+			page.locator(`${VIEWER} .re-lightbox-image`)
+		).toHaveAttribute('src', image.source_url);
+
+		expect(Math.round(await page.evaluate(() => window.widest))).toBe(600);
+
+		await requestUtils.rest({
+			path: `/wp/v2/pages/${id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	});
+
+	test('opens a file at its own proportions when the page shows others', async ({
+		page,
+		requestUtils,
+	}) => {
+		wpEval(`
+			$options = (array) get_option( 'vp_popup_gallery', array() );
+			unset( $options['vendor'] );
+			$options['enable_on_wordpress_images'] = 'on';
+			update_option( 'vp_popup_gallery', $options );
+		`);
+		const { id, link } = await requestUtils.rest({
+			path: '/wp/v2/pages',
+			method: 'POST',
+			data: {
+				title: 'Other proportions',
+				status: 'publish',
+				content: imageBlock(images[0], ''),
+			},
+		});
+		const files = {
+			'full.jpg': 'width="1200" height="800"',
+			'thumb.jpg': 'width="300" height="200"',
+			'crop.jpg': 'width="300" height="300"',
+			'graphic.svg': 'viewBox="0 0 1200 800"',
+		};
+
+		await page.route(/\/vpf-sizes\//, (route) =>
+			route.fulfill({
+				contentType: 'image/svg+xml',
+				body: `<svg xmlns="http://www.w3.org/2000/svg" ${files[route.request().url().split('/').pop()]}><rect width="100%" height="100%"/></svg>`,
+			})
+		);
+		await page.setViewportSize({ width: 1600, height: 1000 });
+
+		const placeholder =
+			'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+		for (const [file, markup] of [
+			[
+				'full.jpg',
+				'<picture><source srcset="/vpf-sizes/thumb.jpg 200w, /vpf-sizes/full.jpg 1200w" sizes="300px"><img src="/vpf-sizes/thumb.jpg"></picture>',
+			],
+			[
+				'full.jpg',
+				'<picture><source srcset="/vpf-sizes/crop.jpg"><img src="/vpf-sizes/thumb.jpg" srcset="/vpf-sizes/thumb.jpg 300w, /vpf-sizes/full.jpg 1200w"></picture>',
+			],
+			[
+				'full.jpg',
+				`<img src="${placeholder}" data-srcset="/vpf-sizes/thumb.jpg 300w, /vpf-sizes/full.jpg 1200w" width="300" height="200">`,
+			],
+			[
+				'graphic.svg',
+				'<img src="/vpf-sizes/graphic.svg" style="width:300px">',
+			],
+		]) {
+			await page.goto(link);
+			await page.locator('.wp-block-image > a').evaluate(
+				async (element, [href, html]) => {
+					element.href = href;
+					element.innerHTML = html;
+					await element.querySelector('img').decode();
+				},
+				[`/vpf-sizes/${file}`, markup]
+			);
+			await page.locator('.wp-block-image > a').click();
+			await expect
+				.poll(async () => {
+					const box = await page
+						.locator(`${VIEWER} .re-lightbox-image`)
+						.boundingBox();
+					return [Math.round(box.width), Math.round(box.height)];
+				}, markup)
+				.toEqual([1200, 800]);
+		}
+
+		await requestUtils.rest({
+			path: `/wp/v2/pages/${id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	});
 });
