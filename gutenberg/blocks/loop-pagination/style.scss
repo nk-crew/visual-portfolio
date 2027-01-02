@@ -1,20 +1,50 @@
+@use "../loop/centered-label" as *;
+
 // Pagination block.
 .vp-block-loop-pagination {
 	font-weight: 500;
 }
 
 // Previous and next blocks.
-.vp-block-loop-pagination-next-arrow {
-	display: inline-block;
-	margin-left: 0.6ch;
+.vp-block-loop-pagination-next,
+.vp-block-loop-pagination-previous {
+	display: inline-flex;
+	align-items: center;
 }
-.vp-block-loop-pagination-previous-arrow {
-	display: inline-block;
-	margin-right: 0.6ch;
+
+// Sized and laid out as text, so CSS that replaces the arrow through the font
+// size or the text indent of its box hides the drawing too.
+:is(.vp-block-loop-pagination-next-arrow, .vp-block-loop-pagination-previous-arrow) {
+	@include centered-label;
+
+	> svg {
+		width: 0.36em;
+		height: 0.62em;
+		// Its middle a touch below the middle of the capitals, since the rest of
+		// the word is small letters.
+		vertical-align: calc(1cap / 2 - 0.33em);
+
+		&:dir(rtl) {
+			scale: -1 1;
+		}
+	}
+}
+
+// As weak as one class, so the margin a site sets on an arrow wins.
+:where(.vp-block-loop-label) + .vp-block-loop-pagination-next-arrow {
+	margin-inline-start: 0.45em;
+}
+
+.vp-block-loop-pagination-previous-arrow:where(:has(+ .vp-block-loop-label)) {
+	margin-inline-end: 0.45em;
 }
 
 // The trigger block, in both of its variations. It holds the label and the
 // loading indicator, and shows exactly one of them.
+.vp-block-loop-pagination-trigger > .vp-block-loop-label {
+	display: block;
+}
+
 .vp-block-loop-pagination-trigger-loading {
 	display: none;
 }
@@ -138,6 +168,10 @@
 		}
 
 		.is-active {
+			// As tall as the buttons beside it at any font size. The smallest
+			// height is for the links, which have to be easy to press.
+			box-sizing: border-box;
+			min-block-size: 0;
 			border-radius: 9999px;
 			padding: 0.3em 0.8em;
 			background-color: color-mix(in srgb, currentColor 7%, transparent);

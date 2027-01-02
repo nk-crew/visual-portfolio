@@ -1,4 +1,10 @@
 @use "./image-loading";
+@use "./centered-label" as *;
+
+// The text of a filter item, a page link or a Load More.
+.vp-block-loop-label {
+	@include centered-label;
+}
 
 :where(.vp-block-loop, .vp-block-loop > .block-editor-block-list__layout) > * + :is(.vp-block-loop-filter, .vp-block-loop-search, .vp-block-loop-sort, .vp-block-loop-pagination, .wp-block-visual-portfolio-item-template__carousel-frame) {
 	margin-block-start: var(--wp--style--block-gap, var(--wp--preset--spacing--40, 1.25em));

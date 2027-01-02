@@ -1,3 +1,5 @@
+@use "../loop/centered-label" as *;
+
 // Filter by category block.
 .vp-block-loop-filter {
 	font-weight: 500;
@@ -35,10 +37,21 @@
 	}
 }
 
+// The name and the count stand in the button one by one, as they always did, so the
+// CSS a site has for either of them works.
+:where(.vp-block-loop-filter-item) {
+	display: inline-flex;
+	align-items: last baseline;
+}
+
+:where(.vp-block-loop-label + .vp-block-loop-filter-count) {
+	@include beside-centered-label;
+}
+
 // Count.
 .vp-block-loop-filter-count {
 	display: inline-block;
-	margin-left: 0.6ch;
+	margin-inline-start: 0.6ch;
 
 	&::before {
 		content: "(";

@@ -147,7 +147,7 @@ class Visual_Portfolio_Block_Loop_Filter_Item {
 			'class' => 'vp-block-loop-filter-item' . ( $is_active ? ' is-active' : '' ),
 		);
 
-		$output_text = wp_kses_post( $text );
+		$output_text = '<span class="vp-block-loop-label">' . wp_kses_post( $text ) . '</span>';
 
 		// Build the count display.
 		if ( $show_count && ! $is_all && $count > 0 ) {

@@ -23,6 +23,7 @@ export default function PaginationNextEdit({
 				<PlainText
 					__experimentalVersion={2}
 					tagName="span"
+					className="vp-block-loop-label"
 					aria-label={__('Next page link', 'visual-portfolio')}
 					placeholder={__('Next', 'visual-portfolio')}
 					value={label}
@@ -34,7 +35,17 @@ export default function PaginationNextEdit({
 					className="vp-block-loop-pagination-next-arrow"
 					aria-hidden
 				>
-					&rsaquo;
+					<svg
+						viewBox="0 0 7 12"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.75"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						focusable="false"
+					>
+						<path d="m1 1 5 5-5 5" />
+					</svg>
 				</span>
 			)}
 		</a>

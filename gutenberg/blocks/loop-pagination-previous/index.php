@@ -67,14 +67,14 @@ class Visual_Portfolio_Block_Loop_Pagination_Previous {
 		$show_label         = $block->context['vp/showLabel'] ?? true;
 		$default_label      = esc_html__( 'Previous', 'visual-portfolio' );
 		$label_text         = isset( $attributes['label'] ) && ! empty( $attributes['label'] ) ? esc_html( $attributes['label'] ) : $default_label;
-		$label              = $show_label ? $label_text : '';
+		$label              = $show_label ? '<span class="vp-block-loop-label">' . $label_text . '</span>' : '';
 		$show_arrow         = $block->context['vp/showArrow'] ?? true;
 
 		if ( ! $label ) {
 			$wrapper_attributes .= ' aria-label="' . $label_text . '"';
 		}
 		if ( $show_arrow ) {
-			$label = '<span class="vp-block-loop-pagination-previous-arrow" aria-hidden="true">&lsaquo;</span>' . $label;
+			$label = '<span class="vp-block-loop-pagination-previous-arrow" aria-hidden="true"><svg viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 1-5 5 5 5"/></svg></span>' . $label;
 		}
 
 		$prev_link = Visual_Portfolio_Block_Loop::get_page_url( $current_page - 1, $block->context );

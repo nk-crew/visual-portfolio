@@ -1,3 +1,5 @@
+@use "../loop/centered-label" as *;
+
 // Item read more block.
 .wp-block-visual-portfolio-item-read-more {
 	// This block has customizable padding, border-box makes that more predictable.
@@ -17,6 +19,20 @@
 		padding: 0.4em 1em;
 		border-radius: 9999px;
 		text-decoration: none;
+	}
+
+	&:is(.is-style-fill, .is-style-outline) > :first-child {
+		display: inline-flex;
+		align-items: last baseline;
+		column-gap: 0.25em;
+	}
+
+	&:is(.is-style-fill, .is-style-outline) &__label {
+		@include centered-label;
+
+		+ [aria-hidden] {
+			@include beside-centered-label;
+		}
 	}
 
 	&.is-style-fill > :first-child {

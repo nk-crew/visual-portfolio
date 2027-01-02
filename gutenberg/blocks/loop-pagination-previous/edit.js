@@ -24,13 +24,24 @@ export default function PaginationPreviousEdit({
 					className="vp-block-loop-pagination-previous-arrow"
 					aria-hidden
 				>
-					&lsaquo;
+					<svg
+						viewBox="0 0 7 12"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.75"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						focusable="false"
+					>
+						<path d="m6 1-5 5 5 5" />
+					</svg>
 				</span>
 			)}
 			{showLabel && (
 				<PlainText
 					__experimentalVersion={2}
 					tagName="span"
+					className="vp-block-loop-label"
 					aria-label={__('Previous page link', 'visual-portfolio')}
 					placeholder={__('Previous', 'visual-portfolio')}
 					value={label}

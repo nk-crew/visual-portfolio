@@ -71,6 +71,7 @@ export default function BlockEdit({ attributes, setAttributes, context }) {
 			>
 				<RichText
 					tagName="span"
+					className="vp-block-loop-label"
 					value={text}
 					onChange={(newText) => setAttributes({ text: newText })}
 					placeholder={__('Add category text…', 'visual-portfolio')}

@@ -1,0 +1,22 @@
+// Text centered in its button by its capital letters.
+//
+// A line centers the box of the font, and most fonts draw their letters above or
+// below the middle of it. The line is cut to the capitals and the space it lost
+// is given back in equal parts, so the button keeps its size. It sits on a box
+// inside the button, where no padding of the button, set by a user or a theme,
+// gets in the way. A browser without `text-box` shows the line as the font has it.
+@mixin centered-label {
+	@supports (text-box: trim-both cap alphabetic) {
+		display: inline-block;
+		margin-block: calc((1lh - 1cap) / 2);
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+// Text on the line of a centered label, such as a count. It keeps the line the font
+// has, a little shorter so that it does not make the button taller.
+@mixin beside-centered-label {
+	@supports (text-box: trim-both cap alphabetic) {
+		margin-block: -0.1lh;
+	}
+}
