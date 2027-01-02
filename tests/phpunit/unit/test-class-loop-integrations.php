@@ -185,4 +185,77 @@ class ClassLoopIntegrations extends WP_UnitTestCase {
 			$this->assertSame( visual_portfolio()->plugin_path . 'languages', $script->translations_path, $handle );
 		}
 	}
+
+	/**
+	 * A filter, a page or a gallery inside an item changes how many ids the
+	 * blocks in a gallery take. WordPress numbers the classes of section styles
+	 * from the same counter, and the router drops the styles of numbers the next
+	 * page does not have, so the blocks after the gallery keep their numbers.
+	 *
+	 * @return void
+	 */
+	public function test_ids_after_a_loop_do_not_depend_on_what_the_loop_holds() {
+		$inner = 0;
+
+		register_block_type(
+			'vpf-test/ids',
+			array(
+				'render_callback' => static function () use ( &$inner ) {
+					for ( $i = 0; $i < $inner; $i++ ) {
+						wp_unique_id();
+					}
+
+					return '<p>ids</p>';
+				},
+			)
+		);
+
+		$nested = '<!-- wp:visual-portfolio/loop {"block_id":"in"} --><div class="vp-block-loop"><!-- wp:vpf-test/ids /--></div><!-- /wp:visual-portfolio/loop -->';
+		$taken  = function ( $count, $content ) use ( &$inner ) {
+			$inner  = $count;
+			$before = (int) wp_unique_id();
+
+			do_blocks( '<!-- wp:visual-portfolio/loop {"block_id":"out"} --><div class="vp-block-loop"><!-- wp:vpf-test/ids /-->' . $content . '</div><!-- /wp:visual-portfolio/loop -->' );
+
+			return (int) wp_unique_id() - $before;
+		};
+
+		try {
+			$expected = $taken( 0, '' );
+
+			$this->assertSame( $expected, $taken( 7, '' ) );
+			$this->assertSame( $expected, $taken( 3, $nested ) );
+			$this->assertSame( $expected, $taken( 1, $nested . $nested ) );
+
+			// An extension can render a gallery without the filters of core.
+			register_block_type(
+				'vpf-test/direct',
+				array(
+					'render_callback' => static function () use ( $nested ) {
+						return ( new WP_Block( parse_blocks( $nested )[0] ) )->render();
+					},
+				)
+			);
+
+			$this->assertSame( $expected, $taken( 3, '<!-- wp:vpf-test/direct /--><!-- wp:vpf-test/ids /-->' ) );
+
+			// The gallery around it has no id, so only the inner one is a region.
+			$after = function ( $count ) use ( &$inner, $nested ) {
+				$inner  = $count;
+				$before = (int) wp_unique_id();
+
+				do_blocks( '<!-- wp:visual-portfolio/loop --><div class="vp-block-loop">' . $nested . '</div><!-- /wp:visual-portfolio/loop -->' );
+
+				return (int) wp_unique_id() - $before;
+			};
+
+			$this->assertSame( $after( 0 ), $after( 5 ) );
+		} finally {
+			unregister_block_type( 'vpf-test/ids' );
+
+			if ( WP_Block_Type_Registry::get_instance()->is_registered( 'vpf-test/direct' ) ) {
+				unregister_block_type( 'vpf-test/direct' );
+			}
+		}
+	}
 }
