@@ -2,7 +2,6 @@
 	z-index: var(--vp-popup__z-index, 1500);
 
 	.re-lightbox-stage {
-		--re-lightbox-bottom-room: var(--re-lightbox-strip-room);
 		top: var(--wp-admin--admin-bar--height, 0);
 	}
 
@@ -19,12 +18,6 @@
 		&[data-thumbnails="side"] .re-lightbox-footer {
 			margin-inline-end: var(--re-lightbox-column);
 		}
-	}
-
-	&[data-zoomed="false"] .re-lightbox-stage:has(> .re-lightbox-footer > .vp-loop-lightbox-caption:not([hidden])) .re-lightbox-slide {
-		// Reuse fits tall photos to the viewport width and pans them at scale 1.
-		// A panned photo stops where a resting one ends, a padding above the room.
-		clip-path: inset(0 0 calc(var(--re-lightbox-bottom-room, 0px) + var(--re-lightbox-footer-room, 0px) + var(--re-lightbox-padding, 32px)) 0);
 	}
 
 	.vp-loop-lightbox-caption {

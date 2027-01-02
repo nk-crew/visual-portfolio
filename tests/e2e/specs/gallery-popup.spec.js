@@ -1352,19 +1352,8 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		await expect(viewer).toHaveAttribute('data-phase', 'open');
 		await expect(caption).toContainText(title);
 		await expect(caption).toContainText(CAPTION_TEXT);
-		// Reuse reserves the caption, one footer gap above it and what lies
-		// under it, less the footer's bottom inset, which the photo's padding
-		// already keeps clear.
-		const captionReserve = async () =>
-			(await captionRoom()) -
-			(await viewer.locator('.re-lightbox-footer').evaluate((node) => {
-				const style = getComputedStyle(node);
-				return (
-					node.parentElement.getBoundingClientRect().bottom -
-					node.getBoundingClientRect().bottom -
-					parseFloat(style.rowGap)
-				);
-			}));
+		// Reuse keeps the photo 12px above its caption.
+		const captionReserve = async () => (await captionRoom()) + 12;
 		await expect.poll(reservedRoom).toBe(await captionReserve());
 		const longRoom = await reservedRoom();
 		expect((await strip.boundingBox()).y).toBeGreaterThan(
@@ -1396,7 +1385,7 @@ test.describe('Gallery Loop click actions and lightbox', () => {
 		const image = await page.locator(POPUP_IMAGE).boundingBox();
 		expect(
 			(await caption.boundingBox()).y - image.y - image.height
-		).toBeGreaterThan(16);
+		).toBeGreaterThanOrEqual(12);
 
 		await page.setViewportSize({ width: 680, height: 360 });
 		await expect(strip).toBeHidden();
