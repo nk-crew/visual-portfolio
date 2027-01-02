@@ -37,6 +37,9 @@ export const HOVER_OVERLAY_ATTRIBUTES = {
  * The shape the render callback normalises to as well, so the two sides of the
  * editor boundary describe an overlay the same way.
  *
+ * The picker of 4.1.0 stored a gradient slug that does not exist beside every
+ * color picked, so a custom color wins over a slug.
+ *
  * @param {Object} attributes - block attributes.
  * @param {Object} names      - attribute names of this overlay.
  * @return {Object} overlay values.
@@ -45,7 +48,9 @@ export function getOverlayValues(attributes, names) {
 	return {
 		color: attributes[names.color],
 		customColor: attributes[names.customColor],
-		gradient: attributes[names.gradient],
+		gradient: attributes[names.customColor]
+			? undefined
+			: attributes[names.gradient],
 		customGradient: attributes[names.customGradient],
 		dimRatio: attributes[names.dimRatio],
 	};
@@ -118,24 +123,17 @@ export function ItemOverlay({ className, overlay, isHover = false }) {
 /**
  * One entry of the overlay colour dropdown.
  *
- * A colour of the palette is stored as its slug and anything else as the value
- * itself, which is how core stores the background of its own Cover block.
+ * A pick is stored as the value itself. A palette slug comes only from block
+ * markup, such as a pattern.
  *
- * @param {Object}   props                       - settings props.
- * @param {string}   props.label                 - label of the entry.
- * @param {Object}   props.attributes            - block attributes.
- * @param {Object}   props.names                 - attribute names of this overlay.
- * @param {Function} props.setAttributes         - attribute setter of the block.
- * @param {Object}   props.colorGradientSettings - palettes of the theme.
+ * @param {Object}   props               - settings props.
+ * @param {string}   props.label         - label of the entry.
+ * @param {Object}   props.attributes    - block attributes.
+ * @param {Object}   props.names         - attribute names of this overlay.
+ * @param {Function} props.setAttributes - attribute setter of the block.
  * @return {Object} `ColorGradientSettingsDropdown` setting.
  */
-export function getOverlaySetting({
-	label,
-	attributes,
-	names,
-	setAttributes,
-	colorGradientSettings,
-}) {
+export function getOverlaySetting({ label, attributes, names, setAttributes }) {
 	const overlay = getOverlayValues(attributes, names);
 
 	return {
@@ -146,26 +144,17 @@ export function getOverlaySetting({
 		gradientValue: overlay.gradient
 			? `var(--wp--preset--gradient--${overlay.gradient})`
 			: overlay.customGradient,
-		onColorChange: (value) => {
-			const slug = colorGradientSettings.colors?.find(
-				(color) => color.color === value
-			)?.slug;
-
+		// The picker calls both, the one that was not picked without a value.
+		onColorChange: (value) =>
 			setAttributes({
-				[names.color]: slug,
-				[names.customColor]: slug ? undefined : value,
-			});
-		},
-		onGradientChange: (value) => {
-			const slug = colorGradientSettings.gradients?.find(
-				(item) => item.gradient === value
-			)?.slug;
-
+				[names.color]: undefined,
+				[names.customColor]: value,
+			}),
+		onGradientChange: (value) =>
 			setAttributes({
-				[names.gradient]: slug,
-				[names.customGradient]: slug ? undefined : value,
-			});
-		},
+				[names.gradient]: undefined,
+				[names.customGradient]: value,
+			}),
 		resetAllFilter: () => ({
 			[names.color]: undefined,
 			[names.customColor]: undefined,

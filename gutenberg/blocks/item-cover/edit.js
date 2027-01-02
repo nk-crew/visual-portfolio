@@ -318,7 +318,6 @@ export default function ItemCoverEdit({
 										attributes,
 										names: OVERLAY_ATTRIBUTES,
 										setAttributes,
-										colorGradientSettings,
 									}),
 									getOverlaySetting({
 										label: __(
@@ -328,7 +327,6 @@ export default function ItemCoverEdit({
 										attributes,
 										names: HOVER_OVERLAY_ATTRIBUTES,
 										setAttributes,
-										colorGradientSettings,
 									}),
 								]}
 								panelId={clientId}

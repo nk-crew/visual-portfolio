@@ -24,10 +24,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function visual_portfolio_get_item_overlay( $class_name, $overlay, $is_hover = false ) {
+	// The picker of 4.1.0 stored a gradient slug that does not exist beside every
+	// color picked, so a custom color wins over a slug.
 	$dim_ratio      = (int) ( $overlay['dimRatio'] ?? 0 );
 	$color          = $overlay['color'] ?? '';
 	$custom_color   = $overlay['customColor'] ?? '';
-	$gradient       = $overlay['gradient'] ?? '';
+	$gradient       = $custom_color ? '' : ( $overlay['gradient'] ?? '' );
 	$custom_grad    = $overlay['customGradient'] ?? '';
 	$has_background = $color || $custom_color || $gradient || $custom_grad;
 

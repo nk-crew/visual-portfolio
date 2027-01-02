@@ -477,4 +477,60 @@ test.describe('Gallery Item Cover placement', () => {
 		await admin.editPost(created.id);
 		await expectFilledTile(editor.canvas);
 	});
+
+	test('a picked overlay color and gradient replace each other', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({ postType: 'page' });
+		await editor.setContent(getMarkup(images, { hoverDimRatio: 100 }));
+		await page.evaluate(() => {
+			const { dispatch, select } = window.wp.data;
+
+			dispatch('core/block-editor').selectBlock(
+				select('core/block-editor').getBlocksByName(
+					'visual-portfolio/item-cover'
+				)[0]
+			);
+		});
+		await editor.openDocumentSettingsSidebar();
+
+		const sidebar = page.getByRole('region', { name: 'Editor settings' });
+
+		await sidebar.getByRole('tab', { name: 'Styles' }).click();
+		await sidebar
+			.getByRole('button', { name: 'Hover overlay', exact: true })
+			.click();
+
+		const readOverlay = () =>
+			page.evaluate(() => {
+				const { getBlockAttributes, getBlocksByName } =
+					window.wp.data.select('core/block-editor');
+				const attributes = getBlockAttributes(
+					getBlocksByName('visual-portfolio/item-cover')[0]
+				);
+
+				return [
+					'hoverOverlayColor',
+					'customHoverOverlayColor',
+					'hoverGradient',
+					'customHoverGradient',
+				].filter((name) => attributes[name]);
+			});
+		const swatch = page
+			.locator('.components-popover')
+			.locator('.components-circular-option-picker__option')
+			.first();
+
+		await swatch.click();
+		expect(await readOverlay()).toEqual(['customHoverOverlayColor']);
+
+		await page.getByRole('tab', { name: 'Gradient' }).click();
+		await swatch.click();
+		expect(await readOverlay()).toEqual(['customHoverGradient']);
+
+		await swatch.click();
+		expect(await readOverlay()).toEqual([]);
+	});
 });
